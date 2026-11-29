@@ -182,7 +182,7 @@ test('the track is wired into every place a course lives, and the other academie
   assert.match(src('src/pages/SqlAcademy.tsx'), /\^\(bp\|fd\|fo\|ml\|tf\)-/)
   assert.match(src('electron/services/sql.service.ts'), /startsWith\('ex_ml-'\)/)
   assert.match(src('electron/services/setup.service.ts'), /aiml\/curriculum\.json/)
-  assert.match(src('electron/services/fieldwork.ts'), /'aiml'/)
+  assert.match(src('electron/services/fieldwork.ts'), /'## Use it', '## Do this in real life'/, 'every academy sets its task in its own Use it section')
   assert.match(h.req('services/tutor').appDescription(), /AI & ML Track \(12 lessons/, 'the tutor is told about the track, generated from the real lessons')
   assert.match(src('src/styles/globals.css'), /--ml-color:\s+#d946ef/)
   assert.match(src('src/styles/globals.css'), /--ml-color:\s+#a21caf/)

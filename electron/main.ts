@@ -1,23 +1,11 @@
 import { app, BrowserWindow, shell, ipcMain, dialog, protocol } from 'electron'
+import { autoUpdater } from 'electron-updater'
 import path from 'path'
+import { initDb, closeDb, backupDb } from './db/database'
+import { registerAllHandlers } from './ipc/handlers'
+import { runFirstTimeSetup } from './services/setup.service'
 import { PY_SCHEME, resolvePyodideFile } from './pyodide-protocol'
 import fs from 'fs'
-
-// The database, the IPC handlers (every service and all lesson content) and the updater are loaded AFTER the
-// splash is on screen, not here: loading them at the top made the app look dead for the first seconds after a
-// double-click, most of all on a PC that scans every file it opens.
-const db = () => require('./db/database') as typeof import('./db/database')
-const updater = () => (require('electron-updater') as typeof import('electron-updater')).autoUpdater
-
-// Start-up timing: a few lines in startup.log (app data folder) say how long each step took since the program
-// started, so a slow launch on any PC shows which step was slow. Never throws; stays small.
-function mark(label: string): void {
-  try {
-    const file = path.join(app.getPath('userData'), 'startup.log')
-    if (fs.existsSync(file) && fs.statSync(file).size > 20000) fs.writeFileSync(file, '')
-    fs.appendFileSync(file, `${new Date().toISOString()} +${Math.round(process.uptime() * 1000)}ms ${label}\n`)
-  } catch { /* timing must never stop the app */ }
-}
 
 // ─────────────────────────────────────────────
 // Trigger rebuild comment
@@ -202,14 +190,14 @@ let isManualUpdateCheck = false
 function setupUpdater(): void {
   if (!app.isPackaged) return // never runs from source — only in the built/installed app
 
-  updater().autoDownload = false        // never pull bytes without asking first
-  updater().autoInstallOnAppQuit = true // if they said yes, install silently next quit — no forced restart mid-work
+  autoUpdater.autoDownload = false        // never pull bytes without asking first
+  autoUpdater.autoInstallOnAppQuit = true // if they said yes, install silently next quit — no forced restart mid-work
 
-  updater().on('checking-for-update', () => {
+  autoUpdater.on('checking-for-update', () => {
     mainWindow?.webContents.send('updater:checking')
   })
 
-  updater().on('update-not-available', () => {
+  autoUpdater.on('update-not-available', () => {
     // Only worth telling the user "you're current" if they explicitly asked —
     // a silent background check has nothing worth interrupting them for.
     if (isManualUpdateCheck && mainWindow) {
@@ -222,7 +210,7 @@ function setupUpdater(): void {
     isManualUpdateCheck = false
   })
 
-  updater().on('update-available', async (info) => {
+  autoUpdater.on('update-available', async (info) => {
     if (!mainWindow) return
     const result = await dialog.showMessageBox(mainWindow, {
       type: 'info',
@@ -233,15 +221,15 @@ function setupUpdater(): void {
       cancelId: 1,
     })
     if (result.response === 0) {
-      updater().downloadUpdate().catch(e => console.error('[Updater] download failed:', e.message))
+      autoUpdater.downloadUpdate().catch(e => console.error('[Updater] download failed:', e.message))
     }
   })
 
-  updater().on('download-progress', (p) => {
+  autoUpdater.on('download-progress', (p) => {
     mainWindow?.webContents.send('updater:progress', p)
   })
 
-  updater().on('update-downloaded', async (info) => {
+  autoUpdater.on('update-downloaded', async (info) => {
     if (!mainWindow) return
     const result = await dialog.showMessageBox(mainWindow, {
       type: 'info',
@@ -251,12 +239,12 @@ function setupUpdater(): void {
       defaultId: 0,
       cancelId: 1,
     })
-    if (result.response === 0) updater().quitAndInstall(false, true)
+    if (result.response === 0) autoUpdater.quitAndInstall(false, true)
     // If "Later": autoInstallOnAppQuit (set above) still installs it silently
     // the next time the app quits normally — nothing further needed here.
   })
 
-  updater().on('error', (e) => {
+  autoUpdater.on('error', (e) => {
     // A background check failing (e.g. no internet) shouldn't nag anyone —
     // only surface an error dialog if the user explicitly clicked "Check
     // for Updates" themselves.
@@ -274,14 +262,14 @@ function setupUpdater(): void {
 
   ipcMain.handle('updater:check', () => {
     isManualUpdateCheck = true
-    return updater().checkForUpdates()
+    return autoUpdater.checkForUpdates()
   })
 
   // Background check shortly after launch — fully silent unless it finds
   // something (isManualUpdateCheck stays false, so update-not-available
   // and error both stay quiet here).
   setTimeout(() => {
-    updater().checkForUpdates().catch(e => console.error('[Updater]', e.message))
+    autoUpdater.checkForUpdates().catch(e => console.error('[Updater]', e.message))
   }, 8000)
 }
 
@@ -299,15 +287,12 @@ app.whenReady().then(async () => {
   })
 
   // Show splash immediately
-  mark('app ready')
   createSplash()
-  mark('splash created')
   updateSplash(5, 'Initialising database…')
 
   // Init DB (async with sql.js — loads WASM binary)
   try {
-    await db().initDb()
-    mark('database ready')
+    await initDb()
   } catch (err) {
     console.error('[Main] DB init failed:', err)
     closeSplash()
@@ -318,7 +303,6 @@ app.whenReady().then(async () => {
   updateSplash(25, 'Loading content…')
 
   // Run first-time setup (datasets + seeding) — fully automatic
-  const { runFirstTimeSetup } = require('./services/setup.service') as typeof import('./services/setup.service')
   await runFirstTimeSetup((msg: string) => {
     console.log('[Setup]', msg)
     // Map messages to progress %
@@ -338,9 +322,7 @@ app.whenReady().then(async () => {
   updateSplash(96, 'Registering services…')
 
   // Register IPC handlers
-  const { registerAllHandlers } = require('./ipc/handlers') as typeof import('./ipc/handlers')
   registerAllHandlers()
-  mark('handlers registered')
   registerWindowHandlers()
 
   updateSplash(99, 'Launching…')
@@ -353,7 +335,7 @@ app.whenReady().then(async () => {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
-    db().closeDb()
+    closeDb()
     app.quit()
   }
 })
@@ -363,8 +345,8 @@ app.on('activate', () => {
 })
 
 app.on('before-quit', () => {
-  try { db().backupDb() } catch (e) { console.error('[Main] Backup failed:', e) }
-  db().closeDb()
+  try { backupDb() } catch (e) { console.error('[Main] Backup failed:', e) }
+  closeDb()
 })
 
 app.on('second-instance', () => {

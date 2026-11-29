@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "note": "Cases for the Excel academy.",
+  "entries": [
+    {
+      "id": "history-excel-visicalc-1978",
+      "kind": "history",
+      "title": "1978: the idea for the spreadsheet came from a changed parameter",
+      "text": "In spring 1978 Dan Bricklin was a first-year Harvard Business School student. He watched a professor sketch a complex business model and saw that changing a single parameter meant laboriously recalculating the entries that followed. He asked why a computer could not do that tedious work. The result, VisiCalc, was released in 1979, and the Harvard Gazette says its design influence continues in Microsoft Excel and in the spreadsheet in Google Docs.",
+      "takeaway": "The spreadsheet was invented to solve one problem: when one input changes, everything that depends on it should update by itself. A formula that points at cells is that idea in practice.",
+      "concepts": [
+        "table",
+        "model"
+      ],
+      "source": {
+        "publisher": "Harvard Gazette",
+        "title": "A vision of the computing future",
+        "url": "https://news.harvard.edu/gazette/story/2012/03/a-vision-of-the-computing-future/"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-excel-iebc-register-audit-2017",
+      "kind": "case",
+      "title": "Kenya, 2017: matching the voter register to the national ID records",
+      "text": "In June 2017 the IEBC released the results of a KPMG audit of the Register of Voters. KPMG compared all 19,646,673 register records with ID data from the National Registration Bureau and passport data from Immigration, and checked them against death records. 19,401,354 records matched an ID number. The ID details of 171,476 voters could not be found in the data provided by the National Registration Bureau. The release says many irregularities may come from clerical input errors and that flagged records would be validated against source documents before any were removed.",
+      "takeaway": "Matching one list to another by a key (here the ID number) is a lookup at scale. The records that fail to match are the finding: they are where the data or the key needs checking, and a non-match is a flag to investigate, not proof of a wrong record.",
+      "concepts": [
+        "join",
+        "tables-keys",
+        "reconcile"
+      ],
+      "source": {
+        "publisher": "Independent Electoral and Boundaries Commission (Kenya)",
+        "title": "Media release on the audit of the Register of Voters, 9 June 2017",
+        "url": "https://www.iebc.or.ke/uploads/resources/WjxAuNFcbA.pdf"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-excel-gene-names-2016",
+      "kind": "case",
+      "title": "Genomics, 2016: Excel turned gene names into dates",
+      "text": "Researchers Ziemann, Eren and El-Osta scanned 35,175 supplementary Excel files from 18 genomics journals published between 2005 and 2015. They found that Excel, with default settings, can convert gene names to dates and floating-point numbers. Among papers with supplementary Excel gene lists, 704 articles had affected files, which they report as 19.6 percent of the papers with such lists, and 23,861 gene names were converted in total.",
+      "takeaway": "Excel guesses the type of what you type or paste, and it can guess wrong without any warning. When the type of a column matters, set it yourself before the data goes in and check a sample after.",
+      "concepts": [
+        "cleaning",
+        "data-types",
+        "data-quality"
+      ],
+      "source": {
+        "publisher": "Genome Biology",
+        "title": "Gene name errors are widespread in the scientific literature",
+        "url": "https://genomebiology.biomedcentral.com/track/pdf/10.1186/s13059-016-1044-7"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "history-excel-snow-1855",
+      "kind": "history",
+      "title": "London, 1854: cholera deaths summarised by water supply",
+      "text": "In his 1855 book on cholera, John Snow set out a table of deaths in the first seven weeks of the 1854 epidemic, grouped by water supply. Southwark and Vauxhall Company houses: 40,046 houses, 1,263 deaths, 315 deaths in each 10,000 houses. Lambeth Company houses: 26,107 houses, 98 deaths, 37 per 10,000. Rest of London: 256,423 houses, 1,422 deaths, 59 per 10,000. He wrote that mortality in the Southwark and Vauxhall houses was between eight and nine times as great as in the Lambeth Company houses.",
+      "takeaway": "The case rests on one summary table: rows are the groups, values are counts and a rate. A PivotTable builds the same kind of table from thousands of records, and the rate per 10,000 houses is what makes groups of different size comparable.",
+      "concepts": [
+        "aggregate",
+        "compare-groups"
+      ],
+      "source": {
+        "publisher": "Project Gutenberg (text of John Snow, On the Mode of Communication of Cholera, 1855)",
+        "title": "On the mode of communication of cholera",
+        "url": "https://www.gutenberg.org/ebooks/72894.epub.noimages"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-excel-robodebt-averaging",
+      "kind": "case",
+      "title": "Australia, Robodebt: a simple averaging rule applied to everyone",
+      "text": "An academic who wrote a report for the Royal Commission into the Robodebt scheme describes how debts were raised. Overpayments were calculated automatically by a simple calculation that averaged income over the financial year, and the debt was the difference between that average and the income people had reported while receiving payments. The author says the commission found the practice completely flawed. Stable income over a financial year was rare: around 5 percent for Newstart or Austudy recipients. Over 90 percent of people with variable income had periods more than $100 a fortnight away from their average.",
+      "takeaway": "A rule written once and applied to every row is only as good as its assumptions. Here the assumption was that income is the same every period. Before you build an IF rule over a whole column, test it on the awkward cases, not just the typical ones.",
+      "concepts": [
+        "program-steps",
+        "filter"
+      ],
+      "source": {
+        "publisher": "The Conversation",
+        "title": "Why Robodebt's use of income averaging lacked basic common sense",
+        "url": "https://theconversation.edu.au/why-robodebts-use-of-income-averaging-lacked-basic-common-sense-201296"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "history-excel-nightingale-rose",
+      "kind": "history",
+      "title": "Crimean War: Nightingale's rose diagram of causes of death",
+      "text": "Florence Nightingale's rose diagram has twelve wedges, one for each month, arranged around a central point. The area of each wedge, measured from the centre, shows the number of deaths that month. Blue shows deaths from contagious disease, red deaths from wounds and black deaths from any other cause. One diagram covers 1854-1855, when sanitation was poor and disease was the most common cause of death, and one covers 1855-1856, after sanitation improved, with deaths from disease falling sharply. The article gives British losses by the end of the war in 1856 as 21,097, of which 16,323 were deaths from disease.",
+      "takeaway": "A chart can carry an argument to people who will not read a table. Nightingale chose a form that put the biggest cause of death, disease, in plain sight. Choose the chart for the point you need the reader to see.",
+      "concepts": [
+        "trend",
+        "compare-groups"
+      ],
+      "source": {
+        "publisher": "Science Museum Group Journal",
+        "title": "Nightingale and Martineau",
+        "url": "https://journal.sciencemuseum.ac.uk/article/nightingale-and-martineau/"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-excel-kenya-rate-cap",
+      "kind": "case",
+      "title": "Kenya, 2016: a cap on the price of credit and who was shut out",
+      "text": "In a November 2019 article the Governor of the Central Bank of Kenya says interest rate caps were introduced on 14 September 2016, after long-standing concerns about the high rates banks charged. He writes that micro, small and medium-size enterprises were shut out of bank credit and turned to lenders with unfavourable terms, and that borrowers who already paid high rates benefited. He concludes the policy did not engender shared prosperity among Kenyans. He also says the caps had been repealed three years after their introduction.",
+      "takeaway": "The interest rate is the price of money, and it decides who can borrow at all. When you use PMT, change the rate and watch the payment move: the same loan can be affordable at one rate and out of reach at another.",
+      "concepts": [
+        "cash",
+        "pricing",
+        "funding"
+      ],
+      "source": {
+        "publisher": "Bank for International Settlements",
+        "title": "Patrick Njoroge: Interest rates - why this time will be different",
+        "url": "https://www.bis.org/speeches/20191120-interest-rates-why-time-will-be-different"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-excel-mizuho-2005",
+      "kind": "case",
+      "title": "Tokyo, 2005: price and quantity the wrong way round",
+      "text": "On 8 December 2005 a trader at Mizuho Securities entered a sell order for the shares of J-Com on the Tokyo Stock Exchange. According to the firm's president, quoted by Al Jazeera, the order was meant to be one share at 610,000 yen but was put in as 610,000 shares at one yen. The president put the loss at no less than 27 billion yen ($224 million), and the article says some reports suggested it could be substantially more.",
+      "takeaway": "Two numbers swapped between the fields they belong in. A rule at the point of entry (a quantity limit, a sensible price range) is one way to catch that. Data validation does this for a spreadsheet: it refuses the cell before the bad value spreads into formulas.",
+      "concepts": [
+        "data-quality",
+        "tables-keys"
+      ],
+      "source": {
+        "publisher": "Al Jazeera",
+        "title": "$224m typo shakes Tokyo exchange",
+        "url": "https://www.aljazeera.com/news/2005/12/9/224m-typo-shakes-tokyo-exchange"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-excel-three-mile-island",
+      "kind": "case",
+      "title": "Three Mile Island, 1979: the panel said the valve was closed",
+      "text": "The US Nuclear Regulatory Commission's account says the accident began about 4 a.m. on Wednesday 28 March 1979. A relief valve opened to control pressure and then became stuck open, but instruments in the control room indicated to the plant staff that the valve was closed. As a result the staff were unaware that cooling water was pouring out. The page adds that other instruments provided inadequate or misleading information, and that the staff, unaware of the stuck valve, were unable to tell whether the core was covered with cooling water.",
+      "takeaway": "A display is only useful if it shows the thing the decision depends on. Choose each number on a dashboard because someone must act on it, and check that it measures reality and not just a signal that something was sent.",
+      "concepts": [
+        "kpi",
+        "monitor"
+      ],
+      "source": {
+        "publisher": "US Nuclear Regulatory Commission",
+        "title": "Backgrounder on the Three Mile Island Accident",
+        "url": "https://www.nrc.gov/reading-rm/doc-collections/fact-sheets/3mile-isle.html"
+      },
+      "checked": "2026-11-28"
+    }
+  ]
+}

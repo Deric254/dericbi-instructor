@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "note": "Cases for the SQL academy.",
+  "entries": [
+    {
+      "id": "history-sql-sequel-1974",
+      "kind": "history",
+      "title": "1974: SEQUEL, a query language for people who are not programmers",
+      "text": "In 1974 two IBM researchers, Donald Chamberlin and Raymond Boyce, published a paper called SEQUEL: A Structured English Query Language. It was written for IBM's proposed System R, the first database built on Edgar Codd's relational model. Chamberlin has said the aim was not to create a programming language as such, but a way for non-programmers, such as business analysts, to ask questions of their data. The name SQL came later; the language was first known as SEQUEL.",
+      "takeaway": "SQL began as a way for people who understand the business question, not only programmers, to ask a database directly. SELECT ... FROM is that idea in its simplest form.",
+      "concepts": [
+        "table"
+      ],
+      "source": {
+        "publisher": "The Register",
+        "title": "Fifty years of SQL",
+        "url": "https://www.theregister.com/2024/05/31/fifty_years_of_sql/"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-sql-wald-survivors",
+      "kind": "case",
+      "title": "c.1943: Wald and the planes that did not come back",
+      "text": "During the Second World War the Statistical Research Group at Columbia asked Abraham Wald how likely a plane was to survive a number of hits. In memoranda written around 1943 he worked from data on planes that returned, and derived an equation to infer the damage on planes that never came back. The American Mathematical Society column notes that the popular story of where he said to put armor has very little evidence behind it, and that his memoranda do not recommend armor placement.",
+      "takeaway": "A dataset only holds the rows that were recorded. Before trusting any filter or total, ask which rows are missing, such as the planes that never returned.",
+      "concepts": [
+        "filter"
+      ],
+      "source": {
+        "publisher": "American Mathematical Society",
+        "title": "The Legend of Abraham Wald",
+        "url": "https://www.ams.org/samplings/feature-column/fc-2016-06"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-sql-knec-ranking",
+      "kind": "case",
+      "title": "Kenya: when exam councils stopped ranking schools",
+      "text": "The Kenya National Examinations Council announced that it would abolish the ranking of schools in the KCSE and KCPE results; the ranking of top candidates would continue. Its chief executive, Paul Wasanga, gave the reasons reported by the Nation: that teachers, parents and politicians gave too much weight to school positions, that rankings encouraged exam malpractice, that teachers spent time drilling students instead of covering the syllabus, that weak students were sometimes made to repeat classes to protect the mean score, and that some principals poached bright students to raise their mean grade.",
+      "takeaway": "Sorting by one number and keeping the top rows is easy, and people then change their behavior to climb the list. Choose what you sort by with care.",
+      "concepts": [
+        "kpi"
+      ],
+      "source": {
+        "publisher": "Nation Media Group",
+        "title": "Exams council abolishes ranking of schools",
+        "url": "https://nation.africa/kenya/news/exams-council-abolishes-ranking-of-schools-564248"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-sql-berkeley-1973",
+      "kind": "case",
+      "title": "Berkeley graduate admissions: the total said one thing, the groups another",
+      "text": "A study of graduate admissions at the University of California, Berkeley, looked at the campus-wide figures: 8,442 men applied and about 44% were admitted, while 4,321 women applied and about 35% were admitted. The overall numbers seemed to show a preference for men. Looking department by department in the six largest departments, women's admission rates were higher than men's in four of the six, and the course notes summarize that no general bias against women appeared major by major.",
+      "takeaway": "A total can point one way while every group points another. Use GROUP BY to look inside the total, and report the groups next to it.",
+      "concepts": [
+        "compare-groups",
+        "aggregate"
+      ],
+      "source": {
+        "publisher": "University of Pennsylvania, Department of Mathematics (course notes)",
+        "title": "Sex Bias in Graduate Admissions? (Berkeley data)",
+        "url": "https://www2.math.upenn.edu/~kazdan/210/notes-misc/gradadmit.html"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-sql-small-groups",
+      "kind": "case",
+      "title": "Small groups give extreme results: counties and schools",
+      "text": "Howard Wainer notes that the US counties with the lowest and the highest kidney cancer rates have one thing in common: low population. A county with 100 inhabitants and no cancer deaths would be in the lowest category, and with one death it would be among the highest. In a Pennsylvania study of 1,662 schools with fifth-grade scores, six of the top 50 schools were among the smallest 3 percent of schools, and nine of the 50 lowest-scoring schools (18 percent) were among the 50 smallest.",
+      "takeaway": "Averages from very small groups swing widely. A HAVING condition on COUNT(*) keeps tiny groups from topping or bottoming a ranking by chance.",
+      "concepts": [
+        "aggregate"
+      ],
+      "source": {
+        "publisher": "American Scientist",
+        "title": "The Most Dangerous Equation (Howard Wainer)",
+        "url": "https://sites.stat.washington.edu/people/peter/498.Sp16/Equation.pdf"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-sql-woolworth-ssn",
+      "kind": "case",
+      "title": "The wallet card number that 40,000 people used as their own",
+      "text": "In 1938 the E. H. Ferree company began putting a sample Social Security card in wallets sold by Woolworth and other department stores. The sample showed the number 078-05-1120. The Social Security Administration records that in the peak year of 1943, 5,755 people were using the number, and that over 40,000 people in all reported it as their SSN. As late as 1977, 12 people were found still using it. SSA voided the number and publicized that using it was incorrect.",
+      "takeaway": "A key that more than one real person shares stops pointing to one row. Check that a join key is unique before you join, or rows will match the wrong people.",
+      "concepts": [
+        "join",
+        "tables-keys"
+      ],
+      "source": {
+        "publisher": "US Social Security Administration",
+        "title": "Social Security Cards Issued by Woolworth",
+        "url": "https://www.ssa.gov/history/ssn/misused.html"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-sql-bristol-inquiry",
+      "kind": "case",
+      "title": "Bristol heart surgery: comparing a unit with the rest of England",
+      "text": "The Bristol Royal Infirmary Inquiry summary reports expert advice that Bristol had a significantly higher mortality rate for open-heart surgery on children under 1 than other centres in England. Between 1988 and 1994 its rate was roughly double that elsewhere in five of seven years. The Inquiry found 30 to 35 more children under 1 died than would be expected had the unit been typical of other English units, and the difference could not be explained by case mix. It also notes that by 1990 clinicians in Bristol had data showing their performance relative to other UK centres.",
+      "takeaway": "The answer came from comparing one unit with a figure calculated across all units. In SQL that is a subquery: work out the benchmark first, then compare each row with it.",
+      "concepts": [
+        "compare-groups"
+      ],
+      "source": {
+        "publisher": "The Bristol Royal Infirmary Inquiry",
+        "title": "The Report of the Public Inquiry into children's heart surgery at the Bristol Royal Infirmary 1984-1995: Summary",
+        "url": "https://bristol-inquiry.org.uk/final_report/Summary.pdf"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-sql-jpm-whale-var",
+      "kind": "case",
+      "title": "JPMorgan 2012: a risk model built from manual steps",
+      "text": "The US Senate Permanent Subcommittee on Investigations reported on JPMorgan Chase's 2012 trading losses. It says a new Value-at-Risk model for the bank's Chief Investment Office was hurriedly adopted in late January 2012, and that the model was improperly implemented, requiring error-prone manual data entry and incorporating formula and calculation errors. The new model immediately lowered the portfolio's VaR by 50%. On May 10 the bank revoked it, and later said it had understated risk by a factor of two.",
+      "takeaway": "When a calculation is a chain of manual steps nobody can name or rerun, errors hide. A CTE gives each step a name so it can be checked on its own.",
+      "concepts": [
+        "investigate"
+      ],
+      "source": {
+        "publisher": "US Senate Permanent Subcommittee on Investigations",
+        "title": "JPMorgan Chase Whale Trades: A Case History of Derivatives Risks and Abuses",
+        "url": "https://www.hsgac.senate.gov/wp-content/uploads/imo/media/doc/REPORT%20-%20JPMorgan%20Chase%20Whale%20Trades%20%283-15-13%29.pdf"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-sql-cumulative-monitoring",
+      "kind": "case",
+      "title": "Watching deaths accumulate: monitoring hospital outcomes over time",
+      "text": "Spiegelhalter, Grigg, Kinsman and Treasure (International Journal for Quality in Health Care, 2003) tested a method for tracking cumulative adverse outcomes. They analysed three retrospective datasets: patients aged 65 and over treated by Harold Shipman, 1979 to 1997; infants under one having heart surgery at Bristol Royal Infirmary, 1984 to 1995; and adults having cardiac surgery with a London team. They found the method would have raised an alarm in Bristol after the 1991 Cardiac Surgical Register was published, and in 1985 or 1997 for the Shipman data, depending on source and comparator. The London surgeons showed no significant deviation.",
+      "takeaway": "A running total, kept in date order and compared with what was expected, can show a problem earlier than a single yearly total. Window functions give you running totals while keeping every row.",
+      "concepts": [
+        "monitor",
+        "trend"
+      ],
+      "source": {
+        "publisher": "International Journal for Quality in Health Care",
+        "title": "Risk-adjusted sequential probability ratio tests: applications to Bristol, Shipman and adult cardiac surgery",
+        "url": "https://scilit.com/publications/9f9b010390a7e1c92bce6cc13a1197f3"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-sql-bmi-1998",
+      "kind": "case",
+      "title": "1998: moving a cutoff reclassified 29 million Americans",
+      "text": "CBS News reported on June 4, 1998 that new NIH guidelines lowered the threshold for overweight to a body mass index of 25, with 30 or higher counted as obese. Under the new guidelines 29 million more Americans were considered overweight than previously, and 97 million US adults, about 55% of the population, were overweight or obese according to the National Heart, Lung and Blood Institute.",
+      "takeaway": "Where you draw a category boundary changes the counts, even when no person has changed. A CASE WHEN rule is a decision, so write the cutoffs down and show them with the result.",
+      "concepts": [
+        "metric"
+      ],
+      "source": {
+        "publisher": "CBS News",
+        "title": "Think you're thin? Think again",
+        "url": "https://www.cbsnews.com/news/think-youre-thin-think-again"
+      },
+      "checked": "2026-11-28"
+    }
+  ]
+}

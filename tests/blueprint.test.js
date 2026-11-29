@@ -17,7 +17,7 @@ let E
 test.before(async () => { await h.start(); E = h.req('services/evidence') })
 
 const blueprint = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/path/blueprint.json'), 'utf8'))
-const library = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/evidence/library.json'), 'utf8')).entries
+const library = fs.readdirSync(path.join(ROOT, 'content/evidence')).filter((f) => /^library(-[a-z0-9]+)?\.json$/.test(f)).flatMap((f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'content/evidence', f), 'utf8')).entries)
 const lessons = fs.readdirSync(path.join(ROOT, 'content')).map((d) => path.join(ROOT, 'content', d, 'curriculum.json')).filter((f) => fs.existsSync(f))
   .flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).lessons)
 const sections = (md) => { const out = {}; let cur = null; for (const line of md.split('\n')) { const m = /^## (.+)$/.exec(line); if (m) { cur = m[1].trim(); out[cur] = '' } else if (cur) out[cur] += line + '\n' } return out }

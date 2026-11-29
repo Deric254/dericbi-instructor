@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "note": "Cases for the Python academy.",
+  "entries": [
+    {
+      "id": "case-py-ariane-501",
+      "kind": "case",
+      "title": "Ariane 5, 1996: a number that did not fit in its container",
+      "text": "On 4 June 1996 the first flight of the Ariane 5 launcher ended in failure. The inquiry board found that a data conversion from a 64-bit floating point number to a 16-bit signed integer failed: the floating point number was greater than a 16-bit signed integer can represent, which produced an Operand Error. The error occurred in software that only aligns the inertial platform before lift-off, and which serves no purpose once the launcher has lifted off. The report says the design of the Ariane 5 inertial reference system was practically the same as the one used on Ariane 4, particularly as regards the software.",
+      "takeaway": "A value has a type, and a type has limits. Code that is correct for one range of numbers can fail on another, so check what type your numbers are and how large they can get.",
+      "concepts": [
+        "data-types"
+      ],
+      "source": {
+        "publisher": "ESA / CNES Ariane 501 Inquiry Board (copy hosted by Carnegie Mellon University)",
+        "title": "Ariane 5 Flight 501 Failure: Report by the Inquiry Board",
+        "url": "https://csapp.cs.cmu.edu/2e/docs/ariane5rep.html"
+      },
+      "checked": "2026-11-29"
+    },
+    {
+      "id": "case-py-pew-voter-rolls",
+      "kind": "case",
+      "title": "US voter rolls: the same people twice, and people who had died",
+      "text": "A study commissioned by the Pew Center on the States examined the records behind US voter registration. It found that approximately 24 million voter registrations, one of every eight, were no longer valid or were significantly inaccurate. More than 1.8 million deceased people were listed as voters, and approximately 2.75 million people were registered in more than one state. The report attributes the problems mainly to outdated systems, saying voter registration largely reflects its 19th-century origins and has not kept pace with technology or a mobile population.",
+      "takeaway": "Records that are never cleaned drift out of date: duplicates, people who have left or died, entries that no longer match reality. Counting nulls and duplicates is the first step in finding out how bad it is.",
+      "concepts": [
+        "cleaning",
+        "duplicates"
+      ],
+      "source": {
+        "publisher": "Pew Charitable Trusts",
+        "title": "Inaccurate, Costly, and Inefficient: Evidence That America's Voter Registration System Needs an Upgrade",
+        "url": "https://www.pewtrusts.org/en/research-and-analysis/reports/2012/02/14/inaccurate-costly-and-inefficient-evidence-that-americas-voter-registration-system-needs-an-upgrade"
+      },
+      "checked": "2026-11-29"
+    },
+    {
+      "id": "history-py-split-apply-combine",
+      "kind": "history",
+      "title": "2011: Wickham names the split-apply-combine strategy",
+      "text": "In 2011 Hadley Wickham published The Split-Apply-Combine Strategy for Data Analysis in the Journal of Statistical Software. Its abstract says that many data analysis problems involve a split-apply-combine strategy, where you break up a big problem into manageable pieces, operate on each piece independently and then put all the pieces back together. The paper uses the idea in an R package and includes two case studies: batting records for veteran baseball players and a large 3d array of spatio-temporal ozone measurements.",
+      "takeaway": "groupby is this strategy in one line: split the rows into groups, apply a calculation to each group, and combine the results into a table. Knowing the three steps tells you what to expect from any grouped result.",
+      "concepts": [
+        "aggregate"
+      ],
+      "source": {
+        "publisher": "Journal of Statistical Software",
+        "title": "The Split-Apply-Combine Strategy for Data Analysis (H. Wickham, 2011)",
+        "url": "https://www.jstatsoft.org/article/view/v040i01"
+      },
+      "checked": "2026-11-29"
+    },
+    {
+      "id": "case-py-sweeney-linkage",
+      "kind": "case",
+      "title": "Linking two tables on shared columns: the Massachusetts governor's records",
+      "text": "Latanya Sweeney's 2002 paper describes health data on approximately 135,000 Massachusetts state employees and their families, collected by the Group Insurance Commission (GIC). The paper says GIC gave a copy to researchers and sold a copy to industry. A voter list from Cambridge held name, address, ZIP code, birth date and gender, and Sweeney writes that this information can be linked using ZIP code, birth date and gender to the medical information. In the voter list, six people shared the governor's birth date, only three were men, and he was the only one in his 5-digit ZIP code. Her paper also reports that 87 percent of the US population (216 million of 248 million, from 1990 Census data) had characteristics likely to be unique on ZIP, gender and date of birth.",
+      "takeaway": "A merge needs nothing more than columns the two tables share. That makes joins powerful, and it means you must know what a combined table can reveal and whether each key identifies one row.",
+      "concepts": [
+        "join"
+      ],
+      "source": {
+        "publisher": "International Journal on Uncertainty, Fuzziness and Knowledge-based Systems",
+        "title": "k-anonymity: a model for protecting privacy (L. Sweeney, 2002)",
+        "url": "https://www.cs.ubc.ca/~laks/cpsc504/kanonymity.pdf"
+      },
+      "checked": "2026-11-29"
+    },
+    {
+      "id": "case-py-datasaurus-2017",
+      "kind": "case",
+      "title": "Datasaurus Dozen: the same statistics, very different pictures",
+      "text": "Justin Matejka and George Fitzmaurice of Autodesk Research presented Same Stats, Different Graphs at the ACM CHI conference in 2017. The paper shows how to generate datasets that have identical summary statistics but look very different when plotted, by moving points at random and keeping only changes that preserve the statistics. Its Datasaurus Dozen datasets match to two decimal places. The authors note that matching mean, standard deviation and correlation can make datasets seem alike when they are structurally different, and cite Anscombe's Quartet (1973) as the classic example.",
+      "takeaway": "describe() and corr() are a start, not an answer. Always plot the data too, because very different data can give the same summary numbers.",
+      "concepts": [
+        "spread"
+      ],
+      "source": {
+        "publisher": "Autodesk Research / ACM CHI 2017",
+        "title": "Same Stats, Different Graphs (J. Matejka and G. Fitzmaurice)",
+        "url": "https://www.research.autodesk.com/publications/same-stats-different-graphs/"
+      },
+      "checked": "2026-11-29"
+    },
+    {
+      "id": "case-py-georgia-chart-2020",
+      "kind": "case",
+      "title": "Georgia, May 2020: a chart with dates out of order",
+      "text": "In May 2020 the Georgia Department of Public Health posted a bar chart of new confirmed COVID-19 cases in the five counties with the most infections. It appeared to show cases falling every day for two weeks, but the dates on the x-axis were out of order: May 2 came before April 26 and a Sunday appeared twice. The Atlanta Journal-Constitution reported that a department spokeswoman said the chart was incorrect because of an error in how it sorted dates. The newspaper reported there was no clear downward trend, and that the department changed the chart on Monday, May 11, 2020. A spokeswoman for the governor said the chart's x-axis was set up to show descending values and apologised.",
+      "takeaway": "A chart is an argument made with the order of the axis. Check what is on each axis and in what order before you trust or share a trend line.",
+      "concepts": [
+        "trend"
+      ],
+      "source": {
+        "publisher": "The Atlanta Journal-Constitution",
+        "title": "Where does Sunday take place twice a week? And May 2 come before April 26?",
+        "url": "https://www.ajc.com/news/state--regional-govt--politics/just-cuckoo-state-latest-data-mishap-causes-critics-cry-foul/182PpUvUX9XEF8vO11NVGO/"
+      },
+      "checked": "2026-11-29"
+    },
+    {
+      "id": "case-py-asa-pvalues-2016",
+      "kind": "case",
+      "title": "2016: the American Statistical Association warns about p-values",
+      "text": "In 2016 the American Statistical Association issued a statement on p-values, published in The American Statistician. It says the p-value is commonly misused and misinterpreted. Its principles include that p-values do not measure the probability that the studied hypothesis is true or the probability that the data were produced by random chance alone; that conclusions and decisions should not be based only on whether a p-value passes a threshold such as 0.05; that results should not be reported selectively; and that a p-value does not measure the size of an effect or the importance of a result.",
+      "takeaway": "A t-test gives you a p-value, not a verdict. Report the size of the difference too, say how many comparisons you ran, and do not treat 0.05 as a switch between true and false.",
+      "concepts": [
+        "compare-groups"
+      ],
+      "source": {
+        "publisher": "American Statistical Association (The American Statistician, 70(2))",
+        "title": "The ASA Statement on p-Values: Context, Process, and Purpose (copy hosted by UC Berkeley)",
+        "url": "https://www.stat.berkeley.edu/%7Ealdous/Real_World/ASA_statement.pdf"
+      },
+      "checked": "2026-11-29"
+    },
+    {
+      "id": "case-py-baggerly-coombes-2009",
+      "kind": "case",
+      "title": "2009: forensic bioinformatics finds simple errors in published analyses",
+      "text": "Keith Baggerly and Kevin Coombes examined several published papers that used microarray drug-sensitivity signatures to predict patient response, with patients in clinical trials assigned to treatment arms on those results. In The Annals of Applied Statistics in 2009 they report that in five case studies the results contained simple errors, such as row or column offsets; in one case study several gene lists were off by one because of an indexing error. They say these mistakes are easy to make, particularly when working with Excel, and that data processing is often not described well enough to allow exact reproduction. They expect complete scripts to eventually be required, and their own group writes most reports so that they can be rerun.",
+      "takeaway": "A step done by hand leaves no record, so a one-row slip can go unnoticed. A script is the written record: anyone can rerun it, read it and find the slip.",
+      "concepts": [
+        "program-steps"
+      ],
+      "source": {
+        "publisher": "The Annals of Applied Statistics, 3(4)",
+        "title": "Deriving chemosensitivity from cell lines: Forensic bioinformatics and reproducible research in high-throughput biology",
+        "url": "https://arxiv.org/pdf/1010.1092"
+      },
+      "checked": "2026-11-29"
+    },
+    {
+      "id": "case-py-epic-sepsis-2021",
+      "kind": "case",
+      "title": "2021: a hospital sepsis alert model tested on outside data",
+      "text": "Researchers externally validated the Epic Sepsis Model, a widely implemented proprietary sepsis prediction model, in JAMA Internal Medicine in 2021. They studied 27,697 patients with 38,455 hospitalizations; sepsis occurred in 2,552 hospitalizations (7%). The model's area under the curve was 0.63. It did not identify 1,709 patients with sepsis (67%), and it generated alerts (a score of 6 or higher) for 6,971 of the 38,455 hospitalizations (18%). The authors describe the alerts as creating a large burden of alert fatigue.",
+      "takeaway": "A model must be judged on cases it has not seen, and on both kinds of error: the positives it missed (recall) and the alerts that were not needed (precision). One headline score hides both.",
+      "concepts": [
+        "precision-recall",
+        "train-test"
+      ],
+      "source": {
+        "publisher": "JAMA Internal Medicine (via PubMed Central)",
+        "title": "External Validation of a Widely Implemented Proprietary Sepsis Prediction Model in Hospitalized Patients",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8218233"
+      },
+      "checked": "2026-11-29"
+    }
+  ]
+}

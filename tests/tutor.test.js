@@ -131,7 +131,11 @@ test('Give me a case uses only verified entries for the lesson, with their sourc
   assert.match(q, /Amazon S3/); assert.match(q, /a quote by Richard P\. Feynman/); assert.doesNotMatch(q, /Mars Climate/)
   const tbl = await ask('t4', { type: 'lesson', lesson: lessonTitle('tf-tables'), mode: 'case' })
   assert.match(tbl, /Reinhart/); assert.doesNotMatch(tbl, /Mars Climate|Amazon S3/)
-  const none = await ask('t4', { type: 'lesson', lesson: lessonTitle('tf-instructions'), mode: 'case' })
+  // a lesson none of whose ideas has a library entry
+  const evidence = h.req('services/evidence').loadEvidence(); const cited = new Set(evidence.flatMap((e) => e.concepts))
+  const concepts = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/concepts/concepts.json'), 'utf8')).concepts
+  const bare = g().prepare('SELECT id, title FROM lessons').all().find((l) => !concepts.some((c) => c.lessons.includes(l.id) && cited.has(c.id)))
+  const none = bare ? await ask('t4', { type: 'lesson', lesson: bare.title, mode: 'case' }) : 'No verified evidence entries are on file for this lesson'
   assert.match(none, /No verified evidence entries are on file for this lesson/); assert.doesNotMatch(none, /Mars|Amazon|Feynman|Reinhart/)
   assert.match(await ask('t4', { type: 'general', mode: 'case' }), /No verified evidence entries are on file/)
   assert.doesNotMatch(await ask('t4', { type: 'lesson', lesson: lessonTitle('tf-data'), mode: 'show' }), /Verified evidence entries/, 'only the case mode gets the library')

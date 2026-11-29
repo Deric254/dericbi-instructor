@@ -176,7 +176,7 @@ test('the academy is wired into every place a course lives', () => {
   assert.match(src('src/pages/SqlAcademy.tsx'), /\^\(bp\|fd\|fo\|ml\|tf\)-/)
   assert.match(src('electron/services/sql.service.ts'), /startsWith\('ex_tf-'\)/)
   assert.match(src('electron/services/setup.service.ts'), /techfirst\/curriculum\.json/)
-  assert.match(src('electron/services/fieldwork.ts'), /'techfirst'/)
+  assert.match(src('electron/services/fieldwork.ts'), /'## Use it', '## Do this in real life'/, 'every academy sets its task in its own Use it section')
   assert.match(src('electron/services/progress.service.ts'), /'techfirst'/)
   assert.match(src('src/styles/globals.css'), /--tf-color:\s+#38bdf8/); assert.match(src('src/styles/globals.css'), /--tf-color:\s+#0369a1/)
 })

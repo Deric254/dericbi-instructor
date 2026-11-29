@@ -3,15 +3,17 @@ import { getDb } from '../db/database'
 /** Real-world tasks: what the learner actually did outside the app and what they learned. The app stores their words and never writes results for them. */
 const MAX_CHARS = 2000
 const MIN_WORDS = 3
-const HEADING = '## Do this in real life'
+/** The section that holds a lesson's task: "Use it" in the integrated format, "Do this in real life" in the older one. */
+const HEADINGS = ['## Use it', '## Do this in real life']
 
-/** The task a lesson sets, taken from its own "Do this in real life" section (null when the lesson sets none). */
+/** The task a lesson sets, taken from its own task section (null when the lesson sets none). */
 function taskOf(lessonId: string): { title: string; module: string; task: string } | null {
   const row = getDb().prepare('SELECT title, module, theory_md FROM lessons WHERE id = ?').get(lessonId) as { title: string; module: string; theory_md: string } | undefined
-  if (!row || (row.module !== 'foundations' && row.module !== 'founder' && row.module !== 'aiml' && row.module !== 'techfirst')) return null
-  const at = (row.theory_md ?? '').indexOf(HEADING)
-  if (at === -1) return null
-  const task = row.theory_md.slice(at + HEADING.length).split('\n## ')[0].trim()
+  if (!row) return null
+  const text = row.theory_md ?? ''
+  const heading = HEADINGS.find((h) => text.includes(h))
+  if (!heading) return null
+  const task = text.slice(text.indexOf(heading) + heading.length).split('\n## ')[0].trim()
   return task ? { title: row.title, module: row.module, task } : null
 }
 

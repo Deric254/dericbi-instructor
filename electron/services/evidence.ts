@@ -25,11 +25,20 @@ export function validEntry(e: any): e is EvidenceEntry {
     && (e.kind !== 'quote' || (str(e.who, 120) && str(e.work, 200)))
 }
 
-export function loadEvidence(file = getContentPath('evidence/library.json')): EvidenceEntry[] {
-  try {
-    const raw = (JSON.parse(fs.readFileSync(file, 'utf8')) as { entries?: unknown }).entries
-    if (!Array.isArray(raw)) return []
-    const seen = new Set<string>()
-    return raw.filter((e) => { if (!validEntry(e) || seen.has(e.id)) return false; seen.add(e.id); return true }) as EvidenceEntry[]
-  } catch { return [] }
+/** The library files: library.json, plus any library-<academy>.json beside it so each academy's cases are kept and corrected in their own file. */
+export function libraryFiles(dir = getContentPath('evidence')): string[] {
+  try { return fs.readdirSync(dir).filter((f) => /^library(-[a-z0-9]+)?\.json$/.test(f)).sort().map((f) => `${dir}/${f}`) } catch { return [] }
+}
+
+/** Entries from one file, or from every library file when none is named. A file that is missing or broken adds nothing; a duplicate id keeps the first. */
+export function loadEvidence(file?: string): EvidenceEntry[] {
+  const seen = new Set<string>(); const out: EvidenceEntry[] = []
+  for (const f of file ? [file] : libraryFiles()) {
+    try {
+      const raw = (JSON.parse(fs.readFileSync(f, 'utf8')) as { entries?: unknown }).entries
+      if (!Array.isArray(raw)) continue
+      for (const e of raw) if (validEntry(e) && !seen.has(e.id)) { seen.add(e.id); out.push(e) }
+    } catch { /* this file adds nothing */ }
+  }
+  return out
 }

@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "note": "Cases for Technology First Principles and Start Here lessons.",
+  "entries": [
+    {
+      "id": "case-tf-excel-xls-limit",
+      "kind": "case",
+      "title": "England, 2020: Covid cases lost to a spreadsheet limit",
+      "text": "In early October 2020 Public Health England said that 15,841 Covid-19 cases reported between 25 September and 2 October had been left out of the daily figures. The problem was found on 2 October. Test results arrived from labs as CSV files. The explanation reported by the BBC, and relayed by The Register, was that they were then stored in the older .xls spreadsheet format, which allows at most 65,536 rows per sheet, where the newer .xlsx allows about a million. The Register worked out that each test result used several rows, so a sheet held roughly 1,400 cases and records beyond that were dropped. The UK government later described it as a file size problem and said large files would be split.",
+      "takeaway": "A file format has limits that a plain CSV does not. When data moves from one format to another, count the rows on both sides, or rows can vanish without any error message.",
+      "concepts": [
+        "file-formats"
+      ],
+      "source": {
+        "publisher": "The Register",
+        "title": "Excel and the missing Covid-19 cases in England (5 October 2020)",
+        "url": "https://www.theregister.com/2020/10/05/excel_england_coronavirus_contact_error/"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-tf-knight-2012",
+      "kind": "case",
+      "title": "Knight Capital, 2012: a program does exactly what it is told",
+      "text": "On 1 August 2012 the automated trading router of Knight Capital sent more than 4 million orders into the market in the first 45 minutes after the open, while trying to fill just 212 customer orders. It traded more than 397 million shares and lost more than 460 million dollars. The SEC found two technology errors: code moved in the router in 2005 had made an unused function defective, and in late July 2012 new code was incorrectly deployed in the same router. An internal system had sent 97 automated emails before the market opened naming the error, and Knight did not act on them that day. Knight agreed to pay a 12 million dollar penalty without admitting or denying the findings.",
+      "takeaway": "A program runs the steps it was given, not the steps its owners meant. Running without an error is not proof that the steps are right, and warnings are only useful if someone reads them.",
+      "concepts": [
+        "program-steps"
+      ],
+      "source": {
+        "publisher": "U.S. Securities and Exchange Commission",
+        "title": "SEC Charges Knight Capital With Violations of Market Access Rule (press release 2013-222)",
+        "url": "https://www.sec.gov/news/press-release/2013-222"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "history-tf-codd-1970",
+      "kind": "history",
+      "title": "Codd, 1970: data for many users without knowing how it is stored",
+      "text": "In 1970 Edgar F. Codd published A Relational Model of Data for Large Shared Data Banks. The paper is concerned with systems that provide shared access to large banks of formatted data. Its abstract says that future users of large data banks must be protected from having to know how the data is organized in the machine, and that the activities of users at terminals and most application programs should remain unaffected. The paper calls this problem data independence.",
+      "takeaway": "Sharing one copy of the data among many people only works if they do not need to know how it is stored. That idea is the reason databases exist, and it is why you can ask a table a question without knowing where its bytes sit.",
+      "concepts": [
+        "database-purpose"
+      ],
+      "source": {
+        "publisher": "Communications of the ACM",
+        "title": "A Relational Model of Data for Large Shared Data Banks (E. F. Codd, 1970)",
+        "url": "https://web.eecs.umich.edu/~michjc/eecs584/Papers/codd_1970.pdf"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "history-tf-http-1991",
+      "kind": "history",
+      "title": "The first HTTP, 1991: one line out, one document back",
+      "text": "The original HTTP, as written up by the World Wide Web project, was a one-line exchange. The client opened a connection to the host (port 80 if none was given) and sent a single line of ASCII text beginning with GET, a space and the document address. The server answered with an HTML document and closed the connection to end the message. That 1991 definition has no status line and no headers, and error messages were sent as HTML text, so a client could tell an error from a success only by reading the content.",
+      "takeaway": "Every request you will ever debug is still the same exchange: a client asks, a server answers. Numbered status codes give the answer a fixed place to say what happened, instead of leaving you to read the page.",
+      "concepts": [
+        "client-server"
+      ],
+      "source": {
+        "publisher": "World Wide Web Consortium (W3C)",
+        "title": "The Original HTTP as defined in 1991",
+        "url": "https://www.w3.org/Protocols/HTTP/AsImplemented.html"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-tf-gitlab-2017",
+      "kind": "case",
+      "title": "GitLab, 2017: five ways to recover, and which ones worked",
+      "text": "On 31 January 2017 an engineer at GitLab removed the data directory of the primary database server of GitLab.com, about 300 GB, instead of the secondary. GitLab then found that its recovery options had failed. The daily pg_dump backup to Amazon S3 left an empty bucket, because it ran a version that did not match the database and the failure emails were rejected. Disk snapshots were not enabled for the database servers. Replication had broken and its copy had been wiped during rebuild. Only a snapshot taken about six hours earlier could be used. Restoring took about 18 hours, and data from the last six hours was lost, at least 5,000 projects, 5,000 comments and roughly 700 user accounts by GitLab's estimate.",
+      "takeaway": "A backup you have never restored is a hope, not a backup. GitLab had several, and the one that saved them was an accident. Restore on a calm day and compare the counts.",
+      "concepts": [
+        "access-control"
+      ],
+      "source": {
+        "publisher": "GitLab",
+        "title": "Postmortem of database outage of January 31",
+        "url": "https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-fd-mpesa-2016",
+      "kind": "case",
+      "title": "M-PESA in Kenya: the value shows up with the customer",
+      "text": "In December 2016 economists Tavneet Suri of MIT and William Jack of Georgetown University published a study in the journal Science of how M-PESA, the mobile money service launched in Kenya in 2007, affected households. Using surveys of about 1,600 households and the number of M-PESA agents near each home, they estimated that access to the service had lifted 194,000 households, about 2 percent of Kenyan households, out of extreme poverty since 2008. They also estimated that about 185,000 women had moved from farming into business or retail work. The researchers offered possible reasons, such as safer storage of money, but said these remain unconfirmed.",
+      "takeaway": "A service is worth what it changes for the people who use it, which can be far more than it cost to build. The proof of value was found in the customers' lives, not in the provider's costs.",
+      "concepts": [
+        "value"
+      ],
+      "source": {
+        "publisher": "MIT News",
+        "title": "Mobile money lifts Kenyans out of poverty (8 December 2016)",
+        "url": "https://news.mit.edu/2016/mobile-money-kenyans-out-poverty-1208"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "history-fd-semmelweis",
+      "kind": "history",
+      "title": "Vienna, 1840s: two clinics in one table",
+      "text": "Ignaz Semmelweis compared deaths among mothers in two maternity clinics of the Vienna General Hospital. From 1840 to 1846 the first clinic, staffed by medical students, had 98.4 maternal deaths per 1,000 births, and the second clinic, staffed by midwives, had 36.2. In May 1847 he required the students to wash their hands in chloride of lime before entering the first clinic. In 1848 the rates were 12.7 per 1,000 births in the first clinic and 13.3 in the second.",
+      "takeaway": "Putting the same fact in rows for two groups made a gap visible that no single story could. Reading a table well means comparing like with like, and asking why rows differ.",
+      "concepts": [
+        "table"
+      ],
+      "source": {
+        "publisher": "James Lind Library",
+        "title": "Ignaz Phillip Semmelweis: studies of death in childbirth",
+        "url": "https://www.jameslindlibrary.org/illustrating/articles/ignaz-phillip-semmelweis-studies-of-death-in-childbirth"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-fd-uchumi-2015",
+      "kind": "case",
+      "title": "Uchumi Supermarkets, 2015: lower revenue, a loss instead of a profit",
+      "text": "Reuters reported, and the Standard carried, that Uchumi Supermarkets made a loss after tax of 3.2 billion shillings for the year ended June 2015, after a profit of 491 million shillings a year earlier. Revenue fell to 12.9 billion shillings from 14.6 billion. Uchumi attributed the result partly to a 1.6 billion shilling impairment provision tied to closing its Uganda and Tanzania stores and a 1.04 billion shilling write-off attributed to misrepresentations by former management. It said auditors had restated some earlier figures and that it would close loss-making outlets.",
+      "takeaway": "Revenue is only the top line. What is left after every cost, including the ones that are not the daily cost of goods, decides whether a year made money.",
+      "concepts": [
+        "profit"
+      ],
+      "source": {
+        "publisher": "The Standard (Kenya), from Reuters",
+        "title": "Kenya's Uchumi supermarket posts loss of Sh3.2 billion (27 November 2015)",
+        "url": "https://www.standardmedia.co.ke/amp/mobile/article/2000183813/kenya-s-uchumi-supermarket-posts-loss-of-sh3-2-billion"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-fd-nakumatt-2017",
+      "kind": "case",
+      "title": "Nakumatt, 2017: when suppliers are not paid, shelves empty",
+      "text": "A 2017 Quartz report on East Africa's supermarket chains said Nakumatt had a 75 million dollar cash injection from an investor delayed since January, with its marketing chief hoping the deal would close in July. Nakumatt would not say how much it owed suppliers; estimates put it in the tens of millions of dollars. Key suppliers were withholding stock, which caused stock-outs in Nairobi and Kampala, and workers had gone months without pay. Across Kenyan retailers, a supplier report put what was owed to suppliers at about 400 million dollars, beyond the usual 60-day payment terms.",
+      "takeaway": "Cash decides whether you can keep buying stock. A business that pays suppliers late can run its own shelves empty, whatever its accounts say about sales.",
+      "concepts": [
+        "cash"
+      ],
+      "source": {
+        "publisher": "Quartz",
+        "title": "The mounting debt at East Africa's top supermarket chains is souring a rising middle class narrative",
+        "url": "https://qz.com/1016187/the-mounting-debt-at-east-africas-top-supermarket-chains-is-souring-a-rising-middle-class-narrative"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-fd-air-force-average",
+      "kind": "case",
+      "title": "US Air Force, 1950: not one of 4,063 men was average",
+      "text": "A US Air Force report examined the records of 4,063 men from a 1950 survey of body measurements. It counted a man as average on a measurement if he fell within about 0.3 standard deviations of the mean, roughly the middle 30 percent. Checking one dimension after another, from stature through ten dimensions, the group shrank at every step: two men were still average on nine dimensions, and no man was average on all ten. The report concludes that there was not a single individual who fell within the average range for all measurements.",
+      "takeaway": "An average describes the middle of each number separately, and may describe nobody. Always ask how far apart the values are before you design for the average.",
+      "concepts": [
+        "percent"
+      ],
+      "source": {
+        "publisher": "Defense Technical Information Center (US Air Force report)",
+        "title": "Air Force report on the 1950 anthropometric survey of 4,063 men (DTIC AD0010203)",
+        "url": "https://apps.dtic.mil/sti/tr/pdf/AD0010203.pdf"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-fd-no-market-need",
+      "kind": "case",
+      "title": "Startup post-mortems: 'no market need' came up most",
+      "text": "CB Insights read 101 post-mortems written by founders of failed technology startups and listed the reasons they gave. Reported by Inc., 42 percent of the failed startups named a lack of market need, meaning not enough people wanted what they had made. Since a startup could name several reasons, 42 percent is the share that included this one, not a share that failed for this reason alone.",
+      "takeaway": "Building something before you can name the buyer's problem in their own words is the failure founders reported most often in this sample. Talk to the customer first.",
+      "concepts": [
+        "customer-problem"
+      ],
+      "source": {
+        "publisher": "Inc.",
+        "title": "42 Percent of Startups that Fail Trip Over This One Critical (Avoidable) Point",
+        "url": "https://www.inc.com/erik-sherman/42-percent-of-startups-that-fail-trip-over-this-one-critical-avoidable-point.html"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "case-fd-netflix-2011",
+      "kind": "case",
+      "title": "Netflix, 2011: a price change and 800,000 subscribers",
+      "text": "Netflix announced a price increase in July 2011. In its third-quarter shareholder letter, reported on 24 October 2011, it said US subscribers fell by 800,000 from the previous three months, to 23.8 million, and that its primary issue was that many long-term members felt shocked by the pricing changes. Netflix had also planned to spin off its DVD business as Qwikster but dropped the plan about two weeks before the report. Its shares traded near 300 dollars before the July announcement and near 71 dollars in after-hours trading after the report.",
+      "takeaway": "A price is a bet on how customers will react. The arithmetic of a higher price assumes they all stay, and here many did not.",
+      "concepts": [
+        "pricing"
+      ],
+      "source": {
+        "publisher": "TV Technology",
+        "title": "Netflix reports loss of 800,000 domestic subscribers in Q3",
+        "url": "https://www.tvtechnology.com/news/netflix-reports-loss-of-800000-domestic-subscribers-in-q3-plans-expansion-to-uk-ireland"
+      },
+      "checked": "2026-11-28"
+    },
+    {
+      "id": "history-fd-eratosthenes",
+      "kind": "history",
+      "title": "Eratosthenes, about 240 BC: the Earth measured with a stick",
+      "text": "Eratosthenes estimated the circumference of the Earth from two facts. At noon on the summer solstice the Sun is directly overhead at Syene, so a vertical stick casts no shadow, while at Alexandria the stick casts a shadow at the same moment. He measured the angle of that shadow as 7.2 degrees. The distance from Alexandria to Syene was taken as 5,000 stadia, obtained by having someone pace it out. Since 7.2 degrees is to 360 degrees as the distance is to the circumference, the circumference is 5,000 x (360 / 7.2) = 250,000 stadia, which is 25,000 miles if a stadium is one tenth of a mile.",
+      "takeaway": "A huge question was cut into pieces that could each be measured: an angle, a distance and a proportion. The answer came from the pieces, not from authority.",
+      "concepts": [
+        "first-principles"
+      ],
+      "source": {
+        "publisher": "Linda Hall Library",
+        "title": "Scientist of the Day: Eratosthenes of Cyrene",
+        "url": "https://www.lindahall.org/about/news/scientist-of-the-day/eratosthenes-of-cyrene"
+      },
+      "checked": "2026-11-28"
+    }
+  ]
+}
