@@ -88,7 +88,7 @@ test('the dated-figures list: every figure is word for word in its lesson, bad e
   assert.equal(rep('2020-01-01').items.every((i) => i.age_days === 0), true, 'a clock set back is safe')
   assert.equal(rep('2026-11-27').items.find((i) => i.id === 'vat-rate').lesson_title.length > 3, true)
   const d = h.req('services/tutor').appDescription()
-  assert.match(d, /quote dated legal or tax figures, and none has been confirmed/); assert.match(d, /Kenya Revenue Authority/); assert.match(d, /1 of these figures are now past their re-check date/)
+  assert.match(d, /quote dated legal or tax figures, and none has been confirmed/); assert.match(d, /Kenya Revenue Authority/); assert.match(d, /\d+ of these figures are now past their re-check date/, 'the sentence uses today\'s real clock, so the count grows as the figures age')
   const gate = src('electron/licensing/licence-gate.ts'); assert.match(gate, /'freshness:report'/)
   assert.match(src('src/pages/Settings.tsx'), /<FreshnessCard \/>/); assert.match(src('src/components/ui/FreshnessCard.tsx'), /freshness\.report\(\)/)
   assert.deepEqual(await h.invoke('freshness:report', {}).then((r) => r.items.length), 8)
