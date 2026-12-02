@@ -54,7 +54,7 @@ test('a full path: the first lesson is open, each next lesson needs the one befo
     assert.equal(l.sort_order, i + 1)
     assert.deepEqual(l.prerequisites, i ? [lessons[i - 1].id] : [])
     assert.ok(l.theory_md.length > 1500, `${l.id}: theory too thin`)
-    for (const part of ['## Why this matters', '## The first principle', '## A worked example', '## Try it', '## What you can and cannot claim', '## Say it in your own words', '## Do this in real life']) {
+    for (const part of ['## Hook', '## Predict', '## Plain words', '## Diagram', '## Worked example', '## Case', '## Bridge', '## Try it', '## Say it back', '## Use it']) {
       assert.ok(l.theory_md.includes(part), `${l.id}: missing "${part}"`)
     }
     assert.equal(l.quiz.length, 5, l.id)

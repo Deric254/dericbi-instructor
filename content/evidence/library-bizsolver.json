@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "note": "Cases for the Business Problem Solver academy. Each entry was checked against the page named in its source on the date in 'checked'.",
+  "entries": [
+    {
+      "id": "case-bizsolver-nigeria-gdp-rebasing-2014",
+      "kind": "case",
+      "title": "Nigeria, 2014: a national total that left whole activities out",
+      "text": "In April 2014 Nigeria's National Bureau of Statistics published a rebased GDP. The old series used 1990 as its base year; the new one used 2010, the first rebasing in almost 25 years. The number of economic activities reported rose from 33 to 46, and the survey frame grew from 83,733 to 851,628 establishments. Telecommunications shows the gap: the old method captured only turnover and costs on active lines, while the new one adds SMS, internet, data bundles, handsets and accessories, and e-services. Entertainment, research, and patents and copyrights were newly included. For 2010, nominal GDP at basic prices was 33,984,754.13 (N million) in the old series and 54,204,795.12 in the rebased one, 59.5% higher.",
+      "takeaway": "A total is only as wide as the sources behind it. Before you trust a figure, ask which activities, branches and periods the data actually covers. An audit of coverage can change the answer more than any clever analysis.",
+      "concepts": [
+        "audit-messy-source",
+        "data-quality"
+      ],
+      "source": {
+        "publisher": "National Bureau of Statistics, Nigeria",
+        "title": "Measuring Better: Frequently Asked Questions on the Rebasing / Re-benchmarking of Nigeria's Gross Domestic Product (GDP)",
+        "url": "https://nigerianstat.gov.ng/download/200"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-bizsolver-facebook-video-metric-2016",
+      "kind": "case",
+      "title": "Facebook, 2016: an average divided by the wrong count",
+      "text": "Facebook defined its \"Average Duration of Video Viewed\" metric as total watch time divided by the number of people who played the video. TechCrunch reported in September 2016 that in practice the total was divided only by the people who watched for three seconds or more, so shorter views were left out of the count. The error had gone on for about two years and, TechCrunch wrote, inflated the figure by half or more; Publicis Media told the Wall Street Journal the inflation was closer to 60 to 80 percent. Facebook said the error did not affect billing.",
+      "takeaway": "An average depends on what one unit in the denominator means. Decide what one row is, count it the same way everywhere, and write the definition down, or the figure will quietly describe a smaller group than you think.",
+      "concepts": [
+        "metric",
+        "model"
+      ],
+      "source": {
+        "publisher": "TechCrunch",
+        "title": "Facebook miscalculation significantly inflated average video view times for years",
+        "url": "https://techcrunch.com/2016/09/22/facebook-miscalculation-significantly-inflated-average-video-view-times-for-years/"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-bizsolver-gimli-glider-1983",
+      "kind": "case",
+      "title": "Air Canada Flight 143, 1983: a fuel figure in the wrong unit",
+      "text": "On 23 July 1983 Air Canada Flight 143, a Boeing 767 flying from Montreal to Edmonton with 61 passengers, ran out of fuel and landed at an airstrip near Gimli, Manitoba. The plane's fuel quantity system was malfunctioning, so ground crew loaded fuel by hand using a specific-gravity calculation. They used 1.77 pounds per litre, but the all-metric figure for the new 767 is 0.8 kg per litre, so the plane had about half the fuel it needed. It landed without engine power. A 1985 Transport Canada report blamed errors, insufficient training and inadequate safety procedures.",
+      "takeaway": "A number without its unit is a clue, not a fact. When a source hands you a value, confirm what it measures and in which unit, and check the result against an independent figure before anyone acts on it.",
+      "concepts": [
+        "data-types",
+        "data-quality"
+      ],
+      "source": {
+        "publisher": "CBC Archives",
+        "title": "When a metric mix-up led to the 'Gimli Glider' emergency",
+        "url": "https://www.cbc.ca/archives/when-a-metric-mix-up-led-to-the-gimli-glider-emergency-1.4754039"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-bizsolver-citibank-revlon-2020",
+      "kind": "case",
+      "title": "Citibank, 2020: a $7.8 million interest payment and a $894 million transfer",
+      "text": "On 11 August 2020 Citibank, as administrative agent for a Revlon term loan, meant to pay about $7.8 million of interest to the lenders. It also wired the full outstanding principal, $893,944,008.52, across 315 lenders. The court found the cause was human: the software needed three fields set to send the principal to an internal account and only one was set, and the warning screen did not show the amount leaving the bank. For one lender, the bank's calculation statement showed an interest credit of $29,544.59 while the transfer confirmation showed $3,411,436.99 paid. Citibank found the error the next morning. The court held that the defendants' clients, who believed in good faith they were being repaid, could keep the money.",
+      "takeaway": "Two records of one event, the calculation statement and the transfer confirmation, disagreed by a factor of more than a hundred. Reconciling them before the money moves is the cheap check; afterwards the law may not give the money back.",
+      "concepts": [
+        "reconcile"
+      ],
+      "source": {
+        "publisher": "U.S. District Court, Southern District of New York",
+        "title": "Opinion and Order, In re Citibank August 11, 2020 Wire Transfers (20 Civ. 6539)",
+        "url": "https://www.nysd.uscourts.gov/sites/default/files/2021-02/20cv6539%20Citibank%20Opinion.pdf"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-bizsolver-cisco-inventory-2001",
+      "kind": "case",
+      "title": "Cisco, fiscal 2001: stock built for demand that stopped",
+      "text": "In its annual report for the fiscal year ended 28 July 2001, Cisco said the excess inventory charge recorded in the third quarter was $2.25 billion. It explained that a sudden and significant decrease in demand for its products left inventory above its estimated requirements. The company had built inventory of components with long lead times to deal with earlier supply constraints and had entered commitments for certain components. A $187 million benefit in the fourth quarter, mainly from lower settlement charges for purchase commitments, reduced the charge. The provision for inventory, including purchase commitments, totalled $2.77 billion for the year, and a reserve balance of $1,677 million remained at 28 July 2001.",
+      "takeaway": "Stock is cash turned into boxes, and orders placed on a forecast are a promise to pay even if sales fall. Watch stock value, days of cover and open purchase commitments together, not just the shelf count.",
+      "concepts": [
+        "stock",
+        "cash"
+      ],
+      "source": {
+        "publisher": "Cisco Systems, Inc. (SEC Form 10-K, Exhibit 13)",
+        "title": "Annual report to shareholders, fiscal year ended July 28, 2001",
+        "url": "https://www.sec.gov/Archives/edgar/data/858877/000109581101505065/f75710ex13.txt"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-bizsolver-hershey-margin-2025",
+      "kind": "case",
+      "title": "Hershey, 2025: sales up 4.4%, gross margin down",
+      "text": "Hershey's results for full-year 2025 show consolidated net sales of $11,692.6 million, an increase of 4.4%. Its non-GAAP gross margin was 37.2%, against 43.3% in 2024. For the fourth quarter the company reported adjusted gross margin down 650 basis points to 38.3%, and said the declines reflect higher commodity costs, incremental tariff expenses and lower volume. The release adds that net price realization, supply chain productivity and transformation savings partly offset these costs.",
+      "takeaway": "Selling more does not mean earning more. Margin shows what each sale leaves after cost, so track it beside revenue and ask whether cost, price or volume moved.",
+      "concepts": [
+        "margin",
+        "unit-economics"
+      ],
+      "source": {
+        "publisher": "The Hershey Company",
+        "title": "Hershey Reports Fourth-Quarter and Full-Year 2025 Financial Results; Provides 2026 Outlook",
+        "url": "https://hershey.gcs-web.com/news-releases/news-release-details/hershey-reports-fourth-quarter-and-full-year-2025-financial/"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-bizsolver-wt-grant-cash-1980",
+      "kind": "history",
+      "title": "W. T. Grant: earnings looked steady while operations used cash",
+      "text": "In a 1980 paper in the Financial Analysts Journal, James Largay and Clyde Stickney studied the collapse of the W. T. Grant Company. They found that funds from operations, earnings plus depreciation, which the financial press called cash flow, held roughly steady through 1973, yet through 1973 Grant's operations were a net user, rather than provider, of cash. In 1973 its stock traded at nearly 20 times earnings. The authors argue that traditional ratio analysis would have shown the problems only in 1970 or 1971, while analysis of cash flows could have signalled impending trouble as much as a decade before the collapse.",
+      "takeaway": "Profit is an accounting opinion; cash is a fact. A business can look profitable while its operations consume cash, so watch what customers owe you and what is tied up in stock, not only the profit line.",
+      "concepts": [
+        "cash",
+        "profit"
+      ],
+      "source": {
+        "publisher": "CFA Institute, Financial Analysts Journal (Largay and Stickney, vol. 36, no. 4, 1980)",
+        "title": "Cash Flows, Ratio Analysis and the W. T. Grant Company Bankruptcy (opening excerpt)",
+        "url": "https://rpc.cfainstitute.org/en/research/financial-analysts-journal/1980/cash-flows-ratio-analysis-and-the-wt-grant-company-bankruptcy"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-bizsolver-toyota-nasa-nhtsa-2011",
+      "kind": "case",
+      "title": "Toyota unintended acceleration, 2011: ruling a cause out",
+      "text": "The U.S. Department of Transportation released the results of a ten-month NHTSA-NASA study of unintended acceleration in Toyota vehicles. NASA engineers evaluated the electronic circuitry and analyzed over 280,000 lines of software code; NHTSA and NASA also exposed vehicles to electromagnetic radiation and tested mechanical components. The release says NASA found no evidence that a malfunction in electronics caused large unintended accelerations. It names two mechanical defects, sticking accelerator pedals and pedals trapped by floor mats, as the only known causes of these incidents, and notes that Toyota recalled roughly eight million U.S. vehicles for them.",
+      "takeaway": "An investigation tests every plausible cause with the same care and reports which ones the evidence rules out. Saying \"not the electronics\" stopped people chasing the wrong problem, just as ruling out rent helps an owner.",
+      "concepts": [
+        "investigate",
+        "debugging-method"
+      ],
+      "source": {
+        "publisher": "U.S. Department of Transportation",
+        "title": "U.S. Department of Transportation Releases Results from NHTSA-NASA Study of Unintended Acceleration in Toyota Vehicles",
+        "url": "https://www.transportation.gov/briefing-room/us-department-transportation-releases-results-nhtsa-nasa-study-unintended-acceleration"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-bizsolver-joint-commission-alarms-2013",
+      "kind": "case",
+      "title": "Hospital alarms, 2013: when almost every alert needs no action",
+      "text": "In April 2013 The Joint Commission issued Sentinel Event Alert 50 on medical device alarm safety. Its sentinel event database held 98 alarm-related events from January 2009 to June 2012: 80 resulted in death, 13 in permanent loss of function and 5 in extra care or a longer stay. It notes that reporting is mostly voluntary and the data are not an epidemiologic set. The alert cites an estimate that between 85 and 99 percent of alarm signals do not require clinical intervention, and says the number of alarm signals per patient per day can reach several hundred. It recommends inventorying devices and their default settings, setting guidelines for alarm limits, tailoring limits to each patient and training staff.",
+      "takeaway": "An alert that fires all day is ignored, and the one that matters is lost among the rest. Good monitoring uses few, explainable rules with sensible thresholds, and reviews what each alert led to.",
+      "concepts": [
+        "monitor",
+        "kpi"
+      ],
+      "source": {
+        "publisher": "The Joint Commission",
+        "title": "Sentinel Event Alert 50: Medical device alarm safety in hospitals (8 April 2013)",
+        "url": "https://digitalassets.jointcommission.org/api/public/content/f65e5c9df2b94000a99445e0a7877007"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-bizsolver-atlassian-outage-2022",
+      "kind": "case",
+      "title": "Atlassian, 2022: 775 customers deleted by mistake, and a slow restore",
+      "text": "In its post-incident review, Atlassian says that on 5 April 2022 a deletion script, given the IDs of whole cloud sites instead of the IDs of an app it meant to remove, deleted 883 sites belonging to 775 customers. Its recovery tools had focused on single sites and smaller failures. Data stores are shared by many customers, so the team had to extract each customer's data from backups by hand. The first customers were restored on 8 April and all sites by 18 April. Atlassian says no customer lost more than five minutes of data and there was no cyberattack. It then blocked bulk site deletions, made soft deletes universal and set out to automate multi-site restores and practise them.",
+      "takeaway": "At scale, one wrong identifier touches many customers, and a backup is only trustworthy if you have rehearsed restoring one tenant from it. Scope every operation to a tenant, prefer reversible deletes and test the restore, not only the backup.",
+      "concepts": [
+        "scale-cost",
+        "access-control"
+      ],
+      "source": {
+        "publisher": "Atlassian",
+        "title": "Post-Incident Review: April 2022 Outage",
+        "url": "https://www.atlassian.com/engineering/post-incident-review-april-2022-outage"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-bizsolver-keystone-icu-2006",
+      "kind": "case",
+      "title": "Michigan ICUs, 2006: measuring what happened after an action",
+      "text": "A 2006 study in the New England Journal of Medicine followed an evidence-based intervention to cut catheter-related bloodstream infections in intensive care units, mostly in Michigan. 108 ICUs agreed to take part and 103 reported data, covering 375,757 catheter-days. Rates per 1,000 catheter-days were tracked every three months for up to 18 months afterwards. The median rate fell from 2.7 at baseline to 0 at three months after the intervention; the mean fell from 7.7 at baseline to 1.4 at 16 to 18 months. The authors report a reduction of up to 66% that was sustained throughout the 18 months.",
+      "takeaway": "The results are measured numbers, taken at fixed intervals, in a defined unit, kept apart from the hoped-for result. An owner's briefing needs the same habit: state the metric, the baseline and when you will measure again.",
+      "concepts": [
+        "monitor",
+        "kpi"
+      ],
+      "source": {
+        "publisher": "The New England Journal of Medicine (Pronovost et al., 2006; abstract on PubMed)",
+        "title": "An intervention to decrease catheter-related bloodstream infections in the ICU",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/17192537/"
+      },
+      "checked": "2026-12-01"
+    }
+  ]
+}

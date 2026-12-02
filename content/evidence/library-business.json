@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "note": "Cases for the Business academy. Every entry was written from a page opened and read on the checked date; the Ohno example is from a secondary source (a lean-practice blog), the Skok entry is a practitioner guideline, the others are primary or direct publications.",
+  "entries": [
+    {
+      "id": "history-biz-ohno-five-whys",
+      "kind": "history",
+      "title": "Toyota: asking why five times about a machine that stopped",
+      "text": "A well-known example, attributed to Taiichi Ohno's book on the Toyota Production System, asks why a machine stopped. The fuse blew because of an overload. The overload came from a bearing that was not lubricated enough. The lubrication pump was not pumping enough, because its shaft was worn and rattling. The shaft was worn because no strainer was attached and metal scrap got in. The blog post that reproduces the chain argues that even this classic example deserves another why.",
+      "takeaway": "A symptom (the fuse blew) is not a cause. Each answer becomes the next question, and you stop only when you reach something you can fix and that stops the problem coming back. Do not stop at the first plausible answer.",
+      "concepts": [
+        "problem",
+        "investigate"
+      ],
+      "source": {
+        "publisher": "Lean Blog",
+        "title": "Even Ohno's Classic \"5 Whys\" Example Deserves Another Why",
+        "url": "https://www.leanblog.org/2026/04/ohno-5-whys-actually-seven/"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-biz-groupon-revenue-2011",
+      "kind": "case",
+      "title": "Groupon, 2011: two different numbers, one business",
+      "text": "In an amended IPO filing (Form S-1/A) in 2011, Groupon presented its revenue on a net basis, and said its financial statements were restated for this for all periods shown. In the founder's letter in the filing, revenue is defined as gross billings less the amounts paid to merchants. For the six months ended June 30, 2011 the filing shows gross billings of $1,597,423 thousand and revenue of $688,105 thousand. Same business and same period, but a very different headline number depending on which definition is used.",
+      "takeaway": "Before you compare or trust a metric, ask exactly how it is defined and what is netted off. A 'revenue' figure that keeps the full customer payment and one that keeps only the company's share are different metrics.",
+      "concepts": [
+        "metric"
+      ],
+      "source": {
+        "publisher": "U.S. Securities and Exchange Commission (Groupon, Inc. Form S-1/A)",
+        "title": "Groupon, Inc. - Form S-1/A, 2011",
+        "url": "https://www.sec.gov/Archives/edgar/data/0001490281/000104746911008408/a2205238zs-1a.htm"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "history-biz-porter-2008",
+      "kind": "history",
+      "title": "Porter's five forces: why industry profitability is what it is",
+      "text": "Michael Porter's article 'The Five Competitive Forces That Shape Strategy' was published in Harvard Business Review in January 2008. The page notes that the original article, 'How Competitive Forces Shape Strategy', appeared in the same magazine in 1979. The forces it names are rivalry among existing competitors, the power of suppliers, the power of customers, the threat of new entrants and the threat of substitute products. The article says the forces determine how the economic value an industry creates is divided, and that they 'reveal why industry profitability is what it is'.",
+      "takeaway": "Profit depends partly on the structure of the market, not only on how well one firm runs. Before judging a company's results, check how strong rivals, buyers, suppliers, new entrants and substitutes are.",
+      "concepts": [
+        "market-size"
+      ],
+      "source": {
+        "publisher": "Harvard Business Review",
+        "title": "The Five Competitive Forces That Shape Strategy (Michael E. Porter)",
+        "url": "https://hbr.org/2008/01/the-five-competitive-forces-that-shape-strategy"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "history-biz-skok-ltv-cac",
+      "kind": "history",
+      "title": "A rule of thumb for LTV:CAC, and who it was written for",
+      "text": "David Skok, writing on the forEntrepreneurs site about subscription (SaaS) businesses, gives two quick viability guidelines. First: 'The best SaaS businesses have a LTV to CAC ratio that is higher than 3, sometimes as high as 7 or 8.' Second: profitability is 'anemic' if the time to recover CAC extends beyond 12 months, while the best businesses often recover it in 5 to 7 months. He stresses that these are only guidelines and that there are situations where it makes sense to break them. He defines LTV as the lifetime value of a typical customer and CAC as the cost to acquire a typical customer.",
+      "takeaway": "The famous '3 to 1' is a guideline written for subscription software, not a law of nature. Use it as a prompt to ask questions about your own business, and always say how LTV and CAC were calculated.",
+      "concepts": [
+        "unit-economics"
+      ],
+      "source": {
+        "publisher": "forEntrepreneurs (David Skok)",
+        "title": "SaaS Metrics 2.0",
+        "url": "https://www.forentrepreneurs.com/saas-metrics-2/"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-biz-caib-slides-2003",
+      "kind": "case",
+      "title": "Columbia, 2003: the slide that buried the key fact",
+      "text": "In its 2003 report on the loss of the space shuttle Columbia, the Columbia Accident Investigation Board criticised what it called the endemic use of PowerPoint briefing slides instead of technical papers at NASA. The report discusses a briefing slide summarising an analysis of the foam strike. An analysis reproduced in the report notes that the key fact, that the debris was far larger than the data the analysis models were built on, appeared only at the bottom of the slide. On page 201 the Board says the choice of headings, arrangement of information and size of bullets on the key chart served to highlight what management already believed, and that the uncertainties and assumptions that signalled danger dropped out of the information chain.",
+      "takeaway": "A finding can be correct and still be lost if the structure of the message hides it. Put the conclusion and the main uncertainty where the decision-maker will see them first.",
+      "concepts": [
+        "investigate"
+      ],
+      "source": {
+        "publisher": "Columbia Accident Investigation Board (Report Volume 1, Chapter 7, copy hosted by GlobalSecurity.org)",
+        "title": "Columbia Accident Investigation Board Report, Volume 1, Chapter 7",
+        "url": "https://www.globalsecurity.org/space/library/report/2003/caib-report_vol1_chapter7.pdf"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-biz-amazon-narrative-memos",
+      "kind": "case",
+      "title": "Amazon: no slides, six-page narrative memos",
+      "text": "In its letter to shareholders, Amazon says: 'We don't do PowerPoint (or any other slide-oriented) presentations at Amazon. Instead, we write narratively structured six-page memos. We silently read one at the beginning of each meeting in a kind of \"study hall.\"' The same section warns that people mistakenly believe a high-standards six-page memo can be written in one or two days or even a few hours.",
+      "takeaway": "One company chose to replace slides with a written narrative that everyone reads together, because a written argument has to connect its points. The audience, not the presenter, decides what format helps them decide.",
+      "concepts": [
+        "problem"
+      ],
+      "source": {
+        "publisher": "Amazon (Letter to shareholders)",
+        "title": "2017 Letter to Shareholders",
+        "url": "https://www.aboutamazon.com/news/company-news/2017-letter-to-shareholders"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-biz-transalta-2003",
+      "kind": "case",
+      "title": "TransAlta, 2003: a cut-and-paste error in a spreadsheet",
+      "text": "In June 2003 the Canadian power company TransAlta announced that it had made a mistake when bidding for US power transmission hedging contracts. Its chief executive described it, on a conference call, as 'literally a cut-and-paste error in an Excel spreadsheet' that went undetected during the final sorting and ranking of bids. In May the company had bought more contracts than it should have, at higher prices than it should have paid. The cost was reported as US$24 million. The account here is from The Register's report of 19 June 2003, quoting the company.",
+      "takeaway": "A model is only as good as its checks. One mis-pasted range inside a ranking spreadsheet moved real money. Build in a second pair of eyes and a simple reasonableness test before a model drives a purchase.",
+      "concepts": [
+        "model"
+      ],
+      "source": {
+        "publisher": "The Register",
+        "title": "Excel snafu costs firm $24m",
+        "url": "https://www.theregister.com/2003/06/19/excel_snafu_costs_firm_24m/"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-biz-wells-fargo-2016",
+      "kind": "case",
+      "title": "Wells Fargo, 2016: when a sales target becomes the point",
+      "text": "In September 2016 the US Consumer Financial Protection Bureau announced action against Wells Fargo. It said that, spurred by sales targets and compensation incentives, employees boosted sales figures by covertly opening accounts. By the bank's own analysis, employees opened more than two million deposit and credit card accounts that may not have been authorised by consumers: about 1.5 million deposit accounts and about 565,000 credit card applications. The order goes back to 1 January 2011. The bank was to pay full restitution and a $100 million fine to the CFPB, plus $35 million to the OCC and $50 million to the City and County of Los Angeles.",
+      "takeaway": "A number people are paid or judged on will be pushed up, sometimes in ways nobody wanted. A KPI needs guardrail checks that would reveal gaming, such as whether the new accounts are actually used.",
+      "concepts": [
+        "kpi",
+        "metric"
+      ],
+      "source": {
+        "publisher": "Consumer Financial Protection Bureau",
+        "title": "Consumer Financial Protection Bureau Fines Wells Fargo $100 Million for Widespread Illegal Practice of Secretly Opening Unauthorized Accounts",
+        "url": "https://www.consumerfinance.gov/about-us/newsroom/consumer-financial-protection-bureau-fines-wells-fargo-100-million-widespread-illegal-practice-secretly-opening-unauthorized-accounts"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-biz-google-flu-2014",
+      "kind": "case",
+      "title": "Google Flu Trends: a forecasting project that was not checked against the truth",
+      "text": "In Science in March 2014, David Lazer, Ryan Kennedy, Gary King and Alessandro Vespignani reviewed Google Flu Trends (GFT), which estimated flu prevalence from search terms. They report that from 21 August 2011 to 1 September 2013 GFT overestimated flu prevalence in 100 of 108 weeks, and that even three-week-old CDC data predicted current flu prevalence better than GFT. They point to 'big data hubris', treating big data as a substitute for traditional data, and to changes in Google's own search algorithm over time.",
+      "takeaway": "A project needs a success measure and a regular check against ground truth after delivery, not only before. Build a review point into the plan, and keep comparing the output to what actually happened.",
+      "concepts": [
+        "model",
+        "overfitting"
+      ],
+      "source": {
+        "publisher": "Science",
+        "title": "The Parable of Google Flu: Traps in Big Data Analysis (Lazer, Kennedy, King, Vespignani)",
+        "url": "https://gking.harvard.edu/files/gking/files/0314policyforumff.pdf"
+      },
+      "checked": "2026-11-30"
+    }
+  ]
+}

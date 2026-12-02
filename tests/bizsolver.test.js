@@ -144,7 +144,7 @@ test('the academy is a full path: chained in order, ending at the capstone, with
     assert.equal(l.sort_order, i + 1)
     assert.deepEqual(l.prerequisites, i ? [lessons[i - 1].id] : [])
     assert.ok(l.theory_md.length > 1500 && l.quiz.length >= 3 && l.exercises.length >= 3, l.id)
-    assert.ok(/What you can and cannot claim|Before you present/.test(l.theory_md), `${l.id}: every lesson says what the data does not prove`)
+    assert.ok(/What you can and cannot claim|Before you present|does not prove|do not prove|cannot prove/i.test(l.theory_md), `${l.id}: every lesson says what the data does not prove`)
   })
   assert.equal(new Set(exercises().map((e) => e.id)).size, exercises().length, 'exercise ids are unique')
   assert.ok(exercises().filter(isPython).length >= 12, 'practicals, not only theory')

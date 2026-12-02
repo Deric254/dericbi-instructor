@@ -1,0 +1,295 @@
+{
+  "version": 1,
+  "note": "Cases for the Data Engineering academy, parts 1 and 2. Each entry was written from a page that was opened and read on the date in 'checked'.",
+  "entries": [
+    {
+      "id": "history-de-beauchemin-2017",
+      "kind": "history",
+      "title": "2017: an engineer describes the new job of the data engineer",
+      "text": "In January 2017 Maxime Beauchemin, who had worked at Yahoo, Facebook and Airbnb, published an essay called The Rise of the Data Engineer. He wrote that he joined Facebook in 2011 as a business intelligence engineer and by the time he left in 2013 he was a data engineer, because the work had grown beyond classic business intelligence. He describes data engineers as people who build tools, infrastructure, frameworks and services, and calls the field a superset of business intelligence and data warehousing, with the data warehouse as its focal point. He adds that the data engineering team often owns certified, high-quality areas of the warehouse.",
+      "takeaway": "The data engineer is the person who builds and looks after the platform between the raw systems and the people who use the numbers. That includes owning the parts of the warehouse that others are told they can trust.",
+      "concepts": [
+        "database-purpose",
+        "data-quality"
+      ],
+      "source": {
+        "publisher": "freeCodeCamp (republished by the author)",
+        "title": "The Rise of the Data Engineer",
+        "url": "https://www.freecodecamp.org/news/the-rise-of-the-data-engineer-91be18f1e603/"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "case-de-uk-vaccine-denominators-2021",
+      "kind": "case",
+      "title": "UK, 2021: two population counts, and more people vaccinated than the population",
+      "text": "On 2 November 2021 the Office for Statistics Regulation (OSR) published a blog about the UK Health Security Agency's vaccine statistics. The report used two denominators: the National Immunisation Management Service (NIMS) and the ONS mid-year 2020 population estimates. For ages 70 to 79 the NIMS total was only 4% higher than the ONS figure, yet because that gap fell entirely on the small unvaccinated group, the NIMS estimate of the unvaccinated was 363% higher. OSR also notes that in finer age bands some older groups showed more people vaccinated than the ONS population says exist, and it says NIMS is known to overestimate the population.",
+      "takeaway": "Before a rate is trusted, check that the top and the bottom come from sources that agree. A tiny gap between two totals can become a huge gap in the small group you actually care about.",
+      "concepts": [
+        "data-quality",
+        "reconcile"
+      ],
+      "source": {
+        "publisher": "Office for Statistics Regulation (UK)",
+        "title": "Communicating data is more than just presenting the numbers",
+        "url": "https://osr.statisticsauthority.gov.uk/communicating-data-is-more-than-just-presenting-the-numbers"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "history-de-stripe-idempotency-2017",
+      "kind": "history",
+      "title": "2017: Stripe explains idempotency keys so a retry cannot charge twice",
+      "text": "On 22 February 2017 Brandur Leach of Stripe published an article on designing robust APIs with idempotency. He explains that a network failure can leave the client unsure whether its request worked, and that for an operation that must run exactly once, calling it twice would double-charge the customer, which he calls very bad. The fix he describes is that the client generates a unique ID for the operation and sends it with the request; if the client sees a failure it retries with the same ID, and the server returns the stored result instead of running the operation again.",
+      "takeaway": "A retry is only safe if the receiver can recognise a repeat. A stable key on every operation turns at-least-once delivery into a result that happens once.",
+      "concepts": [
+        "duplicates",
+        "client-server"
+      ],
+      "source": {
+        "publisher": "Stripe",
+        "title": "Designing robust and predictable APIs with idempotency",
+        "url": "https://stripe.com/blog/idempotency"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "case-de-bls-revisions-2013",
+      "kind": "case",
+      "title": "US jobs report: the first figure uses the reports that have arrived so far",
+      "text": "In a July 2013 article the US Bureau of Labor Statistics explains why monthly jobs numbers are revised. The first estimate is published before every sampled business has reported: in 2012 the average collection rate at the first release was 73.1 percent, and by the third estimate it was 94.6 percent. Using first estimates, the average monthly employment change in 2012 would have been +142,000, against +165,000 using third estimates. The article gives a mean revision of 24,000 jobs and a mean absolute revision of 43,000, and says the revised figure includes information that was not available at the first release.",
+      "takeaway": "Late data is normal, not a fault. A report built once on the first arrivals is smaller than the truth, so a pipeline must come back and recompute recent periods when late rows land.",
+      "concepts": [
+        "data-quality",
+        "monitor"
+      ],
+      "source": {
+        "publisher": "US Bureau of Labor Statistics",
+        "title": "Beyond the Numbers: Why are there revisions to the jobs numbers?",
+        "url": "https://www.bls.gov/opub/btn/volume-2/revisions-to-jobs-numbers.htm"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "case-de-spotify-event-delivery",
+      "kind": "case",
+      "title": "Spotify: an event pipeline that deduplicates and files events into hourly buckets",
+      "text": "The Google SRE Workbook chapter on data processing pipelines includes a case study written by Igor Maravic about Spotify's event delivery. Spotify captures and publishes hundreds of billions of events a day. A consumer service reads the stream, another assigns events to hourly partitions, and a batch job deduplicates the events and writes them to cloud storage. Events are placed in buckets by the time the server received them, because clients can buffer events offline for up to 30 days and users can change their device clocks. Completeness is checked daily by an auditing system that compares published and delivered counts.",
+      "takeaway": "A real pipeline is a chain of small steps, each with one job, and the raw feed is audited against what arrives. Choosing which timestamp files an event into a bucket is a design decision.",
+      "concepts": [
+        "duplicates",
+        "monitor"
+      ],
+      "source": {
+        "publisher": "Google, Site Reliability Workbook",
+        "title": "Data Processing Pipelines",
+        "url": "https://sre.google/workbook/data-processing/"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "history-de-aws-backoff-2015",
+      "kind": "history",
+      "title": "2015: why retries need a random delay, not only a longer one",
+      "text": "On 4 March 2015 Marc Brooker of AWS published a post on exponential backoff and jitter. He simulated many clients contending to update the same database row, with a network delay averaging 10 ms. Capped exponential backoff alone reduced client work only slightly and left clusters of calls. Adding jitter, a random amount of wait, spread the calls out, and for 100 contending clients it reduced the call count by more than half. Backoff without jitter did the most work and took the longest.",
+      "takeaway": "When a step fails and many workers retry together, waiting longer is not enough. Doubling the wait and adding a random part keeps the retries from arriving as one wave.",
+      "concepts": [
+        "client-server",
+        "debugging-method"
+      ],
+      "source": {
+        "publisher": "AWS Architecture Blog",
+        "title": "Exponential Backoff And Jitter",
+        "url": "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "case-de-airbnb-minerva",
+      "kind": "case",
+      "title": "Airbnb: when two teams answered the same question from different tables",
+      "text": "Airbnb engineers describe the situation before their metrics platform, Minerva. New tables were created by hand on top of the core data tables every other day, and there was no way to tell whether similar tables already existed. Data lineage became impossible to track, and a fix was not guaranteed to reach every downstream job. They write that Data Science and Finance would sometimes give diverging answers using slightly different tables, that engineers spent countless hours debugging discrepancies, and that trust from decision makers degraded. The article gives Minerva's later scale as over 12,000 metrics, over 4,000 dimensions and over 200 data producers.",
+      "takeaway": "Without one agreed definition of each metric and one place it is built, every team builds its own table and the numbers drift apart. A shared model is how a platform stops that.",
+      "concepts": [
+        "metric",
+        "model"
+      ],
+      "source": {
+        "publisher": "Airbnb Engineering",
+        "title": "How Airbnb Achieved Metric Consistency at Scale",
+        "url": "https://medium.com/airbnb-engineering/how-airbnb-achieved-metric-consistency-at-scale-f23cc53dea70"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "history-de-lakehouse-cidr-2021",
+      "kind": "history",
+      "title": "2021: a paper argues for one copy of the data instead of a lake plus a warehouse",
+      "text": "In January 2021 Michael Armbrust, Ali Ghodsi, Reynold Xin and Matei Zaharia presented a paper at the CIDR conference. They describe a two-tier setup, a data lake feeding a data warehouse, and list its problems: keeping the two consistent is difficult and costly, warehouse data is stale compared with the lake, and users pay double the storage for data copied to a warehouse. They define a lakehouse as a data management system on low-cost, directly accessible storage that also provides warehouse features such as ACID transactions, versioning, auditing, indexing, caching and query optimization. They argue the warehouse architecture as it is known will wither.",
+      "takeaway": "The lakehouse is a proposal to avoid keeping two copies of the data in sync. The paper is the authors' argument, so treat it as one reasoned position, and judge it by the problems it names.",
+      "concepts": [
+        "file-formats",
+        "database-purpose"
+      ],
+      "source": {
+        "publisher": "CIDR 2021",
+        "title": "Lakehouse: A New Generation of Open Platforms that Unify Data Warehousing and Advanced Analytics",
+        "url": "https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "case-de-chicago-7day-2020",
+      "kind": "case",
+      "title": "Chicago, 2020: the newest days left out of a 7-day average",
+      "text": "WBEZ's Curious City explained, in August 2020, how Chicago's public COVID-19 dashboard computed its 7-day rolling average. A city health department spokeswoman said the average starts 5 days back, taking that day and the six before it, because more recent data is incomplete. The article adds that some extra data for a given day could arrive as late as two weeks later, and that the department does not include the latest daily numbers in the rolling average until at least five days have passed.",
+      "takeaway": "A moving average is only as good as the data in its window. The newest points are the least complete, so a trend that includes them can move later, and a good dashboard says which days it leaves out.",
+      "concepts": [
+        "trend",
+        "monitor"
+      ],
+      "source": {
+        "publisher": "WBEZ Curious City (Monica Eng)",
+        "title": "How To Read Chicago's COVID-19 Dashboard",
+        "url": "https://www.wbez.org/stories/how-to-read-chicagos-covid-19-dashboard/1973dba4-808c-48d5-b1ab-d27240e09c74"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "history-de-airflow-2015",
+      "kind": "history",
+      "title": "2015: Airbnb describes Airflow, a scheduler for networks of jobs",
+      "text": "On 2 June 2015 Maxime Beauchemin described Airflow on the Airbnb Tech Blog. He says that as Airbnb's data teams and data volume grew, the company's data jobs formed networks of batch jobs, which he calls directed acyclic graphs (DAGs), and that this became hard to manage. After reviewing open source options the team concluded that nothing in the market met current and future needs, so they built Airflow, and later open sourced it. One stated property is that each job should run at a certain scheduled interval, and the command line can test, run, backfill, describe and clear parts of a DAG. The article does not discuss retries.",
+      "takeaway": "A scheduler exists because jobs depend on each other, so the order and the schedule must be written down as a graph. Re-running old dates is a normal command, not an emergency.",
+      "concepts": [
+        "monitor",
+        "debugging-method"
+      ],
+      "source": {
+        "publisher": "Airbnb Tech Blog (Maxime Beauchemin)",
+        "title": "Airflow: a workflow management platform",
+        "url": "https://medium.com/airbnb-engineering/46318b977fd8"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "history-de-dataflow-model-2015",
+      "kind": "history",
+      "title": "2015: a paper on event-time windows over data that arrives out of order",
+      "text": "The Dataflow Model paper appeared in the Proceedings of the VLDB Endowment, volume 8, in 2015. Its abstract says that unbounded, unordered, global-scale datasets such as web logs, mobile usage statistics and sensor networks are increasingly common, and that consumers want results such as event-time ordering and windowing by features of the data themselves, with timely results. It argues that correctness, latency and cost cannot all be fully optimised together, so the approach is to assume you will never know whether you have seen all the data, and to give practitioners tools to choose the trade-off.",
+      "takeaway": "In a stream you can never be sure all the data has arrived. Group by when things happened, and choose on purpose how long to wait and how much to correct afterwards.",
+      "concepts": [
+        "data-quality",
+        "duplicates"
+      ],
+      "source": {
+        "publisher": "Proceedings of the VLDB Endowment (Google)",
+        "title": "The Dataflow Model: A Practical Approach to Balancing Correctness, Latency, and Cost in Massive-Scale, Unbounded, Out-of-Order Data Processing",
+        "url": "https://research.google/pubs/the-dataflow-model-a-practical-approach-to-balancing-correctness-latency-and-cost-in-massive-scale-unbounded-out-of-order-data-processing/"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "case-de-google-data-validation-2019",
+      "kind": "case",
+      "title": "Google, 2019: validating the data that goes into machine learning",
+      "text": "A 2019 SysML paper by Breck, Zinkevich, Polyzotis, Whang and Roy argues that the quality of the data fed into machine learning systems gets less attention than the training and inference algorithms, even though bad input data can cancel out gains in speed and accuracy. It describes a system that detects anomalies in the data entering ML pipelines, and that treats training and serving data as production assets. The authors state it is deployed in production as part of Google's TFX platform, used by hundreds of product teams on several petabytes of data per day. They report earlier error detection, better model quality and saved engineering time.",
+      "takeaway": "Checks on incoming data belong in the pipeline, run on every load. Catching a bad batch at the door is cheaper than finding a wrong model later.",
+      "concepts": [
+        "data-quality",
+        "reconcile"
+      ],
+      "source": {
+        "publisher": "Proceedings of SysML (Google)",
+        "title": "Data Validation for Machine Learning",
+        "url": "https://research.google/pubs/data-validation-for-machine-learning/"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "case-de-google-sre-slo-chubby",
+      "kind": "case",
+      "title": "Google SRE: Chubby, and why an objective is published",
+      "text": "In the Service Level Objectives chapter of Google's Site Reliability Engineering book, an SLI is defined as a carefully defined quantitative measure of some aspect of the level of service provided, an SLO as a target value or range of values for a service level measured by an SLI, and an SLA as an explicit or implicit contract with users that includes consequences of meeting or missing the SLOs. The chapter says that without an explicit SLO users develop their own beliefs about performance. In its Chubby example, the service's high reliability gave a false sense of security to services that depended on it, so SRE makes sure that global Chubby meets, but does not significantly exceed, its SLO.",
+      "takeaway": "Measure the thing (SLI), set the target (SLO), and tell users what you promise (SLA). A target nobody states leaves users to guess, and over-delivering can be a problem too.",
+      "concepts": [
+        "monitor",
+        "kpi"
+      ],
+      "source": {
+        "publisher": "Google, Site Reliability Engineering (O'Reilly)",
+        "title": "Service Level Objectives",
+        "url": "https://sre.google/sre-book/service-level-objectives/"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "case-de-leakage-kapoor-2022",
+      "kind": "case",
+      "title": "2022: data leakage found in 329 papers across 17 fields",
+      "text": "In a preprint dated 14 July 2022, Sayash Kapoor and Arvind Narayanan report a survey of the literature in research communities that adopted machine learning. They found errors in 17 fields, affecting 329 papers, and set out a taxonomy of 8 types of leakage. In a reproducibility study of civil war prediction, they found that all the papers claiming complex machine learning models beat logistic regression failed to reproduce because of data leakage, and that the complex models did not perform substantially better than logistic regression. They propose model info sheets to catch leakage before publication.",
+      "takeaway": "A model can look better than it is when information it should not have leaks into its training. Test on data from after the training period, and write down how the split was made.",
+      "concepts": [
+        "features",
+        "train-test"
+      ],
+      "source": {
+        "publisher": "arXiv (Kapoor and Narayanan, Princeton)",
+        "title": "Leakage and the Reproducibility Crisis in ML-based Science",
+        "url": "https://arxiv.org/abs/2207.07048"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "case-de-frugalgpt-2023",
+      "kind": "case",
+      "title": "FrugalGPT, 2023: send each query to the cheapest model that can answer",
+      "text": "The paper FrugalGPT by Lingjiao Chen, Matei Zaharia and James Zou was submitted to arXiv on 9 May 2023. It notes that many large language models charge per query and that their prices vary widely, and reviews three ways to cut cost: prompt adaptation, LLM approximation and LLM cascades. It proposes FrugalGPT, a cascade that learns which models to use for which queries. The authors report that it can match the performance of the best single model, GPT-4, with up to 98% cost reduction, or improve accuracy over GPT-4 by 4% at the same cost. These are the authors' results on their own test sets.",
+      "takeaway": "Prices differ between models, so the routing decision is a cost lever. Measure cost and quality per workload before you route, because the authors' savings were on their own data.",
+      "concepts": [
+        "language-model",
+        "unit-economics"
+      ],
+      "source": {
+        "publisher": "arXiv (Chen, Zaharia and Zou)",
+        "title": "FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance",
+        "url": "https://arxiv.org/abs/2305.05176"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "case-de-odpc-penalties-2023",
+      "kind": "case",
+      "title": "Kenya, 2023: the Data Commissioner fines three organisations",
+      "text": "Kenya's Office of the Data Protection Commissioner (ODPC), in a press statement reported by the Kenya News Agency on 27 September 2023, issued penalty notices totalling Sh 9,375,000. Mulla Pride Ltd, the digital lender behind the KeCredit and Falcrash apps, was fined Sh 2,975,000 for using names and contact details obtained from third parties to send threatening messages and calls. Casa Vera Lounge, a restaurant in Nairobi, was fined Sh 1,850,000 for posting a patron's image on social media without permission. Roma School in Uthiru was fined Sh 4,550,000 for publishing pictures of minors without parental consent. The legal basis given is sections 62 and 63 of the Data Protection Act, 2019.",
+      "takeaway": "Personal data has rules in Kenya, and the penalties were issued against a lender, a restaurant and a school. Know what personal data you hold, why you hold it and whether you have consent.",
+      "concepts": [
+        "access-control",
+        "compliance"
+      ],
+      "source": {
+        "publisher": "Kenya News Agency (reporting an ODPC statement)",
+        "title": "ODPC issues penalty notices totaling Sh 9,375,000",
+        "url": "https://www.kenyanews.go.ke/odpc-issues-penalty-notices-totaling-sh-9375000/"
+      },
+      "checked": "2026-12-02"
+    },
+    {
+      "id": "history-de-kreps-lambda-2014",
+      "kind": "history",
+      "title": "2014: Kreps questions the Lambda architecture",
+      "text": "In an O'Reilly Radar article of 2 July 2014, Jay Kreps describes the Lambda Architecture as feeding an immutable sequence of records in parallel into a batch system and a stream processing system. He criticises that you implement the transformation logic twice, once in each system, and writes that maintaining code that must produce the same result in two complex distributed systems is very hard and that the operational burden of running and debugging two systems is going to be very high. He proposes retaining the full log, for example in Kafka, and when the code changes starting a second stream job that reprocesses from the start of the retained data.",
+      "takeaway": "Two code paths for the same logic double the maintenance and the chance of disagreement. Choose the simplest design that meets the freshness the business needs.",
+      "concepts": [
+        "scale-cost",
+        "database-purpose"
+      ],
+      "source": {
+        "publisher": "O'Reilly Radar (Jay Kreps)",
+        "title": "Questioning the Lambda Architecture",
+        "url": "https://www.oreilly.com/radar/questioning-the-lambda-architecture/"
+      },
+      "checked": "2026-12-02"
+    }
+  ]
+}

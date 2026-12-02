@@ -32,6 +32,12 @@ test('the blueprint is ten steps, each with a heading and a purpose', () => {
   assert.equal(blueprint.max_quotes_per_lesson, 1)
 })
 
+test('every lesson in every academy is in the integrated ten-step format (none left behind)', () => {
+  const old = lessons.filter((l) => !l.theory_md.includes('## Hook')).map((l) => l.id)
+  assert.deepEqual(old, [], 'old-format lessons: ' + old.join(', '))
+  assert.equal(integrated.length, lessons.length)
+})
+
 test('every integrated lesson follows the blueprint exactly, in order, with a real diagram, a real case and at most one quote', () => {
   assert.ok(integrated.length >= 3, 'the pilot lessons exist')
   for (const l of integrated) {

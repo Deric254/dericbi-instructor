@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "note": "Cases for the Founder academy.",
+  "entries": [
+    {
+      "id": "case-founder-mkopa-kerosene",
+      "kind": "case",
+      "title": "M-KOPA: starting from what households already spend",
+      "text": "A 2013 GSMA case study of M-KOPA, the pay-as-you-go solar company that launched in Kenya in 2011, begins with what people already spend. It says that in Kenya people will typically spend 20% of their income on kerosene and on charging their mobile phones alone, and that M-KOPA's cost compares favourably with the KES 50 a typical Kenyan would spend on kerosene alone. The paper gives no period or survey date for either figure. The package was a deposit of KES 2,500 and a daily instalment of KES 40 paid by M-Pesa over one year, after which the customer owns the system. The company says it tested models with users and factored in their ability to pay.",
+      "takeaway": "The strongest sign of a problem is money or effort people already spend to cope with it. The founders priced against that existing spending, and tested with users, before settling on an offer.",
+      "concepts": [
+        "customer-problem",
+        "problem"
+      ],
+      "source": {
+        "publisher": "GSMA Mobile for Development",
+        "title": "Case Study: M-KOPA",
+        "url": "https://www.gsma.com/mobilefordevelopment/wp-content/uploads/2013/12/Case_Study_-M-KOPA.pdf"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-founder-mpesa-pilot-2005",
+      "kind": "case",
+      "title": "M-PESA pilot, 2005: customers used it in ways the designers had not planned",
+      "text": "In a 2007 article in the journal Innovations, Hughes and Lonie describe the M-PESA pilot. It began on 11 October 2005 with about 500 enrolled clients and eight agent stores, and the system had been designed for loan repayments. The authors wrote that, aside from the standard loan repayments, they observed several other applications: clients repaying other people's loans in exchange for services, paying for trade between businesses, larger businesses using it as an overnight safe because banks closed before agent shops did, and sending money to people outside the pilot. After the March 2007 launch, Safaricom had registered over 20,000 customers within the first month, which the authors describe as well ahead of the business plan.",
+      "takeaway": "Watching what real customers did, rather than only what the designers expected, showed the service was wanted for more than the original purpose. Ask about and observe actual behaviour.",
+      "concepts": [
+        "interview"
+      ],
+      "source": {
+        "publisher": "Innovations (Hughes and Lonie, 2007; copy hosted by University of Zurich)",
+        "title": "M-PESA: Mobile Money for the 'Unbanked': Turning Cellphones into 24-Hour Tellers in Kenya",
+        "url": "https://files.ifi.uzh.ch/hilty/t/Literature_by_RQs/RQ%20304/2007_Hughes_Lonie_M-PESA-%20Mobile%20Money%20for%20the%20Unbanked%20Turning%20Cellphones%20into%2024-Hour%20Tellers%20in%20Kenya.pdf"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-founder-segway-forecast",
+      "kind": "case",
+      "title": "Segway, 2002: a first-year forecast of 50,000 and about 6,000 sold",
+      "text": "A Baltimore Sun article of 10 April 2004, reposted by Planetizen, says that when the Segway went on sale in November 2002, projections called for more than 50,000 to be sold in the first year. By September 2003 about 6,000 had been sold, roughly one tenth of the projected figure, and that was also when the company pulled all units back for a small fix. The article does not say who made the projection.",
+      "takeaway": "A big forecast built on enthusiasm is not a count of buyers. Start from named customers you can reach and check the forecast against early sales.",
+      "concepts": [
+        "market-size"
+      ],
+      "source": {
+        "publisher": "Baltimore Sun (posted by Planetizen)",
+        "title": "Segway Hype Outpaces Sales",
+        "url": "https://www.planetizen.com/node/12977"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-founder-jcpenney-2012",
+      "kind": "case",
+      "title": "J.C. Penney, fiscal 2012: a new pricing approach and a large fall in sales",
+      "text": "The Associated Press reported on 27 February 2013 that J.C. Penney's net loss for its fiscal 2012 was $985 million, against $152 million the year before, and that revenue fell 24.8%, to $12.98 billion from $17.26 billion. The company had dropped most coupons and sales events in favour of everyday low prices, and had brought in new designer brands and remodelled stores. The article quotes a shopper who said she liked the old store and its coupons. It does not say how much of the fall was caused by which change.",
+      "takeaway": "A price and an offer are a message to customers, and customers react. Several changes at once make it impossible to know which one moved sales, so try the price on a few customers first.",
+      "concepts": [
+        "offer",
+        "pricing"
+      ],
+      "source": {
+        "publisher": "Associated Press (via CBS News)",
+        "title": "J.C. Penney posts huge loss",
+        "url": "https://www.cbsnews.com/news/jc-penney-posts-huge-loss"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-founder-jumia-2024",
+      "kind": "case",
+      "title": "Jumia, 2024: a cost per order, and an operating loss",
+      "text": "In its results for the fourth quarter and full year of 2024, filed with the US Securities and Exchange Commission, the African e-commerce company Jumia reported full-year revenue of $167.5 million, down 10% on the year (up 17% in constant currency), and an operating loss of $66.0 million, compared with $73.3 million in 2023. It also reported that fulfilment expense per order, excluding JumiaPay app orders, which do not incur logistics costs, was down 4% year on year, at $2.24, in the fourth quarter.",
+      "takeaway": "A company can watch its cost per order closely and still report an operating loss for the year. What each order earns after its own costs has to be big enough to pay for everything that does not change with orders.",
+      "concepts": [
+        "unit-economics",
+        "break-even"
+      ],
+      "source": {
+        "publisher": "Jumia Technologies AG (SEC Form 6-K, Exhibit 99.1)",
+        "title": "Jumia Reports Fourth Quarter 2024 Results",
+        "url": "https://www.sec.gov/Archives/edgar/data/1756708/0001756708-25-000005.txt"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-founder-chase-buffer-2016",
+      "kind": "case",
+      "title": "US small businesses, 2015: a median cash buffer of 27 days",
+      "text": "A report dated 1 September 2016 from the JPMorgan Chase Institute analysed 470 million transactions of 597,000 small businesses with Chase Business Banking accounts between February and October 2015, leaving out businesses with seasonal activity. The median small business held a cash buffer of 27 days of cash outflows. A quarter held 13 days or fewer, and a quarter held more than 62 days. The median business had average daily outflows of $374 and average daily inflows of $381.",
+      "takeaway": "For a typical business in this sample, cash covered about a month of spending. Count your own buffer in days of spending, because that is the number that tells you how long you can wait for customers to pay.",
+      "concepts": [
+        "runway",
+        "cash"
+      ],
+      "source": {
+        "publisher": "JPMorgan Chase Institute",
+        "title": "Cash flows, balances and buffer days",
+        "url": "https://www.jpmorganchase.com/institute/all-topics/business-growth-and-entrepreneurship/report-cash-flows-balances-and-buffer-days"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-founder-stripe-installation",
+      "kind": "case",
+      "title": "Stripe's founders: set the customer up on the spot",
+      "text": "In his essay Do Things that Don't Scale (July 2013), Paul Graham writes that Y Combinator uses the term Collison installation for a technique Stripe's founders invented. When anyone agreed to try Stripe, they would say 'Right then, give me your laptop' and set them up on the spot, instead of leaving them to try it later. The essay gives no figures for Stripe.",
+      "takeaway": "Do not leave an interested customer to act later. Make the next step so easy that you do it together, then and there. Early customers are won by hand.",
+      "concepts": [
+        "conversion"
+      ],
+      "source": {
+        "publisher": "Paul Graham (paulgraham.com)",
+        "title": "Do Things that Don't Scale",
+        "url": "https://paulgraham.com/ds.html"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-founder-dropbox-mvp-2011",
+      "kind": "case",
+      "title": "Dropbox: a three-minute video to test demand before building",
+      "text": "In a TechCrunch article of 19 October 2011, written by Eric Ries, Drew Houston is described as making a roughly three-minute demo video, narrated over a screen recording, before Dropbox had a working product. The video was aimed at early adopters and included in-jokes for the Digg audience. The article says the waiting list grew from 5,000 people to 75,000 people, literally overnight, and that Houston wanted to avoid spending years building a product nobody wanted.",
+      "takeaway": "The smallest test, here a video, can show whether people want something long before the product exists. A pass mark set beforehand tells you what to do with the result.",
+      "concepts": [
+        "mvp"
+      ],
+      "source": {
+        "publisher": "TechCrunch (Eric Ries)",
+        "title": "How DropBox Started As A Minimal Viable Product",
+        "url": "https://techcrunch.com/2011/10/19/dropbox-minimal-viable-product"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-founder-fsd-digital-credit-2019",
+      "kind": "case",
+      "title": "Kenya, 2019: over six million people with a digital loan, mostly short",
+      "text": "The Digital Credit Audit Report from FSD Kenya (November 2019) says that over six million Kenyans have borrowed at least one digital loan. It reports that digital loans are typically repayable in under one month: all bank lenders offered one-month loans, and non-bank lenders offered durations as short as one week. It adds that early repayment still incurs the full amount, and that only M-Shwari offers a rebate.",
+      "takeaway": "On a short loan the fee is paid in full whether you repay early or late. Ask for the total in shillings you will repay, and compare it with what the money will earn before you borrow.",
+      "concepts": [
+        "funding"
+      ],
+      "source": {
+        "publisher": "FSD Kenya",
+        "title": "Digital Credit Audit Report",
+        "url": "https://fsdkenya.org/wp-content/uploads/2020/03/Digital-Credit-audit-report.pdf"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-founder-knbs-msme-2016",
+      "kind": "case",
+      "title": "Kenya, 2016: 7.4 million small businesses and 1.56 million licensed",
+      "text": "Capital FM reported in October 2016 on the Kenya National Bureau of Statistics 2016 MSME survey. It gave about 7.4 million establishments, of which about 1.56 million were licensed. It also reported that about 2.2 million micro, small and medium businesses had closed over the previous five years, that 61.3% of the closures were businesses started or acquired within the last two years, and that 30% of the closed businesses cited a shortage of operating funds as the main reason. The article gives no direct count of unlicensed businesses.",
+      "takeaway": "Most small businesses in this survey were not licensed, and many closures came early. Doing the basic paperwork and keeping cash records are part of staying in business, not extras.",
+      "concepts": [
+        "compliance"
+      ],
+      "source": {
+        "publisher": "Capital FM (reporting the KNBS 2016 MSME survey)",
+        "title": "Kenya's 2.2mn SMEs closed shop in the last five years",
+        "url": "https://www.capitalfm.co.ke/business/2016/10/kenyas-2-2mn-smes-closed-shop-last-five-years/"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-founder-bls-ecec-2026",
+      "kind": "case",
+      "title": "United States, June 2026: wages were 70.0% of what employers paid",
+      "text": "The US Bureau of Labor Statistics release Employer Costs for Employee Compensation for June 2026, published 9 September 2026, reports that private industry employers paid $46.89 per hour worked in total compensation. Wages and salaries were $32.82 of that, or 70.0%, and benefit costs were $14.07, or 30.0%.",
+      "takeaway": "In this US data an employer's cost is well above the wage. Kenya's add-ons differ, so work out your own: salary plus every employer contribution, not the salary alone.",
+      "concepts": [
+        "hiring"
+      ],
+      "source": {
+        "publisher": "US Bureau of Labor Statistics",
+        "title": "Employer Costs for Employee Compensation",
+        "url": "https://www.bls.gov/news.release/ecec.nr0.htm"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "history-founder-lind-1747",
+      "kind": "history",
+      "title": "1747: Lind compares six scurvy treatments on twelve sailors",
+      "text": "Milne and Chalmers, writing in the Bulletin of the World Health Organization in October 2004, describe how in 1747 the naval surgeon James Lind, aboard HMS Salisbury, studied 12 sailors with scurvy. He chose men at a similar stage of the illness, with the same basic diet and housed in the same part of the ship, so that those things stayed constant. He gave two men each one of six treatments: cider, elixir vitriol, vinegar, sea water, a mixture of nutmeg, mustard and garlic, and oranges and lemons. The citrus pair improved most clearly: one was fit for duty after six days and the other recovered well enough to be appointed nurse to the rest of the sick.",
+      "takeaway": "Keep everything the same except the one thing you are testing, then compare. The result is only as good as the care you took to keep the rest equal, and twelve men is a small group.",
+      "concepts": [
+        "iterate"
+      ],
+      "source": {
+        "publisher": "Bulletin of the World Health Organization (Milne and Chalmers, 2004)",
+        "title": "Documenting the evidence: the case of scurvy",
+        "url": "https://scielosp.org/pdf/bwho/2004.v82n10/791-792/en"
+      },
+      "checked": "2026-12-01"
+    }
+  ]
+}

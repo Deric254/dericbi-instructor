@@ -126,7 +126,7 @@ test('the learner can confirm after a real miss, but not with nothing written, a
   await h.invoke('explain:submit', { userId: 'conf', lessonId: 'fo-mvp', text: 'too short' })
   assert.equal((await confirm('fo-mvp')).success, false, 'a short attempt cannot be confirmed')
   const theory = JSON.parse(fs.readFileSync(path.join(h.ROOT, 'content/founder/curriculum.json'), 'utf8')).lessons.find((l) => l.id === 'fo-mvp').theory_md
-  await h.invoke('explain:submit', { userId: 'conf', lessonId: 'fo-mvp', text: theory.split('## The first principle')[1].slice(0, 400) })
+  await h.invoke('explain:submit', { userId: 'conf', lessonId: 'fo-mvp', text: theory.split('## Plain words')[1].slice(0, 400) })
   assert.equal((await confirm('fo-mvp')).success, false, 'copied text cannot be confirmed')
   await h.invoke('explain:submit', { userId: 'conf', lessonId: 'fo-mvp', text: 'I think it is mostly about being sensible with how much effort and attention goes into a first attempt, because nobody wants to carry a heavy load for something that may not work out at all.' })
   assert.equal((await h.invoke('explain:get', { userId: 'conf', lessonId: 'fo-mvp' })).passed, false)

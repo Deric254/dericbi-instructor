@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "note": "Cases for the AI and ML academy.",
+  "entries": [
+    {
+      "id": "case-aiml-fragile-families-2020",
+      "kind": "case",
+      "title": "2020: 160 teams, rich data, and predictions only slightly better than a simple benchmark",
+      "text": "In 2020 Salganik and colleagues reported a mass collaboration in PNAS. A common task was given to 160 teams, who built predictive models for six life outcomes using data from the Fragile Families and Child Wellbeing Study, a high-quality birth cohort. The abstract says the best predictions were 'not very accurate and were only slightly better than those from a simple benchmark model'. It adds that prediction error depended heavily on which family was being predicted and only weakly on the technique used, and the authors conclude that there are practical limits to predicting life outcomes in some settings.",
+      "takeaway": "A model is judged against a simple benchmark, not against nothing. Even many skilled teams with rich data and modern methods gained little over a simple rule here, so always ask how much a model adds beyond the baseline.",
+      "concepts": [
+        "model"
+      ],
+      "source": {
+        "publisher": "PNAS (Salganik et al., 2020; abstract on PubMed)",
+        "title": "Measuring the predictability of life outcomes with a scientific mass collaboration",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/32229555/"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-aiml-imagenet-baidu-2015",
+      "kind": "case",
+      "title": "2015: too many looks at the test set in the ImageNet challenge",
+      "text": "In June 2015 the organisers of the ImageNet Large Scale Visual Recognition Challenge announced a problem with a Baidu team. The evaluation server allowed two submissions per week. The organisers found at least 30 accounts linked to the team and at least 200 submissions between 28 November 2014 and 13 May 2015, including more than 40 in five days (15 to 19 March 2015). They asked the team not to submit to the evaluation server or the challenge tasks for 12 months and said its results might not be directly comparable with other teams' results. The team cited about 200 submissions during its project and apologised for the mistake.",
+      "takeaway": "A test set gives an honest score only if you look at it rarely. Every extra look lets the model, or its builders, adapt to the test data, and the score stops measuring performance on new cases.",
+      "concepts": [
+        "train-test"
+      ],
+      "source": {
+        "publisher": "ImageNet Large Scale Visual Recognition Challenge organisers",
+        "title": "Announcement, 2 June 2015",
+        "url": "https://image-net.org/challenges/LSVRC/announcement-June-2-2015.php"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "history-aiml-gauss-ceres-1801",
+      "kind": "history",
+      "title": "1801: predicting where a lost planet would reappear",
+      "text": "MacTutor's biography of Gauss says the Italian astronomer Piazzi discovered Ceres on 1 January 1801 and observed only 9 degrees of its orbit before it disappeared behind the Sun. In June 1801 Zach published Ceres's orbital positions and several predictions of where it would be found; Gauss's prediction differed greatly from the others. Zach found Ceres again on 7 December 1801, almost exactly where Gauss had predicted. The page says Gauss had used his least squares approximation method, although he did not disclose his methods at the time.",
+      "takeaway": "Fitting a curve by making the squared misses smallest is old, and it works on very little data. A few careful measurements plus a sound fitting rule gave a prediction that could be checked against the sky.",
+      "concepts": [
+        "regression"
+      ],
+      "source": {
+        "publisher": "MacTutor History of Mathematics, University of St Andrews",
+        "title": "Carl Friedrich Gauss",
+        "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Gauss/"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-aiml-netflix-prize-rmse",
+      "kind": "case",
+      "title": "2009 to 2012: the prize-winning recommender that Netflix did not deploy",
+      "text": "Techdirt reported in April 2012 on a post from the Netflix technology blog about the Netflix Prize. The 2009 grand prize of 1 million dollars went to a team that improved Netflix's recommendation accuracy by about 10 percent, but Netflix never deployed that winning solution. Quoting the Netflix blog, the article says the additional accuracy gains that were measured 'did not seem to justify the engineering effort' needed to bring them into production. The blog also notes that Netflix launched an instant streaming service in 2007, one year after the Prize began, so the business had changed. This entry rests on a secondary report that quotes the original blog.",
+      "takeaway": "An error measure such as RMSE is a means, not the goal. A model can win on the measure and still not be worth the cost or fit the business, so ask what a smaller error is worth before paying for it.",
+      "concepts": [
+        "error-measures"
+      ],
+      "source": {
+        "publisher": "Techdirt (quoting the Netflix Technology Blog, April 2012)",
+        "title": "Why Netflix Never Implemented The Algorithm That Won The Netflix $1 Million Challenge",
+        "url": "https://www.techdirt.com/2012/04/13/why-netflix-never-implemented-algorithm-that-won-netflix-1-million-challenge/"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-aiml-simple-vs-137-features-2018",
+      "kind": "case",
+      "title": "2018: a two-feature rule against a 137-feature risk tool",
+      "text": "In 2018 Dressel and Farid compared COMPAS, a commercial tool used to predict recidivism (reoffending), with simpler predictors. According to the abstract in Science Advances, COMPAS is no more accurate or fair than predictions made by people with little or no criminal justice expertise. The abstract also reports that a simple linear predictor using only two features is nearly equivalent to COMPAS, which uses 137 features. The case is about the comparison method, not a verdict on the people who use such tools.",
+      "takeaway": "Before you trust a complicated classifier, compare it with a very simple rule on the same cases. If the simple rule is nearly as good, the complexity is adding cost and opacity but little accuracy.",
+      "concepts": [
+        "classification"
+      ],
+      "source": {
+        "publisher": "Science Advances (Dressel and Farid, 2018; copy hosted by Dartmouth Digital Commons)",
+        "title": "The accuracy, fairness, and limits of predicting recidivism",
+        "url": "https://digitalcommons.dartmouth.edu/facoa/1342"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "history-aiml-cover-hart-1967",
+      "kind": "history",
+      "title": "1967: the nearest neighbour rule gets a proof",
+      "text": "In the January 1967 issue of IEEE Transactions on Information Theory, Cover and Hart analysed the nearest neighbour rule, which gives a new sample the category of its single closest labelled sample and needs no knowledge of the underlying distributions. They showed that, with a very large number of samples, its probability of error is bounded above by twice the Bayes probability of error, the best error achievable with full knowledge of the distributions. They note that earlier work by Fix and Hodges had proposed the k-nearest-neighbour rule without analytical results of this kind.",
+      "takeaway": "Predicting from similar past cases is not a rough trick: with enough cases it is provably not far from the best possible. It also means the method is only as good as the cases you keep.",
+      "concepts": [
+        "nearest-neighbours"
+      ],
+      "source": {
+        "publisher": "IEEE Transactions on Information Theory (Cover and Hart, 1967; copy hosted by Stanford)",
+        "title": "Nearest neighbor pattern classification",
+        "url": "https://isl.stanford.edu/~cover/papers/transIT/0021cove.pdf"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-aiml-leakage-survey-2022",
+      "kind": "case",
+      "title": "2022: data leakage across 17 research fields that use machine learning",
+      "text": "In a 2022 preprint, Kapoor and Narayanan surveyed the literature in 17 research fields that had adopted machine learning methods and found errors affecting 329 papers. They say data leakage is a widespread problem in ML-based science and has caused serious reproducibility failures, in some cases leading to 'wildly overoptimistic conclusions'. They define eight types of leakage. In a case study on civil war prediction, papers claiming that complex machine learning models beat logistic regression did not reproduce once leakage was corrected, and the complex models did not substantively outperform the older logistic regression models.",
+      "takeaway": "Leakage usually means information that would not be available at prediction time slipped into the training. It makes results look excellent on paper and fail in real use, so check what each feature would really be known at the moment you predict.",
+      "concepts": [
+        "features"
+      ],
+      "source": {
+        "publisher": "arXiv (Kapoor and Narayanan, preprint)",
+        "title": "Leakage and the Reproducibility Crisis in ML-based Science",
+        "url": "https://arxiv.org/abs/2207.07048"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-aiml-mata-avianca-2023",
+      "kind": "case",
+      "title": "2023: a court filing built on cases ChatGPT made up",
+      "text": "In Mata v. Avianca (S.D.N.Y., opinion of 22 June 2023, Judge Castel), a lawyer researched and wrote an opposition filing that cited and quoted purported court decisions. The defendant could not find seven of them. The court's findings say that six of the decisions were generated by ChatGPT and do not exist, that the lawyer had never used ChatGPT before, and that when asked to provide case law it produced fake cases. The court imposed a 5,000 dollar penalty, jointly and severally, on the two lawyers and their firm.",
+      "takeaway": "A language model writes fluent text whether or not the facts exist. Anything that matters, such as a citation, a figure or a name, must be checked against a real source before it is used.",
+      "concepts": [
+        "language-model"
+      ],
+      "source": {
+        "publisher": "U.S. District Court, Southern District of New York (opinion and order, copy on CourtListener)",
+        "title": "Mata v. Avianca, Inc., No. 1:22-cv-01461 (PKC), Opinion and Order on Sanctions",
+        "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.575368/gov.uscourts.nysd.575368.54.0_1.pdf"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-aiml-legal-rag-2024",
+      "kind": "case",
+      "title": "2024: retrieval-based legal research tools still made things up",
+      "text": "In a May 2024 paper, Magesh, Surani, Dahl, Suzgun, Manning and Ho tested leading AI legal research tools. The abstract notes that some providers had promoted retrieval-augmented generation (RAG) as removing hallucinations, one describing it as eliminating them. The authors report that Lexis+ AI and Westlaw's AI tools each hallucinate between 17% and 33% of the time, which is less than a general-purpose chatbot (GPT-4) but not none, and conclude that the providers' claims are overstated.",
+      "takeaway": "Retrieval narrows what a model can say but does not guarantee it answers from what was retrieved. Measure both the search and the answers on real questions instead of accepting a claim that a tool is hallucination-free.",
+      "concepts": [
+        "retrieval"
+      ],
+      "source": {
+        "publisher": "arXiv (Stanford RegLab and HAI researchers)",
+        "title": "Hallucination-Free? Assessing the Reliability of Leading AI Legal Research Tools",
+        "url": "https://arxiv.org/abs/2405.20362"
+      },
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "case-aiml-instacart-drift-2020",
+      "kind": "case",
+      "title": "2020: a grocery availability model after shopping habits changed overnight",
+      "text": "Fortune reported on 9 June 2020 that Instacart's accuracy metric for its model predicting whether an item will be available at a store fell from 93% to 61%, starting in mid-March 2020. The drop signalled that the model needed retraining. The article attributes it to pandemic shifts in shopping habits, such as stockpiling, that made the training data outdated. Fixes included training on up to ten days of data instead of several weeks and scoring the model hourly instead of every three hours. The metric was about 85%, still below pre-pandemic levels. The figures come from the article's reporting, not a named quote.",
+      "takeaway": "A model is trained on yesterday's world. When behaviour changes, it can fail with no error message, so decide in advance which number you watch, what size of drop triggers action, and how quickly you can retrain.",
+      "concepts": [
+        "drift"
+      ],
+      "source": {
+        "publisher": "Fortune",
+        "title": "How Instacart fixed its A.I. and keeps up with the coronavirus pandemic",
+        "url": "https://fortune.com/2020/06/09/instacart-coronavirus-artificial-intelligence/"
+      },
+      "checked": "2026-12-01"
+    }
+  ]
+}

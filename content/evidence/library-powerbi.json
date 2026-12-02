@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "note": "Cases for the Power BI academy.",
+  "entries": [
+    {
+      "id": "case-pbi-jhu-dashboard-2020",
+      "kind": "case",
+      "title": "Johns Hopkins, 2020: a public dashboard built on sources that disagree",
+      "text": "The Johns Hopkins Center for Systems Science and Engineering (CSSE) built a COVID-19 map and shared it publicly on 22 January. Its FAQ says the site relies on publicly available data from multiple sources that do not always agree, that the list of sources is kept on a GitHub readme, and that all data collected and displayed are made freely available through a GitHub repository. The map is updated hourly, and the GitHub database updates daily between 04:45 and 05:15 GMT. The FAQ says daily requests grew from about 200 million in late January to over 4 billion in April, and that a Lancet article about the dashboard was published online on 19 February.",
+      "takeaway": "A dashboard that many people click is the last stage of a pipeline: collect from several sources, reconcile where they disagree, refresh on a schedule, then show. The work done before the visuals decides whether anyone should trust them.",
+      "concepts": [
+        "reconcile",
+        "monitor"
+      ],
+      "source": {
+        "publisher": "Johns Hopkins University, Center for Systems Science and Engineering",
+        "title": "2019-nCoV map FAQs",
+        "url": "https://systems.jhu.edu/research/public-health/2019-ncov-map-faqs/"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "history-pbi-wrangler-2011",
+      "kind": "history",
+      "title": "2011: researchers argue that cleaning steps should be saved as an auditable script",
+      "text": "In a 2011 paper for the CHI conference, Sean Kandel, Andreas Paepcke, Joseph Hellerstein and Jeffrey Heer describe Wrangler, a tool for data transformation. They write that it is time-consuming to inspect a data set and mold it into a form that allows meaningful analysis, and they cite an estimate that data cleaning is responsible for up to 80% of the development time and cost in data warehousing projects. Their argument is that the proper output of data wrangling is not just transformed data, but an editable and auditable description of the transformations applied. In their usage scenario the steps are recorded in a script that makes reuse easy and documents where the data came from.",
+      "takeaway": "Power Query works on the same idea: every click becomes a recorded step, so the cleaning can be read, edited and re-run on next month's data instead of being redone by hand.",
+      "concepts": [
+        "cleaning",
+        "data-quality"
+      ],
+      "source": {
+        "publisher": "ACM CHI Conference on Human Factors in Computing Systems (author copy, UC Berkeley)",
+        "title": "Wrangler: Interactive Visual Specification of Data Transformation Scripts",
+        "url": "https://dsf.berkeley.edu/papers/chi11-wrangler.pdf"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-pbi-simpson-kidney-1994",
+      "kind": "case",
+      "title": "1994: a treatment that wins overall but loses in both stone sizes",
+      "text": "Julious and Mullee, in the BMJ in 1994, give a kidney stone example. Open surgery had a success rate of 78% (273/350) and percutaneous nephrolithotomy 83% (289/350), so the second looks better overall. Split by stone size, the picture reverses: for stones under 2 cm, open surgery succeeded in 93% (81/87) and percutaneous nephrolithotomy in 83% (234/270); for stones of 2 cm or more the figures were 73% (192/263) and 69% (55/80). The authors explain that the chance of having each treatment varied with the stone diameter, so a third factor reversed the effect first seen. They call this Simpson's paradox.",
+      "takeaway": "The same data gives different answers depending on which rows are in the filter. A total is not the average of its parts, so a figure shown in a report must be computed in the context it is shown in, and checked against the splits.",
+      "concepts": [
+        "aggregate",
+        "compare-groups"
+      ],
+      "source": {
+        "publisher": "BMJ",
+        "title": "Confounding and Simpson's paradox (Julious and Mullee, BMJ 1994;309:1480)",
+        "url": "https://www.bmj.com/content/309/6967/1480"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-pbi-cleveland-mcgill-1986",
+      "kind": "case",
+      "title": "1986: an experiment on which chart judgments people make most accurately",
+      "text": "William Cleveland and Robert McGill of AT&T Bell Laboratories report an experiment in the International Journal of Man-Machine Studies. Subjects judged the sizes of objects shown as dots on a scale, lines, angles, slopes and areas, and gave each as a percentage of a standard object. There were 127 subjects, of whom two were left out for apparently not understanding the instructions, and each made 210 judgments. The authors state that the two position judgments are the most accurate and length judgments come second, with angle and slope appearing less accurate than length and position, and area last. Pie charts rely on angle judgments and bar charts on position judgments.",
+      "takeaway": "Readers compare positions and lengths more accurately than angles and areas. That is the evidence behind preferring a sorted bar chart to a crowded pie chart when the reader must compare values.",
+      "concepts": [
+        "compare-groups",
+        "trend"
+      ],
+      "source": {
+        "publisher": "International Journal of Man-Machine Studies",
+        "title": "An experiment in graphical perception (Cleveland and McGill, 1986)",
+        "url": "https://vis.arc.vt.edu/%7Enpolys/projects/safas/science.pdf"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "history-pbi-kimball-1996",
+      "kind": "history",
+      "title": "1996: dimensional modeling reaches the data warehouse industry",
+      "text": "The Kimball Group's page on dimensional modeling techniques says Ralph Kimball introduced the data warehouse and business intelligence industry to dimensional modeling in 1996 with his seminal book, The Data Warehouse Toolkit, and that the group has since extended the portfolio of best practices. The page lays the techniques out under headings such as Grain, Dimensions for descriptive context, Facts for measurements, Star schemas and OLAP cubes, Fact table structure and Dimension table structure.",
+      "takeaway": "The layout Power BI recommends, with measurements in a fact table and descriptions in dimension tables around it, comes from a design school with a known starting point in the data warehouse world: facts for measurements, dimensions for context.",
+      "concepts": [
+        "tables-keys",
+        "join"
+      ],
+      "source": {
+        "publisher": "Kimball Group",
+        "title": "Dimensional Modeling Techniques",
+        "url": "https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-pbi-nngroup-f-pattern-2006",
+      "kind": "case",
+      "title": "2006: eye tracking of 232 users finds an F, not a Z",
+      "text": "Nielsen Norman Group, in an article from April 2006, reports that it recorded how 232 users looked at thousands of web pages. It found the dominant reading pattern looks somewhat like an F: a horizontal movement across the upper part of the content, a second shorter horizontal sweep lower down, and a vertical scan of the left side. The article calls the F a rough, general shape rather than pixel-perfect behaviour, says patterns are not always exactly three parts, and notes that users scan differently when looking for prices or numbers.",
+      "takeaway": "There is no single law of how eyes move on a page. What the study supports is that people skim, and that the first lines and the left edge get most attention, so the most important item belongs at the top left.",
+      "concepts": [
+        "kpi",
+        "metric"
+      ],
+      "source": {
+        "publisher": "Nielsen Norman Group",
+        "title": "F-Shaped Pattern For Reading Web Content (original study)",
+        "url": "https://www.nngroup.com/articles/f-shaped-pattern-reading-web-content-discovered/"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-pbi-statcan-leap-year-2009",
+      "kind": "case",
+      "title": "Canada, February 2009: a leap year made a retail fall look bigger",
+      "text": "A Statistics Canada feature article on seasonal adjustment says Easter switching between March and April shifts sales and output between the two months, and that without accounting for the calendar effect it is misleading to compare two months within the same year. Its example: February 2009 was the weakest month for unadjusted retail sales, dropping 9%, while the seasonally adjusted year-over-year change showed a decrease of 5% in February, with its low of -7% in December 2008. The article says 2008 was a leap year and the extra day was a Friday, a busy shopping day, so the largest seasonally adjusted decline was in December 2008.",
+      "takeaway": "A same-period comparison is only fair if the two periods are alike. Calendar effects such as an extra day or a moving holiday can make a year-on-year figure look better or worse than the underlying trend.",
+      "concepts": [
+        "trend",
+        "percent"
+      ],
+      "source": {
+        "publisher": "Statistics Canada",
+        "title": "Seasonal adjustment and identifying economic trends (feature article by Diana Wyman)",
+        "url": "https://www150.statcan.gc.ca/n1/pub/11-010-x/2010003/part-partie3-eng.htm"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-pbi-upguard-power-apps-2021",
+      "kind": "case",
+      "title": "2021: default permissions left Power Apps portal lists open to anonymous readers",
+      "text": "UpGuard reports that it found over a thousand anonymously accessible lists across a few hundred Power Apps portals, for a total of 38 million records, and notified 47 entities. The data included COVID-19 contact tracing and vaccination appointment data, Social Security numbers for job applicants, employee IDs, and names and email addresses. UpGuard says the cause was OData feeds on lists that had table permissions disabled by default, so anonymous users could read them unless the developer enabled permissions. It reported the issue to Microsoft on 24 June 2021. UpGuard says Microsoft first called the behaviour by design, then released a Portal Checker tool and made table permissions enabled by default for newly created portals.",
+      "takeaway": "Access rules that are off until someone turns them on leave data exposed without any hack. Row-level rules must be tested from the point of view of each audience before sharing, and an empty or full result both count as a finding.",
+      "concepts": [
+        "access-control"
+      ],
+      "source": {
+        "publisher": "UpGuard",
+        "title": "By Design: How Default Permissions on Microsoft Power Apps Exposed Millions",
+        "url": "https://www.upguard.com/breaches/power-apps"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "history-pbi-nngroup-response-times",
+      "kind": "history",
+      "title": "Three response-time limits that have held for decades",
+      "text": "Nielsen Norman Group's article, from Chapter 5 of Jakob Nielsen's Usability Engineering (1993), says the basic advice on response times has been about the same for thirty years, citing Miller (1968) and Card and others (1991). About 0.1 second is the limit for a system to feel like it is reacting instantaneously. About 1.0 second is the limit for the user's flow of thought to stay uninterrupted. About 10 seconds is the limit for keeping the user's attention on the dialogue; beyond that, users tend to turn to other tasks, and should be given feedback about when the computer expects to be done.",
+      "takeaway": "A report that answers in a second still feels like working with the data; one that takes ten seconds or more loses the reader's attention. Speed is part of whether a dashboard gets used, which is why you measure it.",
+      "concepts": [
+        "scale-cost"
+      ],
+      "source": {
+        "publisher": "Nielsen Norman Group",
+        "title": "Response Times: The 3 Important Limits",
+        "url": "https://www.nngroup.com/articles/response-times-3-important-limits/"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-pbi-microsoft-oversharing-2024",
+      "kind": "case",
+      "title": "Microsoft IT, 2024: detecting Power BI reports shared with very large groups",
+      "text": "In a post dated 8 January 2024, Microsoft Digital Security and Resilience describes how sensitive data can be accidentally overshared with unauthorized people when report owners give access to large audience groups without checking who should see a report. Working with the Microsoft Sentinel product group, it built a Sentinel solution that uses Power BI audit logs and watchlists of high-risk security groups. A detection fires when a report is shared with a group larger than an administrator-set threshold, and a playbook emails the report owner with instructions. The post says the Power BI connector for Sentinel was in preview at the time.",
+      "takeaway": "Sharing is a decision about an audience, and a report can be shared far wider than its owner intended. Share with named people or small groups, and review who has access.",
+      "concepts": [
+        "access-control",
+        "monitor"
+      ],
+      "source": {
+        "publisher": "Microsoft",
+        "title": "Protecting against oversharing Power BI reports with Microsoft Sentinel",
+        "url": "https://microsoft.com/insidetrack/blog/protecting-against-oversharing-power-bi-reports-with-microsoft-sentinel"
+      },
+      "checked": "2026-11-30"
+    }
+  ]
+}

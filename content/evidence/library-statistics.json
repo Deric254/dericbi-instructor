@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "note": "Cases for the Statistics academy.",
+  "entries": [
+    {
+      "id": "case-stat-gould-median",
+      "kind": "case",
+      "title": "1982: a median survival of eight months, read by someone who knew what a median is",
+      "text": "Stephen Jay Gould wrote that he had abdominal mesothelioma, a rare and serious cancer. The literature he found gave a median mortality of eight months after discovery. He did not read that as a sentence on himself. A median is the middle of a spread: survival cannot fall below zero, so the lower half of patients is squeezed between zero and eight months, while the upper half can extend out for years. He reasoned that the distribution had to be skewed to the right, and set out to place himself within the variation rather than at its midpoint.",
+      "takeaway": "A single middle number hides the shape of the data. Before you use a median or a mean, ask what the spread looks like and which part of it you are in.",
+      "concepts": [
+        "spread"
+      ],
+      "source": {
+        "publisher": "Discover magazine, June 1985 (copy hosted by UC Berkeley Statistics)",
+        "title": "The Median Isn't the Message",
+        "url": "https://www.stat.berkeley.edu/users/rice/Stat2/GouldCancer.html"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-stat-sally-clark",
+      "kind": "case",
+      "title": "2002: 1 in 73 million, and the assumption of independence",
+      "text": "In R v. Sally Clark, a woman was convicted for the deaths of her two infants. The Royal Statistical Society wrote to the Lord Chancellor on 23 January 2002 about the statistical evidence. A witness had given a value of 1 in 73 million for the frequency of two cases of sudden infant death syndrome (SIDS) in such a family, obtained by squaring an estimate from a published study. The Society pointed out that squaring is valid only if SIDS cases arise independently within families, and that no empirical justification for this had been given. There may be unknown genetic or environmental factors that predispose families to SIDS, so the Society said the figure could not be regarded as statistically valid.",
+      "takeaway": "Multiplying probabilities is only correct when the events are independent. Check that assumption against evidence before you multiply.",
+      "concepts": [
+        "model"
+      ],
+      "source": {
+        "publisher": "Royal Statistical Society",
+        "title": "Letter to the Lord Chancellor on the Sally Clark case, 23 January 2002",
+        "url": "https://www.rss.org.uk/RSS/media/File-library/Membership/Sections/2020/Sally-Clark-RSS-letter-2002.pdf"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-stat-literary-digest-1936",
+      "kind": "case",
+      "title": "1936: 2.4 million replies, and the wrong winner",
+      "text": "In 1936 the Literary Digest mailed about 10 million postcard ballots and got nearly 2.4 million back, a response rate of roughly 24 percent. It predicted Landon 54 percent and Roosevelt 41 percent of the popular vote. Roosevelt received 61 percent. A 2012 paper in Social Science History revisits why. The usual explanation is that the mailing list, drawn mainly from telephone directories and car registrations, leaned Republican. The author argues instead that non-response was the larger cause, because Landon supporters returned their ballots at much higher rates than Roosevelt supporters.",
+      "takeaway": "A confidence interval measures only random sampling error. A very large sample that was selected or answered in a skewed way can be precisely wrong.",
+      "concepts": [
+        "data-quality"
+      ],
+      "source": {
+        "publisher": "Social Science History (Lusinchi, 2012)",
+        "title": "'President' Landon and the 1936 Literary Digest Poll: Were Automobile and Telephone Owners to Blame?",
+        "url": "https://pdixon.stat.iastate.edu/stat587/resources/president-landon-and-the-1936-literary-digest-poll-were-automobile-and-telephone-owners-to-blame.pdf"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-stat-osc-2015",
+      "kind": "case",
+      "title": "2015: 100 psychology studies run again",
+      "text": "A large group of researchers, the Open Science Collaboration, repeated 100 experimental and correlational studies taken from three psychology journals. In the abstract they report that 97 percent of the original studies had statistically significant results, while 36 percent of the replications did, and that replication effects were half the magnitude of the original effects.",
+      "takeaway": "A result being significant once is weak evidence that it is real. Significant results that are rare in replication show how much a single p-value below 0.05 can mislead.",
+      "concepts": [
+        "compare-groups"
+      ],
+      "source": {
+        "publisher": "Science (via LSE Research Online)",
+        "title": "Estimating the reproducibility of psychological science",
+        "url": "https://researchonline.lse.ac.uk/id/eprint/65159"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-stat-doll-hill-1950",
+      "kind": "case",
+      "title": "1950: smoking and lung cancer in a 2 by 2 table",
+      "text": "Richard Doll and A. Bradford Hill reported in the British Medical Journal on 30 September 1950 a study in which 20 London hospitals notified patients with lung carcinoma. They interviewed 649 men and 60 women with the disease and compared them with control patients with other diseases, matched by sex and five-year age group. Among the women, 19 of 60 patients with lung carcinoma were non-smokers (31.7 percent) against 32 of 60 controls (53.3 percent). The paper gives chi-square 5.76 on 1 degree of freedom, with P between 0.01 and 0.02. Among men, 2 of 649 patients (0.3 percent) and 27 of 649 controls (4.2 percent) were non-smokers. The authors concluded there is a real association between carcinoma of the lung and smoking.",
+      "takeaway": "Two categories against two categories is a contingency table, and chi-square asks whether the pattern is bigger than chance. A significant association is still not the whole causal story.",
+      "concepts": [
+        "compare-groups"
+      ],
+      "source": {
+        "publisher": "British Medical Journal (Doll and Hill, 1950)",
+        "title": "Smoking and Carcinoma of the Lung: Preliminary Report",
+        "url": "https://csts.ua.edu/files/2019/01/1950-09-30-BMJ-Smoking-Carcinoma-of-the-Lung-Doll-Hill.pdf"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-stat-chocolate-nobel",
+      "kind": "case",
+      "title": "2012: chocolate and Nobel prizes, r = 0.791",
+      "text": "Franz Messerli published in the New England Journal of Medicine in 2012 a comparison across countries of chocolate consumption per capita and Nobel laureates per capita. He reports a correlation coefficient of 0.791 with P < 0.0001 (23 countries), rising to 0.862 when Sweden is left out. He writes that a correlation between X and Y does not prove causation, sets out three possibilities (chocolate affects Nobel counts, reverse causation, or a common factor behind both), and calls the findings hypothesis-generating only, needing a randomized trial.",
+      "takeaway": "A strong, significant r says the two series move together across countries. It does not say why, and a country-level pattern does not describe any one person.",
+      "concepts": [
+        "investigate"
+      ],
+      "source": {
+        "publisher": "New England Journal of Medicine, 2012 (copy hosted on a third-party site)",
+        "title": "Chocolate Consumption, Cognitive Function, and Nobel Laureates",
+        "url": "https://paulseabright.com/wp-content/uploads/2012/09/NEJM-%E2%80%94.pdf"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "history-stat-galton-1886",
+      "kind": "history",
+      "title": "1886: Galton and regression towards mediocrity",
+      "text": "In a paper in the Journal of the Anthropological Institute (1886), Francis Galton analysed the heights of about 930 adult children and their parentages, 205 in number. Only families with at least six adult children were included, and female heights were multiplied by 1.08 so the sexes could be combined. He found that the height-deviate of the offspring was, on average, two-thirds of the height-deviate of the mid-parentage, and called this regression towards mediocrity.",
+      "takeaway": "Fitting a straight line to pairs of measurements has a history: the slope below 1 meant children of tall parents tended to be tall, but less far above average than their parents.",
+      "concepts": [
+        "regression"
+      ],
+      "source": {
+        "publisher": "Journal of the Anthropological Institute, 1886 (text hosted by University of York)",
+        "title": "Regression towards Mediocrity in Hereditary Stature",
+        "url": "https://www.york.ac.uk/depts/maths/histstat/galton_reg.htm"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-stat-dead-salmon",
+      "kind": "case",
+      "title": "A dead salmon in a scanner: thousands of tests, a few 'hits'",
+      "text": "A poster presented by Craig Bennett and colleagues described scanning one mature Atlantic salmon that was not alive while it was shown photos of people and asked what emotion each person felt. The search volume was 8,064 voxels. With an uncorrected threshold of p < 0.001, 16 voxels in a cluster inside the brain cavity were significant. When false discovery rate and familywise error rate corrections were applied to the same contrasts, no voxels were active, even at a relaxed threshold of p = 0.25.",
+      "takeaway": "Run thousands of tests at the usual threshold and some will look significant by chance alone. Multiple-comparison corrections exist to stop that.",
+      "concepts": [
+        "compare-groups"
+      ],
+      "source": {
+        "publisher": "Bennett et al., conference poster",
+        "title": "Neural correlates of interspecies perspective taking in the post-mortem Atlantic salmon",
+        "url": "https://prefrontal.org/files/posters/Bennett-Salmon-2009.pdf"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-stat-bing-headline",
+      "kind": "case",
+      "title": "Bing: a small change, tested, worth over $100 million a year",
+      "text": "Kohavi and Thomke describe a 2012 idea at Microsoft to change how Bing displayed ad headlines. It was rated low priority among hundreds of ideas and sat for more than six months. An engineer who saw it was cheap to build, a few days of work, launched an A/B test. Within hours the variation showed abnormally high revenue, which triggered a too-good-to-be-true alert. The measured effect was a 12 percent increase in revenue, which the article says would exceed $100 million annually in the United States, with no harm to key user-experience metrics.",
+      "takeaway": "Opinions rank ideas badly. A cheap randomized test with a primary metric and guardrail metrics can settle it, and a suspiciously large result still deserves a check.",
+      "concepts": [
+        "conversion",
+        "iterate"
+      ],
+      "source": {
+        "publisher": "Harvard Business Review (Kohavi and Thomke; copy hosted by NYU Stern)",
+        "title": "The Surprising Power of Online Experiments",
+        "url": "https://web-docs.stern.nyu.edu/executive/The%20Surprising%20Power%20of%20Online%20Experiments.pdf"
+      },
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "case-stat-noaa-mauna-loa",
+      "kind": "case",
+      "title": "NOAA's Mauna Loa CO2 record: the data and the same data without its seasonal cycle",
+      "text": "The NOAA Global Monitoring Laboratory trends page plots monthly mean carbon dioxide values in red and, in black, the same values after correction for the average seasonal cycle. The seasonal cycle is determined as a moving average of seven adjacent seasonal cycles centred on the month being corrected. When read on 2026-11-30 the page gave 426.69 ppm for October 2026 and 424.87 ppm for October 2025, and noted that the last year of data is preliminary.",
+      "takeaway": "A series has a repeating yearly pattern and an underlying direction. Removing the average seasonal cycle lets you see the direction, which is the point of decomposition.",
+      "concepts": [
+        "trend"
+      ],
+      "source": {
+        "publisher": "NOAA Global Monitoring Laboratory",
+        "title": "Trends in Atmospheric Carbon Dioxide",
+        "url": "https://www.gml.noaa.gov/ccgg/trends"
+      },
+      "checked": "2026-11-30"
+    }
+  ]
+}
