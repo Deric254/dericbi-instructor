@@ -73,7 +73,7 @@ declare global {
       }
       tutor: {
         modes: () => Promise<TutorModeInfo[]>
-        selfTest: (userId: string) => Promise<TutorCheck | null>
+        selfTest: (userId: string, full?: boolean) => Promise<TutorCheck | null>
       }
       evidence: {
         list: () => Promise<EvidenceEntry[]>

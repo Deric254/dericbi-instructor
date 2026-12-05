@@ -45,7 +45,7 @@ test('the track is its own module of 12 gated lessons and does not change the ot
   const g = db.getDb()
   const count = (m) => g.prepare('SELECT COUNT(*) c FROM lessons WHERE module = ?').get(m).c
   assert.equal(count('aiml'), 12)
-  assert.equal(count('foundations'), 8); assert.equal(count('founder'), 12); assert.equal(count('sql'), 10); assert.equal(count('dataeng'), 21); assert.equal(count('bizsolver'), 11)
+  assert.equal(count('foundations'), 8); assert.equal(count('founder'), 12); assert.equal(count('sql'), 18); assert.equal(count('dataeng'), 21); assert.equal(count('bizsolver'), 13)
   assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'aiml' AND mastery_required = 1").get().c, 12)
 })
 
@@ -180,7 +180,7 @@ test('the track is wired into every place a course lives, and the other academie
   assert.match(src('src/components/ui/LearningPlan.tsx'), /aiml: 'AI & ML Track'/)
   assert.match(src('src/pages/SqlAcademy.tsx'), /aiml: \{[\s\S]*?placement: false/)
   assert.match(src('src/pages/SqlAcademy.tsx'), /\^\(bp\|fd\|fo\|ml\|tf\)-/)
-  assert.match(src('electron/services/sql.service.ts'), /startsWith\('ex_ml-'\)/)
+  assert.match(src('electron/services/universe.ts'), /'ex_ml-'/)
   assert.match(src('electron/services/setup.service.ts'), /aiml\/curriculum\.json/)
   assert.match(src('electron/services/fieldwork.ts'), /'## Use it', '## Do this in real life'/, 'every academy sets its task in its own Use it section')
   assert.match(h.req('services/tutor').appDescription(), /AI & ML Track \(12 lessons/, 'the tutor is told about the track, generated from the real lessons')

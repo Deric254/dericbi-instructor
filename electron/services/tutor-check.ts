@@ -10,14 +10,16 @@ export function judge(g: Pick<GoldenCase, 'must_any' | 'must_not'>, answer: stri
 
 /**
  * Asks the tutor, with its real prompt and the learner's own key, the fixed questions from content/path/tutor.json and checks that its
- * rules held. The answers of a language model vary, so a miss is a sign to look, not a proof; the full answers are never stored.
+ * rules held. The quick check runs the cases marked quick; the full check runs every case. The answers of a language model vary, so a miss is a sign to look, not a proof; the full answers are never stored.
  * Returns null when no provider could answer at all.
  */
-export async function checkTutor(userId: string) {
+export async function checkTutor(userId: string, full = false) {
   const cfg = loadTutorConfig()
   if (!cfg || cfg.golden.length === 0) return null
+  const cases = full ? cfg.golden : cfg.golden.filter((g) => g.quick)
+  if (cases.length === 0) return null
   const results: Array<{ id: string; why: string; ok: boolean; reason: string }> = []
-  for (const g of cfg.golden) {
+  for (const g of cases) {
     const answer = await askOnce(userId, buildSystemPrompt(userId, { ...g.context, type: g.context.type as any }), g.question, 40_000, 0.2)
     if (answer === null) { if (results.length === 0) return null; results.push({ id: g.id, why: g.why, ok: false, reason: 'No answer came back.' }); continue }
     results.push({ id: g.id, why: g.why, ...judge(g, answer) })

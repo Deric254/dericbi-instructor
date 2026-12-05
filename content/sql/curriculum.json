@@ -918,6 +918,992 @@
           "explanation": "Bucketing continuous data into named categories — age groups, revenue tiers, risk levels — is one of CASE WHEN's most common real-world jobs."
         }
       ]
+    },
+    {
+      "id": "sql-ddl-keys",
+      "title": "Tables, Types & Keys",
+      "description": "Build tables that refuse bad rows: CREATE TABLE, data types, primary and foreign keys, UNIQUE, CHECK, NOT NULL",
+      "level": "intermediate",
+      "prerequisites": [
+        "sql-case"
+      ],
+      "estimated_min": 45,
+      "sort_order": 11,
+      "theory_md": "## Hook\nEvery query so far read tables somebody else built. Now you build one. A clinic wants a table of wards. What stops two rows both being called \"ICU\", a ward with minus five beds, or a bill pointing at a patient who was never registered? You can ask every person who types to be careful, or make the table refuse bad rows itself.\n\n## Predict\nPredict: in SQLite, if a column is declared `INTEGER` and you insert the text `'abc'` into it, does SQLite refuse the row, or store it as it is?\n\n## Plain words\n`CREATE TABLE` names the table, its columns, a type for each column, and rules called **constraints**. The database checks the rules on every INSERT and UPDATE, so they hold no matter which app or person writes.\n\n```sql\nCREATE TABLE ward_ref (\n  ward_id   INTEGER PRIMARY KEY,\n  ward_name TEXT NOT NULL UNIQUE,\n  beds      INTEGER CHECK (beds > 0),\n  opened_on TEXT DEFAULT '2024-01-01'\n);\n```\n\n- **PRIMARY KEY**: the column (or columns) that identify one row. One per table. An `INTEGER PRIMARY KEY` fills itself with the next free number when you leave it out.\n- **NOT NULL**: the column may not be empty. **UNIQUE**: no two rows may share the value. **CHECK**: a test every row must pass; a row fails only when the test is false (a NULL result does not fail it). **DEFAULT**: the value used when an INSERT leaves the column out.\n- **FOREIGN KEY**: a column whose values must exist in another table's key. `FOREIGN KEY (ward_id) REFERENCES ward_ref(ward_id)`. The parent column must be a PRIMARY KEY or UNIQUE. `ON DELETE CASCADE` deletes the children with the parent; `RESTRICT` blocks the delete; `SET NULL` empties the child column; the default `NO ACTION` does nothing special.\n\n**Types in SQLite are advice.** A declared type gives a column an *affinity*: a name containing INT gets INTEGER affinity, one containing CHAR, CLOB or TEXT gets TEXT, REAL, FLOA or DOUB gets REAL. The type is recommended, not required: a column can store any type of value, so `'abc'` goes into an INTEGER column as text. To make the type a rule, add `STRICT` after the closing bracket: `CREATE TABLE t (a INTEGER) STRICT;`. Strict tables (SQLite 3.37.0 and later) allow only INT, INTEGER, REAL, TEXT, BLOB and ANY, and raise an error when a value cannot be converted to the declared type.\n\n**Three SQLite quirks.** A PRIMARY KEY column may hold NULL unless it is `INTEGER PRIMARY KEY`, is declared NOT NULL, or the table is STRICT; so write NOT NULL on text keys. UNIQUE treats NULLs as different from each other. Foreign keys are off by default in SQLite and switched on per connection with `PRAGMA foreign_keys = ON`; this app's sandbox already reports 1, but a file you open elsewhere may not.\n\n`CREATE TABLE new_t AS SELECT ...` copies rows but gives the new table no keys and no constraints. `SELECT * FROM pragma_table_info('ward_ref')` reads a table's columns, types, NOT NULL flags and key flags.\n\n## Diagram\n```diagram\n{\"title\":\"Rules live in the table, not in people\",\"nodes\":[{\"id\":\"q\",\"label\":\"What may a ward row look like?\",\"side\":\"business\"},{\"id\":\"t\",\"label\":\"Column types\",\"side\":\"tech\"},{\"id\":\"c\",\"label\":\"NOT NULL, UNIQUE, CHECK, DEFAULT\",\"side\":\"tech\"},{\"id\":\"k\",\"label\":\"PRIMARY KEY: one row, one identity\",\"side\":\"tech\"},{\"id\":\"f\",\"label\":\"FOREIGN KEY: must exist in parent\",\"side\":\"tech\"},{\"id\":\"e\",\"label\":\"Bad rows are refused on write\",\"side\":\"bridge\"},{\"id\":\"r\",\"label\":\"Reports built on rows you can trust\",\"side\":\"business\"}],\"edges\":[[\"q\",\"t\"],[\"q\",\"c\"],[\"q\",\"k\"],[\"k\",\"f\"],[\"t\",\"e\"],[\"c\",\"e\"],[\"f\",\"e\"],[\"e\",\"r\"]]}\n```\n\n## Worked example\nThese ran in this app's SQLite sandbox (SQLite 3.49.1). Reading `ward_ref` back with `SELECT name, type, \"notnull\", pk FROM pragma_table_info('ward_ref')` gives three rows: `ward_id`, INTEGER, notnull 0, pk 1; `ward_name`, TEXT, notnull 1, pk 0; `beds`, INTEGER, notnull 0, pk 0.\n\nNow the type test. `CREATE TABLE t1 (v INTEGER)`, then insert `'42'`, `'abc'`, `7.0` and `'3.5'`. `typeof(v)` reports: 42 integer, abc text, 7 integer, 3.5 real. SQLite converted what it could without losing information and left `'abc'` as text. Nothing was refused. With `CREATE TABLE s1 (a INTEGER, b TEXT) STRICT` and `INSERT INTO s1 VALUES ('x','y')` the same insert fails with: `cannot store TEXT value in INTEGER column s1.a`.\n\nLast, a parent and child with `ON DELETE CASCADE`: parent `p` has ids 1 and 2; child `c` has rows (10, parent 1), (11, parent 1), (12, parent 2). After `DELETE FROM p WHERE id = 1`, `SELECT COUNT(*) FROM c` returns 1: both children of parent 1 went with it.\n\n## Case\nWhy a declared type matters: a tool that guesses.\n```evidence\ncase-sql-excel-gene-dates\n```\nThat study is about Excel, not a database, but it is the failure STRICT tables and CHECK constraints guard against: a value that was never a date is silently turned into one. Declaring what a column may hold moves the guess into your design.\n\n## Bridge\n**Technology side:** constraints are checked by the database engine on every write, so they hold for every app, import and person; in SQLite the declared type is only advice unless the table is STRICT, and foreign keys must be switched on. **Business side:** a clean reference table of wards, products or branches with real keys is what makes every later report agree; the rules are business decisions.\n\n## Try it\nDo the five practicals below the lesson: build `ward_ref` with its constraints, read its schema with `pragma_table_info`, see what a declared INTEGER column really stores, find child rows whose parent is missing (orphans), and watch `ON DELETE CASCADE` remove the children of a deleted parent.\n\n## Say it back\nIn two or three sentences, explain the difference between a PRIMARY KEY and a UNIQUE column, and why a FOREIGN KEY protects a report.\n\n## Use it\nTake one spreadsheet you rely on at work. Write down, for each column, its type and whether it may be empty, repeated or negative. Which of those rules does the spreadsheet enforce today, and which would a table enforce for you?\n",
+      "exercises": [
+        {
+          "id": "sql-ddl1-e1",
+          "title": "Build a Ward Table",
+          "prompt": "Create a table ward_ref with ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE, and beds INTEGER with CHECK (beds > 0). Insert (1, 'ICU', 8), (2, 'General', 40) and (3, 'Maternity', 20). Begin with DROP TABLE IF EXISTS ward_ref so you can run it again, and finish with a SELECT of ward_id, ward_name, beds ordered by ward_id.",
+          "hint_1": "Three statements before the SELECT: DROP TABLE IF EXISTS, CREATE TABLE, INSERT. Separate statements with semicolons.",
+          "hint_2": "CREATE TABLE ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE, beds INTEGER CHECK (beds > 0)); then INSERT INTO ward_ref VALUES (1, 'ICU', 8), ...",
+          "hint_3": "DROP TABLE IF EXISTS ward_ref; CREATE TABLE ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE, beds INTEGER CHECK (beds > 0)); INSERT INTO ward_ref VALUES (1, 'ICU', 8), (2, 'General', 40), (3, 'Maternity', 20); SELECT ward_id, ward_name, beds FROM ward_ref ORDER BY ward_id",
+          "solution": "DROP TABLE IF EXISTS ward_ref; CREATE TABLE ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE, beds INTEGER CHECK (beds > 0)); INSERT INTO ward_ref VALUES (1, 'ICU', 8), (2, 'General', 40), (3, 'Maternity', 20); SELECT ward_id, ward_name, beds FROM ward_ref ORDER BY ward_id",
+          "evaluation_mode": "exact",
+          "points": 30
+        },
+        {
+          "id": "sql-ddl1-e2",
+          "title": "Read the Schema",
+          "prompt": "Build the same ward_ref table (ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE, beds INTEGER CHECK (beds > 0)) after DROP TABLE IF EXISTS ward_ref. Then return name, type, \"notnull\" and pk for its columns using the table-valued function pragma_table_info('ward_ref'), ordered by cid.",
+          "hint_1": "SELECT name, type, \"notnull\", pk FROM pragma_table_info('ward_ref') reads a table's definition as rows. Put notnull in double quotes.",
+          "hint_2": "Create the table first in the same answer, then add ORDER BY cid at the end of the SELECT.",
+          "hint_3": "DROP TABLE IF EXISTS ward_ref; CREATE TABLE ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE, beds INTEGER CHECK (beds > 0)); SELECT name, type, \"notnull\", pk FROM pragma_table_info('ward_ref') ORDER BY cid",
+          "solution": "DROP TABLE IF EXISTS ward_ref; CREATE TABLE ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE, beds INTEGER CHECK (beds > 0)); SELECT name, type, \"notnull\", pk FROM pragma_table_info('ward_ref') ORDER BY cid",
+          "evaluation_mode": "exact",
+          "points": 30
+        },
+        {
+          "id": "sql-ddl1-e3",
+          "title": "Types Are Only Advice",
+          "prompt": "Run DROP TABLE IF EXISTS t_types, then CREATE TABLE t_types (v INTEGER) (not STRICT) and insert the four values '42', 'abc', 7.0 and '3.5'. Return stored_type (typeof(v)) and n (how many values have that type), ordered by stored_type.",
+          "hint_1": "INSERT INTO t_types VALUES ('42'), ('abc'), (7.0), ('3.5'). Use GROUP BY typeof(v).",
+          "hint_2": "SELECT typeof(v) AS stored_type, COUNT(*) AS n FROM t_types GROUP BY typeof(v) ORDER BY stored_type",
+          "hint_3": "DROP TABLE IF EXISTS t_types; CREATE TABLE t_types (v INTEGER); INSERT INTO t_types VALUES ('42'), ('abc'), (7.0), ('3.5'); SELECT typeof(v) AS stored_type, COUNT(*) AS n FROM t_types GROUP BY typeof(v) ORDER BY stored_type",
+          "solution": "DROP TABLE IF EXISTS t_types; CREATE TABLE t_types (v INTEGER); INSERT INTO t_types VALUES ('42'), ('abc'), (7.0), ('3.5'); SELECT typeof(v) AS stored_type, COUNT(*) AS n FROM t_types GROUP BY typeof(v) ORDER BY stored_type",
+          "evaluation_mode": "exact",
+          "points": 35
+        },
+        {
+          "id": "sql-ddl1-e4",
+          "title": "Find the Orphans",
+          "prompt": "A foreign key stops orphans, but data loaded with enforcement off can contain them. Run PRAGMA foreign_keys = OFF; then drop admissions and ward_ref if they exist (children first). Create ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT) holding (1, 'ICU') and (2, 'General'), and admissions (adm_id INTEGER PRIMARY KEY, ward_id INTEGER REFERENCES ward_ref(ward_id)) holding (1, 1), (2, 2), (3, 9), (4, 7). Return adm_id and ward_id of the admissions whose ward_id has no parent, ordered by adm_id.",
+          "hint_1": "Orphans are child rows with no matching parent: LEFT JOIN the parent and keep rows where the parent key IS NULL.",
+          "hint_2": "SELECT a.adm_id, a.ward_id FROM admissions a LEFT JOIN ward_ref w ON a.ward_id = w.ward_id WHERE w.ward_id IS NULL ORDER BY a.adm_id",
+          "hint_3": "PRAGMA foreign_keys = OFF; DROP TABLE IF EXISTS admissions; DROP TABLE IF EXISTS ward_ref; CREATE TABLE ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT); INSERT INTO ward_ref VALUES (1, 'ICU'), (2, 'General'); CREATE TABLE admissions (adm_id INTEGER PRIMARY KEY, ward_id INTEGER REFERENCES ward_ref(ward_id)); INSERT INTO admissions VALUES (1, 1), (2, 2), (3, 9), (4, 7); SELECT a.adm_id, a.ward_id FROM admissions a LEFT JOIN ward_ref w ON a.ward_id = w.ward_id WHERE w.ward_id IS NULL ORDER BY a.adm_id",
+          "solution": "PRAGMA foreign_keys = OFF; DROP TABLE IF EXISTS admissions; DROP TABLE IF EXISTS ward_ref; CREATE TABLE ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT); INSERT INTO ward_ref VALUES (1, 'ICU'), (2, 'General'); CREATE TABLE admissions (adm_id INTEGER PRIMARY KEY, ward_id INTEGER REFERENCES ward_ref(ward_id)); INSERT INTO admissions VALUES (1, 1), (2, 2), (3, 9), (4, 7); SELECT a.adm_id, a.ward_id FROM admissions a LEFT JOIN ward_ref w ON a.ward_id = w.ward_id WHERE w.ward_id IS NULL ORDER BY a.adm_id",
+          "evaluation_mode": "exact",
+          "points": 45
+        },
+        {
+          "id": "sql-ddl1-e5",
+          "title": "Cascade a Delete",
+          "prompt": "Run PRAGMA foreign_keys = ON; then drop child c and parent p if they exist (child first). Create p (id INTEGER PRIMARY KEY) with ids 1 and 2, and c (id INTEGER PRIMARY KEY, pid INTEGER REFERENCES p(id) ON DELETE CASCADE) with rows (10, 1), (11, 1), (12, 2). Delete the parent with id 1, then return the number of rows left in c as n.",
+          "hint_1": "The foreign key clause is REFERENCES p(id) ON DELETE CASCADE, written on the pid column.",
+          "hint_2": "After the inserts: DELETE FROM p WHERE id = 1; then SELECT COUNT(*) AS n FROM c",
+          "hint_3": "PRAGMA foreign_keys = ON; DROP TABLE IF EXISTS c; DROP TABLE IF EXISTS p; CREATE TABLE p (id INTEGER PRIMARY KEY); CREATE TABLE c (id INTEGER PRIMARY KEY, pid INTEGER REFERENCES p(id) ON DELETE CASCADE); INSERT INTO p VALUES (1), (2); INSERT INTO c VALUES (10, 1), (11, 1), (12, 2); DELETE FROM p WHERE id = 1; SELECT COUNT(*) AS n FROM c",
+          "solution": "PRAGMA foreign_keys = ON; DROP TABLE IF EXISTS c; DROP TABLE IF EXISTS p; CREATE TABLE p (id INTEGER PRIMARY KEY); CREATE TABLE c (id INTEGER PRIMARY KEY, pid INTEGER REFERENCES p(id) ON DELETE CASCADE); INSERT INTO p VALUES (1), (2); INSERT INTO c VALUES (10, 1), (11, 1), (12, 2); DELETE FROM p WHERE id = 1; SELECT COUNT(*) AS n FROM c",
+          "evaluation_mode": "exact",
+          "points": 45
+        }
+      ],
+      "quiz": [
+        {
+          "question": "In SQLite, you insert the text 'abc' into a column declared INTEGER in an ordinary (non-STRICT) table. What happens?",
+          "options": [
+            "The row is refused with a type error",
+            "SQLite stores 'abc' as text, because the declared type is only advice",
+            "SQLite stores 0 instead",
+            "SQLite converts the whole column to TEXT"
+          ],
+          "correct_index": 1,
+          "explanation": "A declared type gives a column an affinity, but any column can still store any type of value. Only STRICT tables refuse a value that cannot be converted."
+        },
+        {
+          "question": "What does a CHECK (beds > 0) constraint do?",
+          "options": [
+            "Rejects a row only when the test is false",
+            "Rejects any row where beds is NULL",
+            "Rejects a row whenever the test is true",
+            "Only runs when you SELECT"
+          ],
+          "correct_index": 0,
+          "explanation": "A row fails a CHECK only when the expression is false; a NULL result does not count as a failure. Add NOT NULL if empty values must be refused too."
+        },
+        {
+          "question": "Which statement about a FOREIGN KEY is correct?",
+          "options": [
+            "The child column's values must exist in a key of the parent table",
+            "It sorts the child table by the parent's key",
+            "It makes the child column UNIQUE",
+            "It deletes the parent when the child is deleted"
+          ],
+          "correct_index": 0,
+          "explanation": "A foreign key makes the child's values point at an existing parent key. The parent column must be a PRIMARY KEY or UNIQUE."
+        },
+        {
+          "question": "ON DELETE CASCADE on a foreign key means:",
+          "options": [
+            "Deleting a parent row is blocked while children exist",
+            "Deleting a parent row also deletes the child rows that point to it",
+            "Deleting a parent row sets the child column to NULL",
+            "Deleting a parent row has no effect on children"
+          ],
+          "correct_index": 1,
+          "explanation": "CASCADE carries the delete to the children. RESTRICT blocks it, SET NULL empties the child column, and the default NO ACTION takes no special action."
+        },
+        {
+          "question": "You build a table with CREATE TABLE copy_t AS SELECT * FROM source_t. What does copy_t lack?",
+          "options": [
+            "The rows",
+            "The column names",
+            "Any primary key or constraints",
+            "The column values"
+          ],
+          "correct_index": 2,
+          "explanation": "A table created with CREATE TABLE ... AS SELECT has no PRIMARY KEY and no constraints of any kind, so add them yourself if you need them."
+        }
+      ]
+    },
+    {
+      "id": "sql-dml-safe",
+      "title": "Changing Data Safely",
+      "description": "INSERT, UPDATE, DELETE, preview-then-change habits, transactions as a safety net, and upsert",
+      "level": "intermediate",
+      "prerequisites": [
+        "sql-ddl-keys"
+      ],
+      "estimated_min": 45,
+      "sort_order": 12,
+      "theory_md": "## Hook\nSELECT only looks. INSERT, UPDATE and DELETE change the data, and the change is real the moment it runs. A storekeeper types `UPDATE stock SET qty = 0` to zero one item and forgets the last line. What did that statement just do, and how would you have known before pressing run?\n\n## Predict\nPredict: if an `UPDATE` statement has no `WHERE` clause, does it change none of the rows, one row, or every row in the table?\n\n## Plain words\n**INSERT** adds rows, **UPDATE** changes values in existing rows, **DELETE** removes rows. Together with SELECT they are the everyday statements that work on the rows (data), while CREATE TABLE works on the structure.\n\n```sql\nINSERT INTO stock (item_id, item, qty) VALUES (1, 'Gauze', 40), (2, 'Gloves', 0);\nUPDATE stock SET qty = qty + 10 WHERE item = 'Gauze';\nDELETE FROM stock WHERE qty = 0;\n```\n\n**The WHERE clause is the safety.** Per the SQLite documentation, an UPDATE with no WHERE modifies all rows in the table, and a DELETE with no WHERE deletes all records. With a WHERE, only rows for which the test is true are touched: rows where it is false or NULL are left alone.\n\n**Safe-change habit, in four steps.**\n1. Write the WHERE as a SELECT first and read the rows it returns.\n2. Count them: does the number match what you expect?\n3. Change `SELECT *` to `UPDATE ... SET` or `DELETE`, keeping the same WHERE.\n4. Wrap it in a transaction: `BEGIN; ...; SELECT to check; COMMIT;` and use `ROLLBACK;` instead of COMMIT if the check looks wrong. SQLite starts a transaction when you write and commits when the statement finishes; an explicit BEGIN keeps it open until COMMIT or ROLLBACK.\n\n**Constraints help.** A row that breaks NOT NULL, UNIQUE or CHECK makes the statement fail instead of saving bad data.\n\n**Upsert** means \"insert, or update if it already exists\". SQLite added it in version 3.24.0. The conflict target must be a UNIQUE or PRIMARY KEY column, and `excluded.` names the value that would have been inserted:\n\n```sql\nINSERT INTO stock (item_id, item, qty) VALUES (3, 'Syringes', 30)\nON CONFLICT(item_id) DO UPDATE SET qty = qty + excluded.qty;\n```\nPlain `qty` means the existing value; `excluded.qty` means the incoming one. `DO NOTHING` skips the conflicting row instead. SQLite 3.33.0 also lets an UPDATE take values from another table with `UPDATE ... FROM`.\n\n## Diagram\n```diagram\n{\"title\":\"A change you can undo until you commit\",\"nodes\":[{\"id\":\"n\",\"label\":\"Need: change some rows\",\"side\":\"business\"},{\"id\":\"s\",\"label\":\"SELECT with the WHERE first\",\"side\":\"tech\"},{\"id\":\"c\",\"label\":\"Count: is it what you expect?\",\"side\":\"bridge\"},{\"id\":\"b\",\"label\":\"BEGIN\",\"side\":\"tech\"},{\"id\":\"u\",\"label\":\"UPDATE / DELETE same WHERE\",\"side\":\"tech\"},{\"id\":\"v\",\"label\":\"SELECT to check the result\",\"side\":\"tech\"},{\"id\":\"k\",\"label\":\"COMMIT or ROLLBACK\",\"side\":\"tech\"}],\"edges\":[[\"n\",\"s\"],[\"s\",\"c\"],[\"c\",\"b\"],[\"b\",\"u\"],[\"u\",\"v\"],[\"v\",\"k\"]]}\n```\n\n## Worked example\nA small table made for teaching: `stock(item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0))` holding (1, Gauze, 40), (2, Gloves, 0), (3, Syringes, 120), (4, Masks, 0).\n\n**Targeted update.** `UPDATE stock SET qty = qty + 10 WHERE item = 'Gauze'` changes one row: Gauze goes from 40 to 50.\n\n**The mistake, caught.** `BEGIN; UPDATE stock SET qty = 0; ROLLBACK;` zeroes all four rows inside the transaction, then ROLLBACK undoes it. A SELECT afterwards shows 40, 0, 120, 0 as before. Without BEGIN the same UPDATE would have been saved straight away.\n\n**Upsert.** Incoming deliveries are (3, Syringes, 30) and (5, Bandages, 25). With `ON CONFLICT(item_id) DO UPDATE SET qty = qty + excluded.qty`, Syringes becomes 150 (120 + 30), because item_id 3 already exists, and Bandages is inserted as a new row with 25.\n\n**Delete with a check.** `SELECT COUNT(*) FROM stock WHERE qty = 0` returns 2 (Gloves and Masks); only then `DELETE FROM stock WHERE qty = 0`, which should remove exactly those two.\n\n## Case\nA bulk change given the wrong list.\n```evidence\ncase-sql-atlassian-2022\n```\nAtlassian's script was not a typo in a WHERE, but the lesson is the same: the statement did exactly what it was told, to the wrong set. Preview what a change will touch, test with production-shaped data, and know your restore path before you run it.\n\n## Bridge\n**Technology side:** UPDATE and DELETE act on every row the WHERE matches, or on all rows with no WHERE; transactions let you check and then COMMIT or ROLLBACK; upsert resolves a key collision in one statement. **Business side:** a wrong bulk change to prices, balances or customer records is an incident with a cost, so make \"preview, count, transaction\" the team's habit, not one person's.\n\n## Try it\nDo the five practicals below the lesson: update one item with a WHERE, delete the zero-stock rows and count what is left, run a careless UPDATE inside BEGIN and ROLLBACK, upsert a delivery, and delete small bills from a copy of the billing table.\n\n## Say it back\nIn two or three sentences, explain why you run the WHERE as a SELECT before changing data, and what a ROLLBACK gives you.\n\n## Use it\nNext time you must edit many rows at work (in SQL or a spreadsheet), first filter to just those rows and count them, and save a copy of the original. Write down how you would get back to the old values.\n",
+      "exercises": [
+        {
+          "id": "sql-dml1-e1",
+          "title": "Update One Item",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0). Add 10 to the qty of Gauze only, then return item_id, item and qty for all rows ordered by item_id.",
+          "hint_1": "UPDATE stock SET qty = qty + 10 WHERE item = 'Gauze';",
+          "hint_2": "Finish with SELECT item_id, item, qty FROM stock ORDER BY item_id",
+          "hint_3": "DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0); UPDATE stock SET qty = qty + 10 WHERE item = 'Gauze'; SELECT item_id, item, qty FROM stock ORDER BY item_id",
+          "solution": "DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0); UPDATE stock SET qty = qty + 10 WHERE item = 'Gauze'; SELECT item_id, item, qty FROM stock ORDER BY item_id",
+          "evaluation_mode": "exact",
+          "points": 30
+        },
+        {
+          "id": "sql-dml1-e2",
+          "title": "Delete the Empty Lines",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0). Delete the rows with qty = 0, then return how many rows are left as items_left.",
+          "hint_1": "DELETE FROM stock WHERE qty = 0;",
+          "hint_2": "Then SELECT COUNT(*) AS items_left FROM stock",
+          "hint_3": "DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0); DELETE FROM stock WHERE qty = 0; SELECT COUNT(*) AS items_left FROM stock",
+          "solution": "DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0); DELETE FROM stock WHERE qty = 0; SELECT COUNT(*) AS items_left FROM stock",
+          "evaluation_mode": "exact",
+          "points": 30
+        },
+        {
+          "id": "sql-dml1-e3",
+          "title": "Roll Back the Mistake",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0). Run BEGIN, then the careless statement UPDATE stock SET qty = 0 (no WHERE), then ROLLBACK. Return item and qty for all rows ordered by item_id: the stock must be unchanged.",
+          "hint_1": "BEGIN; UPDATE stock SET qty = 0; ROLLBACK;",
+          "hint_2": "After ROLLBACK, SELECT item, qty FROM stock ORDER BY item_id",
+          "hint_3": "DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0); BEGIN; UPDATE stock SET qty = 0; ROLLBACK; SELECT item, qty FROM stock ORDER BY item_id",
+          "solution": "DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0); BEGIN; UPDATE stock SET qty = 0; ROLLBACK; SELECT item, qty FROM stock ORDER BY item_id",
+          "evaluation_mode": "exact",
+          "points": 40
+        },
+        {
+          "id": "sql-dml1-e4",
+          "title": "Upsert a Delivery",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0). Two deliveries arrive: (3, 'Syringes', 30) and (5, 'Bandages', 25). With one INSERT ... ON CONFLICT(item_id) DO UPDATE, add the quantity to existing items and insert new ones. Return item_id, item and qty ordered by item_id.",
+          "hint_1": "INSERT INTO stock VALUES (3, 'Syringes', 30), (5, 'Bandages', 25) ON CONFLICT(item_id) DO UPDATE SET ...",
+          "hint_2": "SET qty = qty + excluded.qty",
+          "hint_3": "DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0); INSERT INTO stock VALUES (3, 'Syringes', 30), (5, 'Bandages', 25) ON CONFLICT(item_id) DO UPDATE SET qty = qty + excluded.qty; SELECT item_id, item, qty FROM stock ORDER BY item_id",
+          "solution": "DROP TABLE IF EXISTS stock; CREATE TABLE stock (item_id INTEGER PRIMARY KEY, item TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty >= 0)); INSERT INTO stock VALUES (1, 'Gauze', 40), (2, 'Gloves', 0), (3, 'Syringes', 120), (4, 'Masks', 0); INSERT INTO stock VALUES (3, 'Syringes', 30), (5, 'Bandages', 25) ON CONFLICT(item_id) DO UPDATE SET qty = qty + excluded.qty; SELECT item_id, item, qty FROM stock ORDER BY item_id",
+          "evaluation_mode": "exact",
+          "points": 45
+        },
+        {
+          "id": "sql-dml1-e5",
+          "title": "Clean a Copy, Not the Original",
+          "prompt": "Never practise a delete on the real table. Run DROP TABLE IF EXISTS bill_copy, then make a copy: CREATE TABLE bill_copy AS SELECT * FROM billing. Delete the bills in the copy with bill_amount below 5000, then return bills_left (the row count) and total (the sum of bill_amount, rounded to 2 decimals).",
+          "hint_1": "CREATE TABLE bill_copy AS SELECT * FROM billing; then DELETE FROM bill_copy WHERE ...",
+          "hint_2": "Finish with SELECT COUNT(*) AS bills_left, ROUND(SUM(bill_amount), 2) AS total FROM bill_copy",
+          "hint_3": "DROP TABLE IF EXISTS bill_copy; CREATE TABLE bill_copy AS SELECT * FROM billing; DELETE FROM bill_copy WHERE bill_amount < 5000; SELECT COUNT(*) AS bills_left, ROUND(SUM(bill_amount), 2) AS total FROM bill_copy",
+          "solution": "DROP TABLE IF EXISTS bill_copy; CREATE TABLE bill_copy AS SELECT * FROM billing; DELETE FROM bill_copy WHERE bill_amount < 5000; SELECT COUNT(*) AS bills_left, ROUND(SUM(bill_amount), 2) AS total FROM bill_copy",
+          "evaluation_mode": "exact",
+          "points": 45
+        }
+      ],
+      "quiz": [
+        {
+          "question": "An UPDATE statement has no WHERE clause. What happens?",
+          "options": [
+            "Nothing, SQLite refuses it",
+            "Only the first row changes",
+            "Every row in the table is modified",
+            "Only rows with NULL values change"
+          ],
+          "correct_index": 2,
+          "explanation": "Per the SQLite documentation, if an UPDATE has no WHERE clause all rows in the table are modified. A DELETE with no WHERE deletes all records."
+        },
+        {
+          "question": "What is the safest first step before an UPDATE or DELETE?",
+          "options": [
+            "Run it and look at the result",
+            "Run the same WHERE as a SELECT and check which rows come back",
+            "Add DISTINCT",
+            "Drop the table and recreate it"
+          ],
+          "correct_index": 1,
+          "explanation": "A SELECT with the same WHERE shows exactly which rows the change would touch, and counting them tells you whether the number is what you expected."
+        },
+        {
+          "question": "You ran BEGIN, then an UPDATE you now regret, and nothing else. What undoes it?",
+          "options": [
+            "COMMIT",
+            "SELECT",
+            "ROLLBACK",
+            "DELETE"
+          ],
+          "correct_index": 2,
+          "explanation": "ROLLBACK discards the changes made in the open transaction. COMMIT would make them permanent."
+        },
+        {
+          "question": "In INSERT ... ON CONFLICT(item_id) DO UPDATE SET qty = qty + excluded.qty, what does excluded.qty mean?",
+          "options": [
+            "The existing qty in the table",
+            "The qty from the row you tried to insert",
+            "The qty of the deleted row",
+            "Zero"
+          ],
+          "correct_index": 1,
+          "explanation": "Plain qty refers to the existing row; the excluded. prefix refers to the value that would have been inserted had there been no conflict."
+        },
+        {
+          "question": "Which column can an upsert's conflict target use?",
+          "options": [
+            "Any column",
+            "Only a column with a UNIQUE or PRIMARY KEY constraint (or a unique index)",
+            "Only TEXT columns",
+            "Only the last column"
+          ],
+          "correct_index": 1,
+          "explanation": "An upsert reacts to a uniqueness constraint being violated, so its conflict target must name a PRIMARY KEY or UNIQUE column or a unique index."
+        }
+      ]
+    },
+    {
+      "id": "sql-design",
+      "title": "Schema Design & Normalisation",
+      "description": "Normal forms 1NF to 3NF, anomalies, and designing a small retail schema with keys",
+      "level": "advanced",
+      "prerequisites": [
+        "sql-dml-safe"
+      ],
+      "estimated_min": 55,
+      "sort_order": 13,
+      "theory_md": "## Hook\nA shop keeps every sale on one wide sheet: order number, customer, phone, product, price, quantity. A customer changes her phone number. She has bought 40 times, so her number appears on 40 rows. Someone fixes 38 of them. Which number is true now, and which report is wrong?\n\n## Predict\nPredict: if a customer's phone number is stored on every one of her order rows, and you update it on only some rows, will a query for \"her phone number\" return one answer or several?\n\n## Plain words\n**Normalisation** means arranging tables so that each fact is stored once. The usual steps are called normal forms. The Microsoft Access documentation describes the first three like this:\n\n- **First normal form (1NF):** eliminate repeating groups (no columns like `phone1, phone2, phone3`, no list of values squeezed into one cell), give each set of related data its own table, and identify each row with a primary key.\n- **Second normal form (2NF):** records should not depend on anything other than the table's primary key (a compound key, if necessary). Values that apply to many records move to their own table, linked by a foreign key.\n- **Third normal form (3NF):** eliminate fields that do not depend on the key. If a column describes another non-key column (an advisor's room number depends on the advisor, not on the student), move it to the table of that thing.\n\nShort version: *every column should be a fact about the key, the whole key, and nothing but the key.*\n\n**What goes wrong without it** are called anomalies. *Update anomaly:* one fact is stored many times, so a change must be made many times and may be made only some. *Insert anomaly:* you cannot record a new product until somebody buys it. *Delete anomaly:* deleting a customer's last order also deletes the only record of her phone number.\n\n**Designing a schema** is a short routine: list the things the business keeps facts about (customers, products, orders); give each a table and a primary key; put each fact in the table of the thing it describes; connect the tables with foreign keys; and put \"many to many\" links (an order has many products, a product is in many orders) in a table of their own, here `order_lines`. A line stores the price at the time of sale, because list prices change and history should not.\n\nNormalising has a cost: reports need JOINs. Analytical stores sometimes keep wide, repeated tables on purpose. Decide that knowingly, after the facts are stored once.\n\n## Diagram\n```diagram\n{\"title\":\"One wide sheet becomes four tables\",\"nodes\":[{\"id\":\"f\",\"label\":\"orders_flat: everything on one row\",\"side\":\"business\"},{\"id\":\"c\",\"label\":\"customers: one row per person\",\"side\":\"tech\"},{\"id\":\"p\",\"label\":\"products: one row per item\",\"side\":\"tech\"},{\"id\":\"o\",\"label\":\"orders: one row per sale\",\"side\":\"tech\"},{\"id\":\"l\",\"label\":\"order_lines: order + product + qty\",\"side\":\"bridge\"},{\"id\":\"r\",\"label\":\"JOIN back to the same totals\",\"side\":\"business\"}],\"edges\":[[\"f\",\"c\"],[\"f\",\"p\"],[\"f\",\"o\"],[\"o\",\"l\"],[\"p\",\"l\"],[\"c\",\"o\"],[\"l\",\"r\"]]}\n```\n\n## Worked example\nA hypothetical duka. `orders_flat(order_id, customer, phone, product, unit_price, qty)` has four rows:\n\n| order_id | customer | phone | product | unit_price | qty |\n|---|---|---|---|---|---|\n| 1 | Amina | 0700000001 | Soap | 150 | 2 |\n| 1 | Amina | 0700000001 | Maize flour | 200 | 1 |\n| 2 | Brian | 0700000002 | Soap | 150 | 3 |\n| 3 | Amina | 0700000001 | Sugar | 180 | 2 |\n\nAmina's phone is stored three times and Soap's price twice: an update anomaly waiting to happen. Normalised, there are `customers` (2 rows), `products` (3 rows: Soap, Maize flour, Sugar), `orders` (3 rows, each pointing to a customer) and `order_lines` (4 rows: order, product, qty, price at sale).\n\nCheck that nothing was lost. Line totals are 150 x 2 = 300, 200 x 1 = 200, 150 x 3 = 450 and 180 x 2 = 360, a revenue of 1,310 both before and after. Per customer, Amina has 860 (300 + 200 + 360) and Brian 450. If Amina's number changes, one row in `customers` changes and every report agrees.\n\nIn this app's practice tables the same smell exists: `diagnosis` is stored in both `patients` and `billing`, so the two can disagree for one patient. A normalised design would store it once.\n\n## Case\nWhere normal form came from.\n```evidence\nhistory-sql-codd-1970\n```\nCodd's paper wanted stored facts that programs would not depend on and redundancies that the system could check. Normalisation is how a designer carries that idea into real tables.\n\n## Bridge\n**Technology side:** normalise until each fact lives in one table, link tables with primary and foreign keys, and use JOINs to put them back together. **Business side:** a customer, a product and a price each have one official record, so a change happens once and every report, invoice and stock count agrees.\n\n## Try it\nDo the four practicals below the lesson: build a ward lookup table from the patients table with INSERT ... SELECT DISTINCT, count patients per ward through the lookup, find bills whose diagnosis disagrees with the patient's own, and turn repeating phone columns into one row per phone.\n\n## Say it back\nIn two or three sentences, explain what an update anomaly is and how storing each fact once prevents it.\n\n## Use it\nTake a spreadsheet where one customer or product appears on many rows. List the columns that describe the customer (or product) rather than the sale. Those belong in their own table. Sketch the tables and the keys on paper.\n",
+      "exercises": [
+        {
+          "id": "sql-des1-e1",
+          "title": "Ward Lookup Table",
+          "prompt": "Run DROP TABLE IF EXISTS ward_ref, then create ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE). Fill ward_name from the distinct wards in patients, in alphabetical order, using INSERT ... SELECT (do not give ward_id; it numbers itself). Return ward_id and ward_name ordered by ward_id.",
+          "hint_1": "INSERT INTO ward_ref (ward_name) SELECT DISTINCT ward FROM patients ORDER BY ward",
+          "hint_2": "Finish with SELECT ward_id, ward_name FROM ward_ref ORDER BY ward_id",
+          "hint_3": "DROP TABLE IF EXISTS ward_ref; CREATE TABLE ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE); INSERT INTO ward_ref (ward_name) SELECT DISTINCT ward FROM patients ORDER BY ward; SELECT ward_id, ward_name FROM ward_ref ORDER BY ward_id",
+          "solution": "DROP TABLE IF EXISTS ward_ref; CREATE TABLE ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE); INSERT INTO ward_ref (ward_name) SELECT DISTINCT ward FROM patients ORDER BY ward; SELECT ward_id, ward_name FROM ward_ref ORDER BY ward_id",
+          "evaluation_mode": "exact",
+          "points": 40
+        },
+        {
+          "id": "sql-des1-e2",
+          "title": "Patients per Ward via the Lookup",
+          "prompt": "Build ward_ref as in the previous practical (drop first, fill alphabetically). Then drop and create patients_n (patient_id INTEGER PRIMARY KEY, patient_name TEXT, ward_id INTEGER REFERENCES ward_ref(ward_id)) and fill it from patients joined to ward_ref on the ward name. Return ward_name and patients (the count of rows in patients_n) per ward, ordered by ward_name.",
+          "hint_1": "Drop patients_n before ward_ref. INSERT INTO patients_n SELECT p.patient_id, p.patient_name, w.ward_id FROM patients p JOIN ward_ref w ON w.ward_name = p.ward",
+          "hint_2": "Final query: join patients_n to ward_ref on ward_id, GROUP BY ward_name, COUNT(*) AS patients",
+          "hint_3": "DROP TABLE IF EXISTS patients_n; DROP TABLE IF EXISTS ward_ref; CREATE TABLE ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE); INSERT INTO ward_ref (ward_name) SELECT DISTINCT ward FROM patients ORDER BY ward; CREATE TABLE patients_n (patient_id INTEGER PRIMARY KEY, patient_name TEXT, ward_id INTEGER REFERENCES ward_ref(ward_id)); INSERT INTO patients_n SELECT p.patient_id, p.patient_name, w.ward_id FROM patients p JOIN ward_ref w ON w.ward_name = p.ward; SELECT w.ward_name, COUNT(*) AS patients FROM patients_n n JOIN ward_ref w ON w.ward_id = n.ward_id GROUP BY w.ward_name ORDER BY w.ward_name",
+          "solution": "DROP TABLE IF EXISTS patients_n; DROP TABLE IF EXISTS ward_ref; CREATE TABLE ward_ref (ward_id INTEGER PRIMARY KEY, ward_name TEXT NOT NULL UNIQUE); INSERT INTO ward_ref (ward_name) SELECT DISTINCT ward FROM patients ORDER BY ward; CREATE TABLE patients_n (patient_id INTEGER PRIMARY KEY, patient_name TEXT, ward_id INTEGER REFERENCES ward_ref(ward_id)); INSERT INTO patients_n SELECT p.patient_id, p.patient_name, w.ward_id FROM patients p JOIN ward_ref w ON w.ward_name = p.ward; SELECT w.ward_name, COUNT(*) AS patients FROM patients_n n JOIN ward_ref w ON w.ward_id = n.ward_id GROUP BY w.ward_name ORDER BY w.ward_name",
+          "evaluation_mode": "exact",
+          "points": 55
+        },
+        {
+          "id": "sql-des1-e3",
+          "title": "Spot the Redundancy",
+          "prompt": "The diagnosis is stored in both patients and billing. Return bill_id, bill_dx (billing's diagnosis) and patient_dx (the patient's diagnosis) for every bill where the two differ, ordered by bill_id.",
+          "hint_1": "JOIN billing b to patients p on patient_id.",
+          "hint_2": "WHERE b.diagnosis <> p.diagnosis ORDER BY b.bill_id",
+          "hint_3": "SELECT b.bill_id, b.diagnosis AS bill_dx, p.diagnosis AS patient_dx FROM billing b JOIN patients p ON p.patient_id = b.patient_id WHERE b.diagnosis <> p.diagnosis ORDER BY b.bill_id",
+          "solution": "SELECT b.bill_id, b.diagnosis AS bill_dx, p.diagnosis AS patient_dx FROM billing b JOIN patients p ON p.patient_id = b.patient_id WHERE b.diagnosis <> p.diagnosis ORDER BY b.bill_id",
+          "evaluation_mode": "exact",
+          "points": 40
+        },
+        {
+          "id": "sql-des1-e4",
+          "title": "Repair a Repeating Group",
+          "prompt": "Run this setup first: DROP TABLE IF EXISTS contacts; CREATE TABLE contacts (customer TEXT, phone1 TEXT, phone2 TEXT); INSERT INTO contacts VALUES ('Amina', '0700000001', '0700000002'), ('Brian', '0700000003', NULL); Then return customer and phone, one row per phone number (skip NULLs), ordered by customer then phone. Use UNION ALL over phone1 and phone2.",
+          "hint_1": "SELECT customer, phone1 AS phone FROM contacts WHERE phone1 IS NOT NULL",
+          "hint_2": "UNION ALL SELECT customer, phone2 FROM contacts WHERE phone2 IS NOT NULL, then ORDER BY customer, phone",
+          "hint_3": "DROP TABLE IF EXISTS contacts; CREATE TABLE contacts (customer TEXT, phone1 TEXT, phone2 TEXT); INSERT INTO contacts VALUES ('Amina', '0700000001', '0700000002'), ('Brian', '0700000003', NULL); SELECT customer, phone1 AS phone FROM contacts WHERE phone1 IS NOT NULL UNION ALL SELECT customer, phone2 FROM contacts WHERE phone2 IS NOT NULL ORDER BY customer, phone",
+          "solution": "DROP TABLE IF EXISTS contacts; CREATE TABLE contacts (customer TEXT, phone1 TEXT, phone2 TEXT); INSERT INTO contacts VALUES ('Amina', '0700000001', '0700000002'), ('Brian', '0700000003', NULL); SELECT customer, phone1 AS phone FROM contacts WHERE phone1 IS NOT NULL UNION ALL SELECT customer, phone2 FROM contacts WHERE phone2 IS NOT NULL ORDER BY customer, phone",
+          "evaluation_mode": "exact",
+          "points": 45
+        }
+      ],
+      "quiz": [
+        {
+          "question": "Which table breaks first normal form?",
+          "options": [
+            "One row per phone number, with a customer column",
+            "A table with columns phone1, phone2, phone3 for one customer",
+            "A table with a primary key",
+            "A table with a foreign key"
+          ],
+          "correct_index": 1,
+          "explanation": "Repeating groups such as phone1, phone2, phone3 are the typical first normal form problem: give each phone its own row instead."
+        },
+        {
+          "question": "A customer's phone number is stored on each of her 40 order rows, and you change it on only some of them. This is an:",
+          "options": [
+            "Insert anomaly",
+            "Update anomaly",
+            "Delete anomaly",
+            "Index"
+          ],
+          "correct_index": 1,
+          "explanation": "The same fact is stored many times, so a change can be made to some copies and not others."
+        },
+        {
+          "question": "In third normal form, an advisor's room number should not sit in the students table because:",
+          "options": [
+            "It depends on the advisor, not on the student key",
+            "Numbers cannot be stored in text columns",
+            "Students have no rooms",
+            "Primary keys must be text"
+          ],
+          "correct_index": 0,
+          "explanation": "3NF removes fields that do not depend on the key. The room depends on the advisor, so it belongs in the advisor's table."
+        },
+        {
+          "question": "Why does an order_lines table store the price at the time of sale?",
+          "options": [
+            "To make the table wider",
+            "Because list prices change and past sales should keep the price actually charged",
+            "Because foreign keys need prices",
+            "SQL requires it"
+          ],
+          "correct_index": 1,
+          "explanation": "Products.list price can change later; the line keeps the price charged so old totals do not move."
+        },
+        {
+          "question": "What is the usual cost of normalising?",
+          "options": [
+            "Facts are stored many times",
+            "Reports need JOINs to put the tables back together",
+            "Primary keys disappear",
+            "Tables cannot be queried"
+          ],
+          "correct_index": 1,
+          "explanation": "Splitting facts across tables means queries must JOIN them again. The gain is that each fact is stored, and changed, once."
+        }
+      ]
+    },
+    {
+      "id": "sql-transactions-acid",
+      "title": "Transactions & ACID",
+      "description": "BEGIN, COMMIT, ROLLBACK, savepoints, ACID, isolation levels, locks, deadlocks and write-ahead logging",
+      "level": "advanced",
+      "prerequisites": [
+        "sql-design"
+      ],
+      "estimated_min": 55,
+      "sort_order": 14,
+      "theory_md": "## Hook\nA mobile-money style transfer is two changes: take 300 from Amina, give 300 to Brian. The power fails, or the app crashes, between the two. If only the first change was saved, 300 has vanished. How does a database make \"both or neither\" a promise instead of a hope?\n\n## Predict\nPredict: you run `BEGIN`, then an `UPDATE` that takes money from one account, and then `ROLLBACK`. Is the money gone, or is the balance as it was before `BEGIN`?\n\n## Plain words\nA **transaction** is a group of statements treated as one unit. You mark it with `BEGIN`, end it with `COMMIT` (keep everything) or `ROLLBACK` (undo everything since BEGIN). Without BEGIN, SQLite wraps each statement in its own transaction and commits it when the statement finishes.\n\nThe four guarantees are known as **ACID**:\n- **Atomicity:** all of the transaction happens, or none of it.\n- **Consistency:** the data moves from one valid state to another; constraints (NOT NULL, CHECK, keys) are the rules it must satisfy.\n- **Isolation:** concurrent transactions do not see each other's half-finished work.\n- **Durability:** once committed, the change survives a crash.\n\n**SAVEPOINT** gives a partial undo inside a transaction: `SAVEPOINT s1; ...; ROLLBACK TO s1;` undoes only the work since s1. SQLite transactions started with BEGIN do not nest; use savepoints for nesting.\n\n**Durability comes from a log.** In PostgreSQL's write-ahead log (WAL), changes to the data files are written only after the WAL records describing them have been flushed to permanent storage, so after a crash the database can redo what was not yet applied. SQLite's WAL mode appends changes to a separate file; a COMMIT is a special record appended to it, so readers keep reading the original while changes are committed.\n\n**Isolation levels** (concept, not runnable in this app: SQLite does not offer these settings). The SQL standard names four. PostgreSQL's documentation says in Read Committed a SELECT sees only data committed before the query began, and that two successive SELECTs in one transaction can see different data. In Repeatable Read a transaction sees a snapshot from the start of its first statement, and the application must be ready to retry after the error `could not serialize access due to concurrent update`. Serializable allows none of the anomalies. PostgreSQL's default is Read Committed, and its Read Uncommitted behaves like Read Committed. SQL Server also offers READ UNCOMMITTED, READ COMMITTED (its default), REPEATABLE READ, SNAPSHOT and SERIALIZABLE.\n\n```sql\n-- PostgreSQL / SQL Server style. Not runnable in this app.\nBEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;   -- PostgreSQL\nSET TRANSACTION ISOLATION LEVEL SNAPSHOT;            -- SQL Server\n```\n\n**Locks and deadlocks.** Writers lock the rows they change. A deadlock is two transactions each holding a lock the other wants. PostgreSQL detects it and aborts one; its advice is to take locks in a consistent order, retry aborted transactions, and not to hold transactions open while waiting for a person. SQLite allows many readers but only one writer at a time.\n\n## Diagram\n```diagram\n{\"title\":\"Two changes, one unit\",\"nodes\":[{\"id\":\"n\",\"label\":\"Transfer: debit and credit\",\"side\":\"business\"},{\"id\":\"b\",\"label\":\"BEGIN\",\"side\":\"tech\"},{\"id\":\"d\",\"label\":\"UPDATE: debit Amina\",\"side\":\"tech\"},{\"id\":\"c\",\"label\":\"UPDATE: credit Brian\",\"side\":\"tech\"},{\"id\":\"k\",\"label\":\"COMMIT: both kept\",\"side\":\"tech\"},{\"id\":\"r\",\"label\":\"ROLLBACK: neither kept\",\"side\":\"tech\"},{\"id\":\"l\",\"label\":\"Log makes it durable\",\"side\":\"bridge\"}],\"edges\":[[\"n\",\"b\"],[\"b\",\"d\"],[\"d\",\"c\"],[\"c\",\"k\"],[\"d\",\"r\"],[\"c\",\"r\"],[\"k\",\"l\"]]}\n```\n\n## Worked example\nA teaching table `accounts` with Amina 1,000, Brian 500 and Cate 200 (total 1,700) and a CHECK that balance is never negative.\n\n**Commit.** `BEGIN; UPDATE accounts SET balance = balance - 300 WHERE id = 1; UPDATE accounts SET balance = balance + 300 WHERE id = 2; COMMIT;` leaves Amina 700, Brian 800, Cate 200. The total is still 1,700.\n\n**Rollback.** `BEGIN; UPDATE accounts SET balance = balance - 300 WHERE id = 1; ROLLBACK;` leaves all three balances as they were; the total is 1,700. The half-finished change never existed for anyone else.\n\n**Savepoint.** After the debit, `SAVEPOINT s1;` then a wrong credit of 999 to Cate; `ROLLBACK TO s1;` undoes only that. Then credit Brian 300 and COMMIT: Amina 700, Brian 800, Cate 200.\n\n**Two tables, one unit.** Update both balances and insert two ledger rows (account 1, -300; account 2, +300) inside one transaction. Either the balances and the ledger all change, or none do, so the ledger never disagrees with the balances.\n\n## Case\nWhere the transaction idea comes from.\n```evidence\nhistory-sql-gray-transactions-1981\n```\nGray's paper gives the all-or-nothing definition and the log records that make it recoverable. BEGIN, COMMIT and ROLLBACK are how you ask a database for it today.\n\n## Bridge\n**Technology side:** a transaction groups statements so they commit or roll back together; a log written first makes commits durable; isolation levels decide what concurrent transactions can see; deadlocks are resolved by aborting one, so applications must retry. **Business side:** any process with two or more linked changes (payments, stock moves, invoices with lines) needs a transaction, or a crash leaves books that do not balance.\n\n## Try it\nDo the four practicals below the lesson: a committed transfer, a rolled-back debit, a savepoint that undoes one mistake, and a transfer that updates the balances and a ledger together.\n\n## Say it back\nIn two or three sentences, explain what atomicity guarantees and what you would lose without it.\n\n## Use it\nPick one task at work that changes two records (for example, stock out and invoice created). Write down what the books would look like if it stopped halfway, and which step you would put inside one transaction.\n",
+      "exercises": [
+        {
+          "id": "sql-tx1-e1",
+          "title": "A Committed Transfer",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); Move 300 from Amina (id 1) to Brian (id 2) in one transaction: BEGIN, the two UPDATEs, COMMIT. Then return id, owner and balance ordered by id.",
+          "hint_1": "BEGIN; debit; credit; COMMIT;",
+          "hint_2": "Debit: UPDATE accounts SET balance = balance - 300 WHERE id = 1; credit the same with + 300 and id = 2.",
+          "hint_3": "DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); BEGIN; UPDATE accounts SET balance = balance - 300 WHERE id = 1; UPDATE accounts SET balance = balance + 300 WHERE id = 2; COMMIT; SELECT id, owner, balance FROM accounts ORDER BY id",
+          "solution": "DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); BEGIN; UPDATE accounts SET balance = balance - 300 WHERE id = 1; UPDATE accounts SET balance = balance + 300 WHERE id = 2; COMMIT; SELECT id, owner, balance FROM accounts ORDER BY id",
+          "evaluation_mode": "exact",
+          "points": 35
+        },
+        {
+          "id": "sql-tx1-e2",
+          "title": "Undo a Half Transfer",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); Run BEGIN, debit Amina by 300, then ROLLBACK. Return the total of all balances as total (it must still be 1700).",
+          "hint_1": "BEGIN; UPDATE ...; ROLLBACK;",
+          "hint_2": "Then SELECT SUM(balance) AS total FROM accounts",
+          "hint_3": "DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); BEGIN; UPDATE accounts SET balance = balance - 300 WHERE id = 1; ROLLBACK; SELECT SUM(balance) AS total FROM accounts",
+          "solution": "DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); BEGIN; UPDATE accounts SET balance = balance - 300 WHERE id = 1; ROLLBACK; SELECT SUM(balance) AS total FROM accounts",
+          "evaluation_mode": "exact",
+          "points": 35
+        },
+        {
+          "id": "sql-tx1-e3",
+          "title": "Savepoint for One Mistake",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); In one transaction: BEGIN; debit Amina by 300; SAVEPOINT s1; wrongly credit Cate (id 3) with 999; ROLLBACK TO s1; credit Brian (id 2) with 300; COMMIT. Return id, owner and balance ordered by id.",
+          "hint_1": "After the debit, create SAVEPOINT s1 before the wrong credit.",
+          "hint_2": "ROLLBACK TO s1 undoes only the wrong credit; then credit Brian and COMMIT.",
+          "hint_3": "DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); BEGIN; UPDATE accounts SET balance = balance - 300 WHERE id = 1; SAVEPOINT s1; UPDATE accounts SET balance = balance + 999 WHERE id = 3; ROLLBACK TO s1; UPDATE accounts SET balance = balance + 300 WHERE id = 2; COMMIT; SELECT id, owner, balance FROM accounts ORDER BY id",
+          "solution": "DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); BEGIN; UPDATE accounts SET balance = balance - 300 WHERE id = 1; SAVEPOINT s1; UPDATE accounts SET balance = balance + 999 WHERE id = 3; ROLLBACK TO s1; UPDATE accounts SET balance = balance + 300 WHERE id = 2; COMMIT; SELECT id, owner, balance FROM accounts ORDER BY id",
+          "evaluation_mode": "exact",
+          "points": 45
+        },
+        {
+          "id": "sql-tx1-e4",
+          "title": "Balances and Ledger Together",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); Also create ledger (entry_id INTEGER PRIMARY KEY, account_id INTEGER, amount INTEGER). In one transaction move 300 from Amina to Brian (two UPDATEs) and insert two ledger rows: (account 1, -300) and (account 2, 300), without giving entry_id. COMMIT, then return entry_id, account_id and amount ordered by entry_id.",
+          "hint_1": "CREATE TABLE ledger (...); then BEGIN; two UPDATEs; INSERT INTO ledger (account_id, amount) VALUES (1, -300), (2, 300); COMMIT;",
+          "hint_2": "Finish with SELECT entry_id, account_id, amount FROM ledger ORDER BY entry_id",
+          "hint_3": "DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); CREATE TABLE ledger (entry_id INTEGER PRIMARY KEY, account_id INTEGER, amount INTEGER); BEGIN; UPDATE accounts SET balance = balance - 300 WHERE id = 1; UPDATE accounts SET balance = balance + 300 WHERE id = 2; INSERT INTO ledger (account_id, amount) VALUES (1, -300), (2, 300); COMMIT; SELECT entry_id, account_id, amount FROM ledger ORDER BY entry_id",
+          "solution": "DROP TABLE IF EXISTS ledger; DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, balance INTEGER NOT NULL CHECK (balance >= 0)); INSERT INTO accounts VALUES (1, 'Amina', 1000), (2, 'Brian', 500), (3, 'Cate', 200); CREATE TABLE ledger (entry_id INTEGER PRIMARY KEY, account_id INTEGER, amount INTEGER); BEGIN; UPDATE accounts SET balance = balance - 300 WHERE id = 1; UPDATE accounts SET balance = balance + 300 WHERE id = 2; INSERT INTO ledger (account_id, amount) VALUES (1, -300), (2, 300); COMMIT; SELECT entry_id, account_id, amount FROM ledger ORDER BY entry_id",
+          "evaluation_mode": "exact",
+          "points": 50
+        }
+      ],
+      "quiz": [
+        {
+          "question": "What does atomicity guarantee?",
+          "options": [
+            "Queries run faster",
+            "All the statements in a transaction happen, or none of them do",
+            "Two users can never read the same row",
+            "Data is stored in sorted order"
+          ],
+          "correct_index": 1,
+          "explanation": "Atomicity is the all-or-nothing promise: a transaction either commits completely or leaves no effect."
+        },
+        {
+          "question": "Which command undoes everything since BEGIN?",
+          "options": [
+            "COMMIT",
+            "SAVEPOINT",
+            "ROLLBACK",
+            "END"
+          ],
+          "correct_index": 2,
+          "explanation": "ROLLBACK discards the changes made in the open transaction. COMMIT (and its alias END) keeps them."
+        },
+        {
+          "question": "In PostgreSQL's default Read Committed level, what does a SELECT see?",
+          "options": [
+            "Only data committed before that query began",
+            "Uncommitted changes of other transactions",
+            "A snapshot from the start of the transaction",
+            "Nothing until COMMIT"
+          ],
+          "correct_index": 0,
+          "explanation": "Read Committed is PostgreSQL's default: each SELECT sees a snapshot of data committed before that query started, so two SELECTs in one transaction can differ."
+        },
+        {
+          "question": "What is a deadlock?",
+          "options": [
+            "A query that returns no rows",
+            "Two transactions each holding a lock the other needs, so neither can proceed",
+            "A table with no primary key",
+            "A failed COMMIT"
+          ],
+          "correct_index": 1,
+          "explanation": "PostgreSQL detects deadlocks and aborts one transaction; the best defence is to take locks in a consistent order and be ready to retry."
+        },
+        {
+          "question": "Why does a write-ahead log make commits durable?",
+          "options": [
+            "It sorts the table",
+            "Changes are recorded in the log first, so after a crash they can be redone from it",
+            "It deletes old rows",
+            "It disables constraints"
+          ],
+          "correct_index": 1,
+          "explanation": "In write-ahead logging, changes to data files are written only after the log records describing them are safely stored, so the database can recover by replaying the log."
+        }
+      ]
+    },
+    {
+      "id": "sql-indexes-plans",
+      "title": "Indexes & Query Plans",
+      "description": "B-tree indexes, reading query plans (EXPLAIN QUERY PLAN, EXPLAIN ANALYZE), and when an index hurts",
+      "level": "advanced",
+      "prerequisites": [
+        "sql-transactions-acid"
+      ],
+      "estimated_min": 55,
+      "sort_order": 15,
+      "theory_md": "## Hook\nA query that took a blink on 500 rows takes minutes on 50 million, and nothing in the SQL changed. The report is the same, the WHERE is the same. What changed is how many rows the database must look at to find the few you asked for. How do you make it look at fewer?\n\n## Predict\nPredict: you add an index on a column and then run exactly the same SELECT. Will the answer change, or only how the database finds it?\n\n## Plain words\nWithout help, the database answers `WHERE ward = 'ICU'` by reading every row and testing it: a **full table scan**, with time proportional to the number of rows N. An **index** is a second, sorted structure on a column, like the alphabetical index at the back of a book. The database searches it in about log N steps and jumps to the matching rows. SQLite's documentation puts the cost of a lookup returning K rows at about (K+1) x log N.\n\n```sql\nCREATE INDEX ix_patients_ward ON patients (ward);\nCREATE INDEX ix_ward_adm ON patients (ward, admission_date);  -- two columns\nCREATE UNIQUE INDEX ux_patients_id ON patients (patient_id);  -- also enforces uniqueness\nDROP INDEX ix_patients_ward;\n```\n\nAn index never changes the answer, only the route. PostgreSQL's default index type is the **B-tree**, which handles `<  <=  =  >=  >`, BETWEEN, IN, IS NULL, and sorted output. It also helps `LIKE 'foo%'` (anchored at the start) but not `LIKE '%bar'`. A two-column index serves searches on its first column, so SQLite's advice is not to keep two indexes where one is a prefix of the other. A **covering index** holds every column the query needs, so the table itself is never visited; SQLite says that roughly doubles the speed.\n\n**Reading the plan.** Ask the database how it will run a query:\n- SQLite: `EXPLAIN QUERY PLAN SELECT ...`. `SCAN t` means a full table scan; `SEARCH t USING INDEX i (a=?)` means the index narrows the rows. The output format may change between versions, so it is for reading, not for programs.\n- PostgreSQL: `EXPLAIN` shows the plan with estimated costs (arbitrary units), such as `Seq Scan on tenk1 (cost=0.00..445.00 rows=10000 width=244)`. `EXPLAIN ANALYZE` actually runs the query and adds real times in milliseconds, so for an UPDATE or DELETE PostgreSQL's documentation suggests wrapping it in BEGIN ... ROLLBACK.\n\n```sql\n-- PostgreSQL. Not runnable in this app (EXPLAIN ANALYZE is not available in SQLite).\nEXPLAIN ANALYZE SELECT * FROM tenk1 WHERE unique1 = 42;\n-- Index Scan using tenk1_unique1 on tenk1  (cost=0.29..8.30 rows=1 width=244)\n```\n\n**When an index hurts.** Every write must keep each index in step, which adds overhead; PostgreSQL's advice is that indexes seldom or never used should be removed. An index also does little when the filter keeps most rows: in the PostgreSQL manual's example, `WHERE unique1 < 7000` on a 10,000-row table stays a sequential scan, because it still has to visit all 10,000 rows. A column with few distinct values (gender, a yes/no flag) is a weak index candidate; a column with many (an id) is strong.\n\n## Diagram\n```diagram\n{\"title\":\"Same question, shorter route\",\"nodes\":[{\"id\":\"q\",\"label\":\"Report is slow as data grows\",\"side\":\"business\"},{\"id\":\"p\",\"label\":\"Read the plan: SCAN or SEARCH?\",\"side\":\"tech\"},{\"id\":\"s\",\"label\":\"Full scan: look at every row\",\"side\":\"tech\"},{\"id\":\"i\",\"label\":\"Index: sorted B-tree on a column\",\"side\":\"tech\"},{\"id\":\"w\",\"label\":\"Cost: every write updates it\",\"side\":\"tech\"},{\"id\":\"d\",\"label\":\"Decide with the plan, not a guess\",\"side\":\"bridge\"},{\"id\":\"r\",\"label\":\"Fast report, acceptable write cost\",\"side\":\"business\"}],\"edges\":[[\"q\",\"p\"],[\"p\",\"s\"],[\"p\",\"i\"],[\"i\",\"w\"],[\"s\",\"d\"],[\"w\",\"d\"],[\"d\",\"r\"]]}\n```\n\n## Worked example\nIn this app's SQLite sandbox, `EXPLAIN QUERY PLAN SELECT * FROM patients WHERE ward = 'ICU'` reports `SCAN patients`: every row is read. After `CREATE INDEX ix_w ON patients(ward)`, the same statement reports `SEARCH patients USING INDEX ix_w (ward=?)`. Same rows come back; only the route changed.\n\nA hypothetical to see the scale: a table of 1,000,000 rows. A scan examines up to 1,000,000 rows. A search of a sorted index takes roughly log2(1,000,000), about 20 comparisons, plus one lookup per matching row. (Roughly 20 because 2^20 is 1,048,576.) For a column with two distinct values, say Male and Female, each value matches about half the rows, so an index still leaves about 500,000 rows to fetch: little saved, and every INSERT now also updates the index.\n\nSelectivity is easy to measure: `SELECT COUNT(DISTINCT col) FROM t` against `SELECT COUNT(*) FROM t`. The closer the two numbers, the better a candidate the column is.\n\n## Case\nA query that stopped using its index.\n```evidence\ncase-sql-improvmx-index-2025\n```\nNothing about ImprovMX's data changed; one rewritten query no longer used the index and the servers overloaded under traffic. The lesson here: whether an index is used is something you check in the plan and watch in production.\n\n## Bridge\n**Technology side:** an index is a sorted structure that turns a scan into a search; read the plan (SCAN or SEARCH, or EXPLAIN in PostgreSQL) to see whether it is used, and remember each index slows writes. **Business side:** a slow month-end report or a lagging checkout is usually a query touching too many rows; the fix is often one index, found by reading the plan, not by buying a bigger server.\n\n## Try it\nDo the five practicals below the lesson: create an index on patients(ward), a two-column index, measure which columns are good index candidates, create a unique index and read the index list, and drop an index you no longer need.\n\n## Say it back\nIn two or three sentences, explain why an index makes a SELECT faster, and why it can make an INSERT slower.\n\n## Use it\nPick one slow report or lookup you know. Write down the column in its WHERE clause and how many distinct values that column has. Would an index on it narrow the search a lot, or hardly at all?\n",
+      "exercises": [
+        {
+          "id": "sql-ix1-e1",
+          "title": "Index a Search Column",
+          "prompt": "Run DROP INDEX IF EXISTS ix_patients_ward, then create an index named ix_patients_ward on patients(ward). Return name and tbl_name from sqlite_master for that index (type = 'index').",
+          "hint_1": "CREATE INDEX ix_patients_ward ON patients (ward);",
+          "hint_2": "SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' AND name = 'ix_patients_ward'",
+          "hint_3": "DROP INDEX IF EXISTS ix_patients_ward; CREATE INDEX ix_patients_ward ON patients (ward); SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' AND name = 'ix_patients_ward'",
+          "solution": "DROP INDEX IF EXISTS ix_patients_ward; CREATE INDEX ix_patients_ward ON patients (ward); SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' AND name = 'ix_patients_ward'",
+          "evaluation_mode": "exact",
+          "points": 30
+        },
+        {
+          "id": "sql-ix1-e2",
+          "title": "A Two-Column Index",
+          "prompt": "Drop (if it exists) and create an index ix_pat_ward_adm on patients(ward, admission_date). Return seqno and name from pragma_index_info('ix_pat_ward_adm'), ordered by seqno.",
+          "hint_1": "CREATE INDEX ix_pat_ward_adm ON patients (ward, admission_date);",
+          "hint_2": "SELECT seqno, name FROM pragma_index_info('ix_pat_ward_adm') ORDER BY seqno",
+          "hint_3": "DROP INDEX IF EXISTS ix_pat_ward_adm; CREATE INDEX ix_pat_ward_adm ON patients (ward, admission_date); SELECT seqno, name FROM pragma_index_info('ix_pat_ward_adm') ORDER BY seqno",
+          "solution": "DROP INDEX IF EXISTS ix_pat_ward_adm; CREATE INDEX ix_pat_ward_adm ON patients (ward, admission_date); SELECT seqno, name FROM pragma_index_info('ix_pat_ward_adm') ORDER BY seqno",
+          "evaluation_mode": "exact",
+          "points": 35
+        },
+        {
+          "id": "sql-ix1-e3",
+          "title": "Which Column Deserves an Index",
+          "prompt": "Return one row per column for gender, ward and patient_id of patients: column_name (the text 'gender', 'ward' or 'patient_id') and distinct_values (COUNT(DISTINCT column)), ordered by distinct_values ascending.",
+          "hint_1": "Three SELECTs joined by UNION ALL, each like SELECT 'gender' AS column_name, COUNT(DISTINCT gender) AS distinct_values FROM patients",
+          "hint_2": "Put ORDER BY distinct_values after the last SELECT",
+          "hint_3": "SELECT 'gender' AS column_name, COUNT(DISTINCT gender) AS distinct_values FROM patients UNION ALL SELECT 'ward', COUNT(DISTINCT ward) FROM patients UNION ALL SELECT 'patient_id', COUNT(DISTINCT patient_id) FROM patients ORDER BY distinct_values",
+          "solution": "SELECT 'gender' AS column_name, COUNT(DISTINCT gender) AS distinct_values FROM patients UNION ALL SELECT 'ward', COUNT(DISTINCT ward) FROM patients UNION ALL SELECT 'patient_id', COUNT(DISTINCT patient_id) FROM patients ORDER BY distinct_values",
+          "evaluation_mode": "exact",
+          "points": 40
+        },
+        {
+          "id": "sql-ix1-e4",
+          "title": "A Unique Index",
+          "prompt": "Drop if exists, then create a UNIQUE index ux_patients_id on patients(patient_id). Return name and \"unique\" from pragma_index_list('patients') for that index only.",
+          "hint_1": "CREATE UNIQUE INDEX ux_patients_id ON patients (patient_id);",
+          "hint_2": "SELECT name, \"unique\" FROM pragma_index_list('patients') WHERE name = 'ux_patients_id'",
+          "hint_3": "DROP INDEX IF EXISTS ux_patients_id; CREATE UNIQUE INDEX ux_patients_id ON patients (patient_id); SELECT name, \"unique\" FROM pragma_index_list('patients') WHERE name = 'ux_patients_id'",
+          "solution": "DROP INDEX IF EXISTS ux_patients_id; CREATE UNIQUE INDEX ux_patients_id ON patients (patient_id); SELECT name, \"unique\" FROM pragma_index_list('patients') WHERE name = 'ux_patients_id'",
+          "evaluation_mode": "exact",
+          "points": 40
+        },
+        {
+          "id": "sql-ix1-e5",
+          "title": "Drop an Unneeded Index",
+          "prompt": "Run DROP INDEX IF EXISTS ix_tmp; create ix_tmp on billing(bill_date); then drop ix_tmp. Return the number of indexes named ix_tmp still in sqlite_master as remaining (it should be 0).",
+          "hint_1": "Use DROP INDEX ix_tmp; after creating it.",
+          "hint_2": "SELECT COUNT(*) AS remaining FROM sqlite_master WHERE type = 'index' AND name = 'ix_tmp'",
+          "hint_3": "DROP INDEX IF EXISTS ix_tmp; CREATE INDEX ix_tmp ON billing (bill_date); DROP INDEX ix_tmp; SELECT COUNT(*) AS remaining FROM sqlite_master WHERE type = 'index' AND name = 'ix_tmp'",
+          "solution": "DROP INDEX IF EXISTS ix_tmp; CREATE INDEX ix_tmp ON billing (bill_date); DROP INDEX ix_tmp; SELECT COUNT(*) AS remaining FROM sqlite_master WHERE type = 'index' AND name = 'ix_tmp'",
+          "evaluation_mode": "exact",
+          "points": 30
+        }
+      ],
+      "quiz": [
+        {
+          "question": "You add an index and run the same SELECT. What changes?",
+          "options": [
+            "The rows returned",
+            "How the database finds the rows",
+            "The column names",
+            "The table's primary key"
+          ],
+          "correct_index": 1,
+          "explanation": "An index should never change the answer, only help the database get to it more quickly."
+        },
+        {
+          "question": "In SQLite's EXPLAIN QUERY PLAN, what does SEARCH t USING INDEX i (a=?) tell you?",
+          "options": [
+            "A full table scan",
+            "The index narrows the rows to visit",
+            "The table has no rows",
+            "The query has an error"
+          ],
+          "correct_index": 1,
+          "explanation": "SCAN means a full table scan; SEARCH means only a subset of the rows is visited, here through index i."
+        },
+        {
+          "question": "Which is the better index candidate in a table of 500 rows?",
+          "options": [
+            "A column with 2 distinct values",
+            "A column with 500 distinct values",
+            "A column that is always NULL",
+            "They are equal"
+          ],
+          "correct_index": 1,
+          "explanation": "The more distinct values a column has, the fewer rows each search value matches, so the index narrows the search more."
+        },
+        {
+          "question": "Which cost does an index add?",
+          "options": [
+            "It makes SELECT results wrong",
+            "Every INSERT, UPDATE and DELETE must also keep the index in step",
+            "It deletes old rows",
+            "It disables WHERE"
+          ],
+          "correct_index": 1,
+          "explanation": "PostgreSQL's documentation says the system must keep each index synchronised with the table, which adds overhead to data changes; seldom-used indexes should be removed."
+        },
+        {
+          "question": "Why is EXPLAIN ANALYZE on an UPDATE risky in PostgreSQL?",
+          "options": [
+            "It rewrites the plan",
+            "It actually runs the statement, so the changes really happen unless you ROLLBACK",
+            "It locks the server forever",
+            "It only works on SELECT"
+          ],
+          "correct_index": 1,
+          "explanation": "EXPLAIN ANALYZE executes the query, so side effects happen; the manual suggests wrapping a data-modifying statement in BEGIN and ROLLBACK."
+        }
+      ]
+    },
+    {
+      "id": "sql-views-routines",
+      "title": "Views, Triggers & Routines",
+      "description": "Views, materialised views, functions, stored procedures and triggers: what runs in SQLite and what is PostgreSQL-only",
+      "level": "advanced",
+      "prerequisites": [
+        "sql-indexes-plans"
+      ],
+      "estimated_min": 55,
+      "sort_order": 16,
+      "theory_md": "## Hook\nThree people in a hospital run almost the same query every morning: patients per ward with their average age. One of them copies it wrong and the numbers disagree in the meeting. Another should see wards and bills but not what insurers paid. How do you give everybody the same, correct, saved query, and show some people only part of a table?\n\n## Predict\nPredict: after `CREATE VIEW ward_summary AS SELECT ...`, does the database store a copy of the results, or store the query and run it each time you SELECT from the view?\n\n## Plain words\nA **view** is a named, saved SELECT. SQLite's documentation says CREATE VIEW assigns a name to a pre-packaged SELECT, which can then be used in a FROM clause in place of a table. It is read-only in SQLite: you cannot INSERT, UPDATE or DELETE a view (an INSTEAD OF trigger can handle that). Views remove repeated SQL, hide columns, and give one agreed definition of a metric.\n\n```sql\nCREATE VIEW ward_summary AS\n  SELECT ward, COUNT(*) AS patient_count, ROUND(AVG(age), 1) AS avg_age\n  FROM patients GROUP BY ward;\nSELECT * FROM ward_summary ORDER BY ward;\nDROP VIEW ward_summary;\n```\n\n**Materialised views** store the result. PostgreSQL's `CREATE MATERIALIZED VIEW` runs the query when created and fills the view, and it can be refreshed later with `REFRESH MATERIALIZED VIEW`. It is fast to read and can be stale between refreshes. SQLite has no such command (it is a syntax error in this app): you build the snapshot yourself with `CREATE TABLE snap AS SELECT * FROM some_view` and re-create it when needed.\n\n**Stored procedures** keep logic inside the database. In PostgreSQL, `CREATE PROCEDURE` defines a procedure that you run with `CALL`:\n```sql\n-- PostgreSQL. Not runnable in this app: SQLite has no stored procedures.\nCREATE PROCEDURE insert_data(a integer, b integer)\nLANGUAGE SQL\nAS $$ INSERT INTO tbl VALUES (a); INSERT INTO tbl VALUES (b); $$;\nCALL insert_data(1, 2);\n```\n\n**Triggers** run SQL automatically when a row is inserted, updated or deleted. In SQLite: `CREATE TRIGGER name AFTER UPDATE OF col ON t BEGIN ... END;`. Inside, `NEW.col` is the row after the change (INSERT, UPDATE) and `OLD.col` the row before (UPDATE, DELETE). An optional `WHEN` clause limits when it fires. SQLite supports FOR EACH ROW only, not FOR EACH STATEMENT; PostgreSQL has both and its trigger calls a function that returns type `trigger`.\n\n```sql\nCREATE TRIGGER trg_audit AFTER UPDATE OF balance ON acct\nBEGIN\n  INSERT INTO audit_log (account_id, old_balance, new_balance)\n  VALUES (OLD.id, OLD.balance, NEW.balance);\nEND;\n```\n\nUse triggers sparingly: they run invisibly, so a surprising row change can be hard to trace.\n\n## Diagram\n```diagram\n{\"title\":\"Save the query, not the argument\",\"nodes\":[{\"id\":\"q\",\"label\":\"Same metric, same answer for all\",\"side\":\"business\"},{\"id\":\"v\",\"label\":\"VIEW: saved SELECT, runs on read\",\"side\":\"tech\"},{\"id\":\"m\",\"label\":\"Materialised view: stored result\",\"side\":\"tech\"},{\"id\":\"p\",\"label\":\"Procedure: saved steps, run by CALL\",\"side\":\"tech\"},{\"id\":\"t\",\"label\":\"Trigger: runs on INSERT/UPDATE/DELETE\",\"side\":\"tech\"},{\"id\":\"s\",\"label\":\"Stale until refreshed\",\"side\":\"bridge\"},{\"id\":\"a\",\"label\":\"Audit trail, hidden columns\",\"side\":\"business\"}],\"edges\":[[\"q\",\"v\"],[\"v\",\"m\"],[\"m\",\"s\"],[\"q\",\"p\"],[\"t\",\"a\"],[\"v\",\"a\"]]}\n```\n\n## Worked example\nHypothetical bills, to see a trigger work: table `bills_in(bill_id, amount)` and table `flagged(bill_id, amount)`. The trigger `AFTER INSERT ON bills_in WHEN NEW.amount > 50000` copies the new row into `flagged`. Insert amounts 12,000; 56,000; 31,000 and 78,000 for bills 1 to 4. Only bills 2 (56,000) and 4 (78,000) pass the WHEN test, so `flagged` holds exactly those two rows.\n\nIn this app's sandbox, an audit trigger on a table `acct(id, balance)` holding (1, 1000) and (2, 500) records the old and new balance when a balance changes. After `UPDATE acct SET balance = balance - 300 WHERE id = 1`, `audit_log` holds one row: account 1, old 1000, new 700.\n\n**View versus snapshot.** Build a view over a copy of the patients table, then also copy the view into a table with CREATE TABLE ... AS SELECT. Delete one ward's patients from the copy. Reading the view now shows one ward fewer, because it re-runs; the snapshot table still shows the old numbers. That staleness is the price of a materialised view, and refreshing is the cost of keeping it current.\n\n## Case\nWhere views and access control began.\n```evidence\nhistory-sql-system-r-views-1981\n```\nSystem R already used views to show people alternative versions of data, such as an employee view with salaries hidden, and it reported that updating through views was limited. Both points still hold.\n\n## Bridge\n**Technology side:** a view is a saved SELECT re-run on every read; a materialised view stores the result and needs refreshing; procedures and triggers keep logic and automatic reactions in the database. **Business side:** a shared view gives a department one definition of \"active customers\" or \"ward occupancy\", and a view that hides sensitive columns is the simplest way to show people only what they need.\n\n## Try it\nDo the five practicals below the lesson: create a ward summary view, create a restricted view of billing, write an audit trigger, write a trigger with a WHEN clause that flags large bills, and compare a view with a stored snapshot after the data changes.\n\n## Say it back\nIn two or three sentences, explain the difference between a view and a materialised view, and when you would accept stale data.\n\n## Use it\nFind a calculation your team repeats (for example, monthly revenue by branch). Write it once as one agreed SELECT, and name it as a view would be named. Who should be shown it, and which columns should be left out?\n",
+      "exercises": [
+        {
+          "id": "sql-vr1-e1",
+          "title": "A Ward Summary View",
+          "prompt": "Run DROP VIEW IF EXISTS ward_summary, then create a view ward_summary that returns ward, patient_count (COUNT(*)) and avg_age (AVG(age) rounded to 1 decimal) from patients per ward. Then return ward, patient_count and avg_age from the view ordered by ward.",
+          "hint_1": "CREATE VIEW ward_summary AS SELECT ... GROUP BY ward;",
+          "hint_2": "Finish with SELECT ward, patient_count, avg_age FROM ward_summary ORDER BY ward",
+          "hint_3": "DROP VIEW IF EXISTS ward_summary; CREATE VIEW ward_summary AS SELECT ward, COUNT(*) AS patient_count, ROUND(AVG(age), 1) AS avg_age FROM patients GROUP BY ward; SELECT ward, patient_count, avg_age FROM ward_summary ORDER BY ward",
+          "solution": "DROP VIEW IF EXISTS ward_summary; CREATE VIEW ward_summary AS SELECT ward, COUNT(*) AS patient_count, ROUND(AVG(age), 1) AS avg_age FROM patients GROUP BY ward; SELECT ward, patient_count, avg_age FROM ward_summary ORDER BY ward",
+          "evaluation_mode": "exact",
+          "points": 35
+        },
+        {
+          "id": "sql-vr1-e2",
+          "title": "Show Only What a Clerk Needs",
+          "prompt": "Drop if exists and create a view billing_clerk exposing only bill_id, bill_date and bill_amount of billing (no diagnosis or insurance column). Return bills (the row count) and total (sum of bill_amount rounded to 2 decimals) from the view.",
+          "hint_1": "CREATE VIEW billing_clerk AS SELECT bill_id, bill_date, bill_amount FROM billing;",
+          "hint_2": "SELECT COUNT(*) AS bills, ROUND(SUM(bill_amount), 2) AS total FROM billing_clerk",
+          "hint_3": "DROP VIEW IF EXISTS billing_clerk; CREATE VIEW billing_clerk AS SELECT bill_id, bill_date, bill_amount FROM billing; SELECT COUNT(*) AS bills, ROUND(SUM(bill_amount), 2) AS total FROM billing_clerk",
+          "solution": "DROP VIEW IF EXISTS billing_clerk; CREATE VIEW billing_clerk AS SELECT bill_id, bill_date, bill_amount FROM billing; SELECT COUNT(*) AS bills, ROUND(SUM(bill_amount), 2) AS total FROM billing_clerk",
+          "evaluation_mode": "exact",
+          "points": 35
+        },
+        {
+          "id": "sql-vr1-e3",
+          "title": "Audit Trigger",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS audit_log; DROP TABLE IF EXISTS acct; CREATE TABLE acct (id INTEGER PRIMARY KEY, balance INTEGER NOT NULL); INSERT INTO acct VALUES (1, 1000), (2, 500); CREATE TABLE audit_log (audit_id INTEGER PRIMARY KEY, account_id INTEGER, old_balance INTEGER, new_balance INTEGER); Then create a trigger trg_audit AFTER UPDATE OF balance ON acct that inserts (OLD.id, OLD.balance, NEW.balance) into audit_log. Run UPDATE acct SET balance = balance - 300 WHERE id = 1 and UPDATE acct SET balance = balance + 300 WHERE id = 2. Return account_id, old_balance and new_balance from audit_log ordered by audit_id.",
+          "hint_1": "CREATE TRIGGER trg_audit AFTER UPDATE OF balance ON acct BEGIN INSERT INTO audit_log (...) VALUES (...); END;",
+          "hint_2": "The VALUES are (OLD.id, OLD.balance, NEW.balance); the columns are account_id, old_balance, new_balance",
+          "hint_3": "DROP TABLE IF EXISTS audit_log; DROP TABLE IF EXISTS acct; CREATE TABLE acct (id INTEGER PRIMARY KEY, balance INTEGER NOT NULL); INSERT INTO acct VALUES (1, 1000), (2, 500); CREATE TABLE audit_log (audit_id INTEGER PRIMARY KEY, account_id INTEGER, old_balance INTEGER, new_balance INTEGER); CREATE TRIGGER trg_audit AFTER UPDATE OF balance ON acct BEGIN INSERT INTO audit_log (account_id, old_balance, new_balance) VALUES (OLD.id, OLD.balance, NEW.balance); END; UPDATE acct SET balance = balance - 300 WHERE id = 1; UPDATE acct SET balance = balance + 300 WHERE id = 2; SELECT account_id, old_balance, new_balance FROM audit_log ORDER BY audit_id",
+          "solution": "DROP TABLE IF EXISTS audit_log; DROP TABLE IF EXISTS acct; CREATE TABLE acct (id INTEGER PRIMARY KEY, balance INTEGER NOT NULL); INSERT INTO acct VALUES (1, 1000), (2, 500); CREATE TABLE audit_log (audit_id INTEGER PRIMARY KEY, account_id INTEGER, old_balance INTEGER, new_balance INTEGER); CREATE TRIGGER trg_audit AFTER UPDATE OF balance ON acct BEGIN INSERT INTO audit_log (account_id, old_balance, new_balance) VALUES (OLD.id, OLD.balance, NEW.balance); END; UPDATE acct SET balance = balance - 300 WHERE id = 1; UPDATE acct SET balance = balance + 300 WHERE id = 2; SELECT account_id, old_balance, new_balance FROM audit_log ORDER BY audit_id",
+          "evaluation_mode": "exact",
+          "points": 50
+        },
+        {
+          "id": "sql-vr1-e4",
+          "title": "Trigger with a WHEN Clause",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS flagged; DROP TABLE IF EXISTS bills_in; CREATE TABLE bills_in (bill_id INTEGER PRIMARY KEY, amount INTEGER); CREATE TABLE flagged (bill_id INTEGER, amount INTEGER); Create a trigger flag_big AFTER INSERT ON bills_in WHEN NEW.amount > 50000 that inserts NEW.bill_id and NEW.amount into flagged. Then insert bills (1, 12000), (2, 56000), (3, 31000), (4, 78000) into bills_in. Return bill_id and amount from flagged ordered by bill_id.",
+          "hint_1": "CREATE TRIGGER flag_big AFTER INSERT ON bills_in WHEN NEW.amount > 50000 BEGIN ... END;",
+          "hint_2": "Inside BEGIN ... END: INSERT INTO flagged VALUES (NEW.bill_id, NEW.amount);",
+          "hint_3": "DROP TABLE IF EXISTS flagged; DROP TABLE IF EXISTS bills_in; CREATE TABLE bills_in (bill_id INTEGER PRIMARY KEY, amount INTEGER); CREATE TABLE flagged (bill_id INTEGER, amount INTEGER); CREATE TRIGGER flag_big AFTER INSERT ON bills_in WHEN NEW.amount > 50000 BEGIN INSERT INTO flagged VALUES (NEW.bill_id, NEW.amount); END; INSERT INTO bills_in VALUES (1, 12000), (2, 56000), (3, 31000), (4, 78000); SELECT bill_id, amount FROM flagged ORDER BY bill_id",
+          "solution": "DROP TABLE IF EXISTS flagged; DROP TABLE IF EXISTS bills_in; CREATE TABLE bills_in (bill_id INTEGER PRIMARY KEY, amount INTEGER); CREATE TABLE flagged (bill_id INTEGER, amount INTEGER); CREATE TRIGGER flag_big AFTER INSERT ON bills_in WHEN NEW.amount > 50000 BEGIN INSERT INTO flagged VALUES (NEW.bill_id, NEW.amount); END; INSERT INTO bills_in VALUES (1, 12000), (2, 56000), (3, 31000), (4, 78000); SELECT bill_id, amount FROM flagged ORDER BY bill_id",
+          "evaluation_mode": "exact",
+          "points": 50
+        },
+        {
+          "id": "sql-vr1-e5",
+          "title": "View or Snapshot",
+          "prompt": "Run: DROP VIEW IF EXISTS v_wards; DROP TABLE IF EXISTS snap; DROP TABLE IF EXISTS p2. Copy patients with CREATE TABLE p2 AS SELECT * FROM patients. Create view v_wards as ward and COUNT(*) AS n from p2 grouped by ward. Make a snapshot table snap with CREATE TABLE snap AS SELECT * FROM v_wards. Delete the 'ICU' patients from p2. Return view_rows (number of rows in v_wards) and snapshot_rows (number of rows in snap).",
+          "hint_1": "The view re-runs its query, the snapshot table does not.",
+          "hint_2": "SELECT (SELECT COUNT(*) FROM v_wards) AS view_rows, (SELECT COUNT(*) FROM snap) AS snapshot_rows",
+          "hint_3": "DROP VIEW IF EXISTS v_wards; DROP TABLE IF EXISTS snap; DROP TABLE IF EXISTS p2; CREATE TABLE p2 AS SELECT * FROM patients; CREATE VIEW v_wards AS SELECT ward, COUNT(*) AS n FROM p2 GROUP BY ward; CREATE TABLE snap AS SELECT * FROM v_wards; DELETE FROM p2 WHERE ward = 'ICU'; SELECT (SELECT COUNT(*) FROM v_wards) AS view_rows, (SELECT COUNT(*) FROM snap) AS snapshot_rows",
+          "solution": "DROP VIEW IF EXISTS v_wards; DROP TABLE IF EXISTS snap; DROP TABLE IF EXISTS p2; CREATE TABLE p2 AS SELECT * FROM patients; CREATE VIEW v_wards AS SELECT ward, COUNT(*) AS n FROM p2 GROUP BY ward; CREATE TABLE snap AS SELECT * FROM v_wards; DELETE FROM p2 WHERE ward = 'ICU'; SELECT (SELECT COUNT(*) FROM v_wards) AS view_rows, (SELECT COUNT(*) FROM snap) AS snapshot_rows",
+          "evaluation_mode": "exact",
+          "points": 50
+        }
+      ],
+      "quiz": [
+        {
+          "question": "What does a view store?",
+          "options": [
+            "A copy of the query results",
+            "The SELECT statement, which runs when you query the view",
+            "Only the column names",
+            "An index"
+          ],
+          "correct_index": 1,
+          "explanation": "A view is a named, saved SELECT: the database re-runs it each time you read from the view."
+        },
+        {
+          "question": "What is true of a materialised view in PostgreSQL?",
+          "options": [
+            "It is always up to date",
+            "It stores the result of its query and can be refreshed with REFRESH MATERIALIZED VIEW",
+            "It cannot be queried",
+            "It is a kind of trigger"
+          ],
+          "correct_index": 1,
+          "explanation": "CREATE MATERIALIZED VIEW runs the query and populates the view; the data stays as it was until refreshed."
+        },
+        {
+          "question": "In an SQLite trigger, what is OLD.balance in an AFTER UPDATE trigger?",
+          "options": [
+            "The value after the update",
+            "The value before the update",
+            "The table name",
+            "The average balance"
+          ],
+          "correct_index": 1,
+          "explanation": "OLD refers to the row before the change and NEW to the row after it; both are valid in UPDATE triggers."
+        },
+        {
+          "question": "What does a WHEN clause on a trigger do?",
+          "options": [
+            "Chooses the table",
+            "Runs the trigger body only when its condition is true",
+            "Deletes the trigger",
+            "Orders the rows"
+          ],
+          "correct_index": 1,
+          "explanation": "If a WHEN clause is supplied, the trigger's statements run only if the condition is true; otherwise they run every time it fires."
+        },
+        {
+          "question": "Why is CREATE PROCEDURE shown as 'not runnable in this app'?",
+          "options": [
+            "It is invalid SQL everywhere",
+            "SQLite, the engine in this app, has no stored procedures (PostgreSQL does)",
+            "Procedures only run on Mondays",
+            "Views replace them"
+          ],
+          "correct_index": 1,
+          "explanation": "The syntax is PostgreSQL's; in this app's SQLite it is a syntax error, so the lesson shows it as a concept only."
+        }
+      ]
+    },
+    {
+      "id": "sql-security-rbac",
+      "title": "Security, Roles & Backups",
+      "description": "Roles, GRANT and REVOKE, least privilege, row-level security, SQL injection and a backup-and-restore drill",
+      "level": "advanced",
+      "prerequisites": [
+        "sql-views-routines"
+      ],
+      "estimated_min": 55,
+      "sort_order": 17,
+      "theory_md": "## Hook\nA clerk needs to read bills. The finance lead needs to edit them. Only one person should ever delete them. And a public web form must never be able to read the whole customer table. If everyone connects as the database owner, none of that is true. Who may do what, and what happens when the \"who\" is an attacker typing into a search box?\n\n## Predict\nPredict: a login form builds its query by pasting the typed name between quotes. If someone types `x' OR '1'='1` as the name, does the query return no rows, one row, or every row?\n\n## Plain words\n**Roles and privileges.** PostgreSQL manages access with *roles*: a role can be a database user, or a group of users, and any role can be both. Roles own objects and can be granted privileges on them. When an object is created, only its owner (or a superuser) can do anything with it. You hand out access with GRANT and take it back with REVOKE; `PUBLIC` means every role.\n\n```sql\n-- PostgreSQL. Not runnable in this app: SQLite has no GRANT or REVOKE.\nGRANT SELECT ON bills TO clerk_role;\nGRANT UPDATE ON bills TO finance_role;\nREVOKE ALL ON bills FROM PUBLIC;\n-- SQL Server syntax: GRANT permission ON object TO principal [WITH GRANT OPTION]\n```\n\nSQLite documents that it does not implement GRANT and REVOKE: the database is an ordinary file, so only the operating system's file permissions apply. Within SQLite, you control what people see with views and with separate database files.\n\n**Least privilege** means each account gets only the access it needs: start from what the application requires, and do not give DBA or admin access to application accounts (OWASP's advice). Group people by job into roles (clerk, finance, auditor) and grant to the role, not to each person.\n\n**Row-level security** (PostgreSQL). After `ALTER TABLE ... ENABLE ROW LEVEL SECURITY`, all access must be allowed by a policy; with no policy the default is deny. Table owners and superusers normally bypass it.\n```sql\n-- PostgreSQL. Not runnable in this app.\nALTER TABLE accounts ENABLE ROW LEVEL SECURITY;\nCREATE POLICY account_managers ON accounts TO managers\n    USING (manager = current_user);\n```\nIn SQLite you imitate it by always filtering on the owner, for example in a view.\n\n**SQL injection** happens when untrusted text is pasted into a query and becomes part of the SQL itself. The defence is to keep the SQL structure separate from the values: *parameterised queries*, where values are bound through the database API (SQLite uses `?` or `:name` placeholders). Do not escape by hand; use an allow-list for things that cannot be parameters, such as a column name for sorting. Procedures help only if the SQL built inside them is also parameterised.\n\n**Backups and restore drills.** `pg_dump dbname > dumpfile` writes a file of SQL commands that recreate the database as it was when the dump began; it does not block other work. You restore by creating an empty database and feeding the file to `psql dbname < dumpfile`. A backup is only a backup once you have restored it somewhere and checked the row counts.\n\n## Diagram\n```diagram\n{\"title\":\"Who may do what\",\"nodes\":[{\"id\":\"n\",\"label\":\"People with different jobs\",\"side\":\"business\"},{\"id\":\"r\",\"label\":\"Roles: clerk, finance, auditor\",\"side\":\"tech\"},{\"id\":\"g\",\"label\":\"GRANT / REVOKE on tables\",\"side\":\"tech\"},{\"id\":\"v\",\"label\":\"Views and row filters\",\"side\":\"tech\"},{\"id\":\"i\",\"label\":\"Parameters keep input as data\",\"side\":\"tech\"},{\"id\":\"b\",\"label\":\"Backup, then test the restore\",\"side\":\"bridge\"},{\"id\":\"o\",\"label\":\"A breach reaches only so far\",\"side\":\"business\"}],\"edges\":[[\"n\",\"r\"],[\"r\",\"g\"],[\"g\",\"v\"],[\"v\",\"o\"],[\"i\",\"o\"],[\"b\",\"o\"]]}\n```\n\n## Worked example\n**Injection, by hand.** The code builds `SELECT username FROM users WHERE username = '<input>'`. Typing `amina` gives `... WHERE username = 'amina'`: one row. Typing `x' OR '1'='1` gives `... WHERE username = 'x' OR '1'='1'`. The quote after x ended the string, and the rest became SQL. `'1'='1'` is always true, so with three users in the table, three rows come back. With a placeholder, the whole typed text is one value, and no user has that name: zero rows.\n\n**Roles as data.** Hypothetical tables: `user_role` has (amina, admin), (brian, clerk), (cate, clerk), (cate, auditor); `role_perm` has admin: read_bills, edit_bills, delete_bills; clerk: read_bills, edit_bills; auditor: read_bills, read_audit. What can Cate do? Join through her two roles and remove repeats: edit_bills, read_audit, read_bills. Who can delete? Only the admin role holds delete_bills, so only amina.\n\n**Restore drill.** Copy patients to `p_live`, back it up as `p_bak`, then \"accidentally\" delete a ward from p_live. Insert back from p_bak the rows whose patient_id is missing from p_live, then compare three counts: live, backup and the original. When all three match, the drill passed.\n\n## Case\nA very old attack, a very large cost.\n```evidence\ncase-sql-talktalk-2015\n```\nThe attack used pages nobody maintained and a database that gave away too much. Parameterised queries, patching, and an account that could only read what the page needed would each have narrowed it.\n\n## Bridge\n**Technology side:** grant privileges to roles, revoke what is not needed, keep input as bound parameters, restrict rows with policies or filtered views, and test restores. **Business side:** a data breach is reported, costed and remembered; the cheapest control is to decide who needs which data before the system is built, and to practise recovery before the day you need it.\n\n## Try it\nDo the five practicals below the lesson: build the injected query by hand and see every row return, list a person's permissions through roles, find who can delete, filter rows to one manager as a row-level-security stand-in, and run a backup and restore drill on a copy of patients.\n\n## Say it back\nIn two or three sentences, explain why a parameterised query stops SQL injection and what least privilege adds on top.\n\n## Use it\nList the people or tools that can read or change your customer or sales data. For each, write the least access they need. Who has more than that today, and when did anyone last restore a backup to check it works?\n",
+      "exercises": [
+        {
+          "id": "sql-sec1-e1",
+          "title": "Build the Injected Query",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS users; CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL, role TEXT); INSERT INTO users VALUES (1, 'amina', 'admin'), (2, 'brian', 'clerk'), (3, 'cate', 'clerk'); A login page runs SELECT username FROM users WHERE username = '<input>' with the typed text pasted in. An attacker types: x' OR '1'='1 . Write the query exactly as the database would receive it (the input pasted between the quotes, so the text ends with '1'='1'), and return username ordered by username.",
+          "hint_1": "Paste the input between the quotes: WHERE username = 'x' OR '1'='1'",
+          "hint_2": "Do not escape the quote. The attacker's own quote ends the string.",
+          "hint_3": "DROP TABLE IF EXISTS users; CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL, role TEXT); INSERT INTO users VALUES (1, 'amina', 'admin'), (2, 'brian', 'clerk'), (3, 'cate', 'clerk'); SELECT username FROM users WHERE username = 'x' OR '1'='1' ORDER BY username",
+          "solution": "DROP TABLE IF EXISTS users; CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL, role TEXT); INSERT INTO users VALUES (1, 'amina', 'admin'), (2, 'brian', 'clerk'), (3, 'cate', 'clerk'); SELECT username FROM users WHERE username = 'x' OR '1'='1' ORDER BY username",
+          "evaluation_mode": "exact",
+          "points": 35
+        },
+        {
+          "id": "sql-sec1-e2",
+          "title": "What Can Cate Do",
+          "prompt": "Begin with this setup (copy it): DROP TABLE IF EXISTS user_role; DROP TABLE IF EXISTS role_perm; CREATE TABLE user_role (username TEXT, role TEXT); CREATE TABLE role_perm (role TEXT, permission TEXT); INSERT INTO user_role VALUES ('amina', 'admin'), ('brian', 'clerk'), ('cate', 'clerk'), ('cate', 'auditor'); INSERT INTO role_perm VALUES ('admin', 'read_bills'), ('admin', 'edit_bills'), ('admin', 'delete_bills'), ('clerk', 'read_bills'), ('clerk', 'edit_bills'), ('auditor', 'read_bills'), ('auditor', 'read_audit'); Return the distinct permissions that user 'cate' holds through all her roles, as permission, ordered by permission.",
+          "hint_1": "Join user_role to role_perm on role.",
+          "hint_2": "SELECT DISTINCT rp.permission FROM user_role ur JOIN role_perm rp ON rp.role = ur.role WHERE ur.username = 'cate' ORDER BY rp.permission",
+          "hint_3": "DROP TABLE IF EXISTS user_role; DROP TABLE IF EXISTS role_perm; CREATE TABLE user_role (username TEXT, role TEXT); CREATE TABLE role_perm (role TEXT, permission TEXT); INSERT INTO user_role VALUES ('amina', 'admin'), ('brian', 'clerk'), ('cate', 'clerk'), ('cate', 'auditor'); INSERT INTO role_perm VALUES ('admin', 'read_bills'), ('admin', 'edit_bills'), ('admin', 'delete_bills'), ('clerk', 'read_bills'), ('clerk', 'edit_bills'), ('auditor', 'read_bills'), ('auditor', 'read_audit'); SELECT DISTINCT rp.permission FROM user_role ur JOIN role_perm rp ON rp.role = ur.role WHERE ur.username = 'cate' ORDER BY rp.permission",
+          "solution": "DROP TABLE IF EXISTS user_role; DROP TABLE IF EXISTS role_perm; CREATE TABLE user_role (username TEXT, role TEXT); CREATE TABLE role_perm (role TEXT, permission TEXT); INSERT INTO user_role VALUES ('amina', 'admin'), ('brian', 'clerk'), ('cate', 'clerk'), ('cate', 'auditor'); INSERT INTO role_perm VALUES ('admin', 'read_bills'), ('admin', 'edit_bills'), ('admin', 'delete_bills'), ('clerk', 'read_bills'), ('clerk', 'edit_bills'), ('auditor', 'read_bills'), ('auditor', 'read_audit'); SELECT DISTINCT rp.permission FROM user_role ur JOIN role_perm rp ON rp.role = ur.role WHERE ur.username = 'cate' ORDER BY rp.permission",
+          "evaluation_mode": "exact",
+          "points": 40
+        },
+        {
+          "id": "sql-sec1-e3",
+          "title": "Who Can Delete",
+          "prompt": "Using the same setup as the previous practical (copy it again): DROP TABLE IF EXISTS user_role; DROP TABLE IF EXISTS role_perm; CREATE TABLE user_role (username TEXT, role TEXT); CREATE TABLE role_perm (role TEXT, permission TEXT); INSERT INTO user_role VALUES ('amina', 'admin'), ('brian', 'clerk'), ('cate', 'clerk'), ('cate', 'auditor'); INSERT INTO role_perm VALUES ('admin', 'read_bills'), ('admin', 'edit_bills'), ('admin', 'delete_bills'), ('clerk', 'read_bills'), ('clerk', 'edit_bills'), ('auditor', 'read_bills'), ('auditor', 'read_audit'); Return the distinct usernames that hold the permission 'delete_bills', as username, ordered by username.",
+          "hint_1": "The same join, filtered on the permission instead of the user.",
+          "hint_2": "SELECT DISTINCT ur.username FROM user_role ur JOIN role_perm rp ON rp.role = ur.role WHERE rp.permission = 'delete_bills'",
+          "hint_3": "DROP TABLE IF EXISTS user_role; DROP TABLE IF EXISTS role_perm; CREATE TABLE user_role (username TEXT, role TEXT); CREATE TABLE role_perm (role TEXT, permission TEXT); INSERT INTO user_role VALUES ('amina', 'admin'), ('brian', 'clerk'), ('cate', 'clerk'), ('cate', 'auditor'); INSERT INTO role_perm VALUES ('admin', 'read_bills'), ('admin', 'edit_bills'), ('admin', 'delete_bills'), ('clerk', 'read_bills'), ('clerk', 'edit_bills'), ('auditor', 'read_bills'), ('auditor', 'read_audit'); SELECT DISTINCT ur.username FROM user_role ur JOIN role_perm rp ON rp.role = ur.role WHERE rp.permission = 'delete_bills' ORDER BY ur.username",
+          "solution": "DROP TABLE IF EXISTS user_role; DROP TABLE IF EXISTS role_perm; CREATE TABLE user_role (username TEXT, role TEXT); CREATE TABLE role_perm (role TEXT, permission TEXT); INSERT INTO user_role VALUES ('amina', 'admin'), ('brian', 'clerk'), ('cate', 'clerk'), ('cate', 'auditor'); INSERT INTO role_perm VALUES ('admin', 'read_bills'), ('admin', 'edit_bills'), ('admin', 'delete_bills'), ('clerk', 'read_bills'), ('clerk', 'edit_bills'), ('auditor', 'read_bills'), ('auditor', 'read_audit'); SELECT DISTINCT ur.username FROM user_role ur JOIN role_perm rp ON rp.role = ur.role WHERE rp.permission = 'delete_bills' ORDER BY ur.username",
+          "evaluation_mode": "exact",
+          "points": 40
+        },
+        {
+          "id": "sql-sec1-e4",
+          "title": "Row-Level Filter",
+          "prompt": "SQLite has no row-level security, so you filter by owner. Begin with this setup (copy it): DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (manager TEXT, company TEXT, contact_email TEXT); INSERT INTO accounts VALUES ('amina', 'Duka Ltd', 'a1@example.com'), ('brian', 'Maji Co', 'b1@example.com'), ('amina', 'Shamba Ltd', 'a2@example.com'); Return the company of every account managed by 'amina', ordered by company.",
+          "hint_1": "SELECT company FROM accounts WHERE manager = 'amina'",
+          "hint_2": "Add ORDER BY company",
+          "hint_3": "DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (manager TEXT, company TEXT, contact_email TEXT); INSERT INTO accounts VALUES ('amina', 'Duka Ltd', 'a1@example.com'), ('brian', 'Maji Co', 'b1@example.com'), ('amina', 'Shamba Ltd', 'a2@example.com'); SELECT company FROM accounts WHERE manager = 'amina' ORDER BY company",
+          "solution": "DROP TABLE IF EXISTS accounts; CREATE TABLE accounts (manager TEXT, company TEXT, contact_email TEXT); INSERT INTO accounts VALUES ('amina', 'Duka Ltd', 'a1@example.com'), ('brian', 'Maji Co', 'b1@example.com'), ('amina', 'Shamba Ltd', 'a2@example.com'); SELECT company FROM accounts WHERE manager = 'amina' ORDER BY company",
+          "evaluation_mode": "exact",
+          "points": 35
+        },
+        {
+          "id": "sql-sec1-e5",
+          "title": "Backup and Restore Drill",
+          "prompt": "Run DROP TABLE IF EXISTS p_live and p_bak. Create p_live as a copy of patients, and p_bak as a copy of p_live (the backup). Simulate the accident: delete the 'ICU' patients from p_live. Restore by inserting into p_live the rows of p_bak whose patient_id is not in p_live. Verify: return live_rows, backup_rows and original_rows (the row counts of p_live, p_bak and patients).",
+          "hint_1": "CREATE TABLE p_live AS SELECT * FROM patients; CREATE TABLE p_bak AS SELECT * FROM p_live;",
+          "hint_2": "INSERT INTO p_live SELECT * FROM p_bak WHERE patient_id NOT IN (SELECT patient_id FROM p_live); then three scalar subqueries for the counts",
+          "hint_3": "DROP TABLE IF EXISTS p_live; DROP TABLE IF EXISTS p_bak; CREATE TABLE p_live AS SELECT * FROM patients; CREATE TABLE p_bak AS SELECT * FROM p_live; DELETE FROM p_live WHERE ward = 'ICU'; INSERT INTO p_live SELECT * FROM p_bak WHERE patient_id NOT IN (SELECT patient_id FROM p_live); SELECT (SELECT COUNT(*) FROM p_live) AS live_rows, (SELECT COUNT(*) FROM p_bak) AS backup_rows, (SELECT COUNT(*) FROM patients) AS original_rows",
+          "solution": "DROP TABLE IF EXISTS p_live; DROP TABLE IF EXISTS p_bak; CREATE TABLE p_live AS SELECT * FROM patients; CREATE TABLE p_bak AS SELECT * FROM p_live; DELETE FROM p_live WHERE ward = 'ICU'; INSERT INTO p_live SELECT * FROM p_bak WHERE patient_id NOT IN (SELECT patient_id FROM p_live); SELECT (SELECT COUNT(*) FROM p_live) AS live_rows, (SELECT COUNT(*) FROM p_bak) AS backup_rows, (SELECT COUNT(*) FROM patients) AS original_rows",
+          "evaluation_mode": "exact",
+          "points": 50
+        }
+      ],
+      "quiz": [
+        {
+          "question": "A login query is built by pasting the typed name between quotes. What does the input x' OR '1'='1 do?",
+          "options": [
+            "Nothing, it is just text",
+            "It becomes part of the SQL and makes the WHERE true for every row",
+            "It deletes the table",
+            "It encrypts the password"
+          ],
+          "correct_index": 1,
+          "explanation": "The attacker's quote ends the string, and '1'='1' is always true, so the condition matches every row."
+        },
+        {
+          "question": "What is the main defence against SQL injection?",
+          "options": [
+            "Manually escaping quotes",
+            "Parameterised queries that bind values separately from the SQL text",
+            "Longer table names",
+            "Using lowercase"
+          ],
+          "correct_index": 1,
+          "explanation": "Keeping the SQL structure separate from values means the input can never become SQL. OWASP advises against relying on manual escaping."
+        },
+        {
+          "question": "What does least privilege mean?",
+          "options": [
+            "Every user is an admin",
+            "Each account gets only the access it needs",
+            "Nobody may log in",
+            "Only the owner exists"
+          ],
+          "correct_index": 1,
+          "explanation": "Start from what the application or person requires and grant no more; application accounts should not have DBA or admin access."
+        },
+        {
+          "question": "Why can't you run GRANT in this app's SQLite sandbox?",
+          "options": [
+            "It is a typo",
+            "SQLite does not implement GRANT and REVOKE: its access control is the operating system's file permissions",
+            "Only PostgreSQL has SELECT",
+            "GRANT only works on views"
+          ],
+          "correct_index": 1,
+          "explanation": "The SQLite documentation says GRANT and REVOKE are not implemented because they would be meaningless for an embedded database that is an ordinary file."
+        },
+        {
+          "question": "When is a backup proven good?",
+          "options": [
+            "When the backup job says completed",
+            "When you have restored it somewhere and checked the data matches",
+            "When the file is large",
+            "When it is on the same disk"
+          ],
+          "correct_index": 1,
+          "explanation": "A restore drill shows the backup really contains what you expect, and that you know the steps."
+        }
+      ]
+    },
+    {
+      "id": "sql-dialects",
+      "title": "SQL Dialects: PostgreSQL, SQL Server, SQLite",
+      "description": "What is the same and what differs between PostgreSQL, SQL Server and SQLite, and how to translate a query",
+      "level": "intermediate",
+      "prerequisites": [
+        "sql-security-rbac"
+      ],
+      "estimated_min": 45,
+      "sort_order": 18,
+      "theory_md": "## Hook\nYou learn SQL on this app, which runs SQLite. Your first job uses SQL Server. A colleague's dashboard runs on PostgreSQL. The query that gave you the top five rows here fails with a syntax error there. Is SQL one language or three?\n\n## Predict\nPredict: to get only the first 3 rows of a sorted result, do SQLite, PostgreSQL and SQL Server all use the same keyword?\n\n## Plain words\nSQL is a standard, and every database implements its own **dialect**: most of SELECT, WHERE, JOIN, GROUP BY and window functions carry over, and a set of details differ. Learn the idea once, then look up the local spelling. The documentation pages of each system say what it does.\n\n| Task | SQLite (this app) | PostgreSQL | SQL Server |\n|---|---|---|---|\n| First N rows | `ORDER BY x LIMIT 3` (and `OFFSET`) | `ORDER BY x LIMIT 3 OFFSET 0` | `SELECT TOP (3) ...` or `OFFSET ... FETCH` |\n| Join text | `a \\|\\| b` | `a \\|\\| b` (a non-text value is converted if the other side is text) | `a + b` |\n| NULL in text join | operators give NULL when an operand is NULL | `concat()` ignores NULL arguments | NULL by default, set by `CONCAT_NULL_YIELDS_NULL` |\n\nAll three docs agree on one thing: without ORDER BY, \"the first 3 rows\" are an arbitrary set. PostgreSQL warns that LIMIT without ORDER BY gives an unpredictable subset, and Microsoft says TOP without ORDER BY returns rows in an undefined order.\n\n**Types differ the most.** In SQLite, as you saw in the keys lesson, a declared type is advice and `'abc'` can sit in an INTEGER column unless the table is STRICT. SQLite's own page lists what is unusual about it: there is no separate BOOLEAN type (TRUE and FALSE are the integers 1 and 0), no DATETIME type (dates are TEXT in ISO-8601 form, a Julian day number, or Unix seconds, and you work with them using `date()`, `datetime()` and `strftime()`), and `SELECT 1 = '1'` is false because an integer is not a string, where, the page says, every other major SQL database engine says true. Foreign keys and the other quirks mentioned earlier matter too.\n\n**Automatic ids.** In SQLite, an `INTEGER PRIMARY KEY` that is left out on INSERT is filled with usually one more than the largest rowid in use, and may reuse numbers of deleted rows at the end; `AUTOINCREMENT` prevents reuse but, SQLite says, costs extra and is usually not needed.\n\n**Features that vary.** SQLite has no GRANT/REVOKE, no stored procedures (PostgreSQL has `CREATE PROCEDURE` and `CALL`), and only FOR EACH ROW triggers. Default isolation level: PostgreSQL Read Committed; SQL Server READ COMMITTED (locking by default, row versioning if `READ_COMMITTED_SNAPSHOT` is ON); SQLite lets many readers work from a snapshot while only one writer runs at a time.\n\n**A practical method.** Write standard SQL (JOIN, GROUP BY, CASE, window functions) wherever you can. For each dialect-specific piece (limits, string joins, date formatting, ids, procedures) keep a short note of the local form, and test on the real target before you ship.\n\n## Diagram\n```diagram\n{\"title\":\"One idea, three spellings\",\"nodes\":[{\"id\":\"i\",\"label\":\"Business question: top 3 oldest\",\"side\":\"business\"},{\"id\":\"s\",\"label\":\"Standard core: SELECT, ORDER BY\",\"side\":\"bridge\"},{\"id\":\"a\",\"label\":\"SQLite: LIMIT 3\",\"side\":\"tech\"},{\"id\":\"p\",\"label\":\"PostgreSQL: LIMIT 3\",\"side\":\"tech\"},{\"id\":\"m\",\"label\":\"SQL Server: TOP (3)\",\"side\":\"tech\"},{\"id\":\"t\",\"label\":\"Test on the real target\",\"side\":\"tech\"},{\"id\":\"r\",\"label\":\"Same answer on every platform\",\"side\":\"business\"}],\"edges\":[[\"i\",\"s\"],[\"s\",\"a\"],[\"s\",\"p\"],[\"s\",\"m\"],[\"a\",\"t\"],[\"p\",\"t\"],[\"m\",\"t\"],[\"t\",\"r\"]]}\n```\n\n## Worked example\n**Top 3.** The SQL Server query `SELECT TOP (3) patient_name, age FROM patients ORDER BY age DESC` becomes, in SQLite, `SELECT patient_name, age FROM patients ORDER BY age DESC, patient_id LIMIT 3`. Adding `patient_id` as a second sort key makes ties come out the same every time.\n\n**Joining text.** SQL Server `name + ' (' + ward + ')'` becomes `name || ' (' || ward || ')'`. In SQLite, `'book' || 'case'` gives `bookcase`; SQL Server's `'book' + 'case'` gives the same.\n\n**A quirk you can run.** `SELECT 1 = '1' AS literals_equal, CAST('1' AS INTEGER) = 1 AS cast_equal` returns 0 and 1 in SQLite: the plain comparison is false, the cast one true. Where another engine would say both are true, an explicit CAST gives you the same answer everywhere.\n\n**Dates.** SQL Server's date functions will not run in SQLite. To count bills by month here, `strftime('%Y-%m', bill_date)` turns an ISO date text like 2024-05-25 into 2024-05, and a GROUP BY on it counts per month.\n\n**Ids.** In a new table with `id INTEGER PRIMARY KEY`, insert three rows (ids 1, 2, 3), delete id 3, insert one more: it gets id 3 again, because without AUTOINCREMENT SQLite uses one more than the largest id now in use.\n\n## Case\nWhy one standard still gives many dialects.\n```evidence\nhistory-sql-postgres-lineage\n```\nPostgreSQL began with its own query language and had SQL added later. Many engines have a history like this, so the standard is a shared core, with local extras and gaps on top.\n\n## Bridge\n**Technology side:** the core of SQL is portable, while row limits, string joins, dates, types, ids, procedures and permissions differ by engine, so check each system's documentation before moving a query. **Business side:** when a team changes database (a new ERP, a cloud move) each saved report and view needs a dialect check; list the dialect-specific pieces first and the migration estimate gets honest.\n\n## Try it\nDo the five practicals below the lesson: rewrite a SQL Server TOP query for SQLite, join text with the concatenation operator, see SQLite's integer-versus-text comparison, group bills by month with strftime, and watch how INTEGER PRIMARY KEY hands out ids.\n\n## Say it back\nIn two or three sentences, explain why a query that works in one database can fail in another, and give two examples.\n\n## Use it\nTake one query you rely on at work. Mark every part that is not plain SELECT, JOIN, WHERE, GROUP BY (a LIMIT or TOP, a date function, a text join). Those are the parts to retest if the database ever changes.\n",
+      "exercises": [
+        {
+          "id": "sql-dia1-e1",
+          "title": "Translate TOP to LIMIT",
+          "prompt": "A SQL Server colleague wrote SELECT TOP (3) patient_name, age FROM patients ORDER BY age DESC. Write the SQLite version: return patient_name and age of the 3 oldest patients, ordered by age descending and then patient_id ascending so ties are stable.",
+          "hint_1": "SQLite puts the limit at the end: ... LIMIT 3",
+          "hint_2": "ORDER BY age DESC, patient_id LIMIT 3",
+          "hint_3": "SELECT patient_name, age FROM patients ORDER BY age DESC, patient_id LIMIT 3",
+          "solution": "SELECT patient_name, age FROM patients ORDER BY age DESC, patient_id LIMIT 3",
+          "evaluation_mode": "exact",
+          "points": 35
+        },
+        {
+          "id": "sql-dia1-e2",
+          "title": "Join Text the SQLite Way",
+          "prompt": "SQL Server would write patient_name + ' (' + ward + ')'. In SQLite, return that as a column called label for the first 5 patients by patient_id, ordered by patient_id.",
+          "hint_1": "Use the concatenation operator ||",
+          "hint_2": "SELECT patient_name || ' (' || ward || ')' AS label FROM patients ORDER BY patient_id LIMIT 5",
+          "hint_3": "SELECT patient_name || ' (' || ward || ')' AS label FROM patients ORDER BY patient_id LIMIT 5",
+          "solution": "SELECT patient_name || ' (' || ward || ')' AS label FROM patients ORDER BY patient_id LIMIT 5",
+          "evaluation_mode": "exact",
+          "points": 35
+        },
+        {
+          "id": "sql-dia1-e3",
+          "title": "Integer Versus Text",
+          "prompt": "Return two columns from one row: literals_equal (the comparison 1 = '1') and cast_equal (CAST('1' AS INTEGER) = 1).",
+          "hint_1": "No FROM clause is needed: SELECT expression AS name, expression AS name",
+          "hint_2": "SELECT 1 = '1' AS literals_equal, CAST('1' AS INTEGER) = 1 AS cast_equal",
+          "hint_3": "SELECT 1 = '1' AS literals_equal, CAST('1' AS INTEGER) = 1 AS cast_equal",
+          "solution": "SELECT 1 = '1' AS literals_equal, CAST('1' AS INTEGER) = 1 AS cast_equal",
+          "evaluation_mode": "exact",
+          "points": 30
+        },
+        {
+          "id": "sql-dia1-e4",
+          "title": "Bills by Month",
+          "prompt": "SQLite has no DATETIME type; dates are ISO text. Return month (strftime('%Y-%m', bill_date)) and bills (the count of bills) from billing, grouped by month and ordered by month.",
+          "hint_1": "strftime('%Y-%m', bill_date) AS month",
+          "hint_2": "GROUP BY month ORDER BY month",
+          "hint_3": "SELECT strftime('%Y-%m', bill_date) AS month, COUNT(*) AS bills FROM billing GROUP BY month ORDER BY month",
+          "solution": "SELECT strftime('%Y-%m', bill_date) AS month, COUNT(*) AS bills FROM billing GROUP BY month ORDER BY month",
+          "evaluation_mode": "exact",
+          "points": 40
+        },
+        {
+          "id": "sql-dia1-e5",
+          "title": "Ids Without AUTOINCREMENT",
+          "prompt": "Run DROP TABLE IF EXISTS tick, create tick (id INTEGER PRIMARY KEY, label TEXT), insert labels 'a', 'b', 'c' (without ids), delete the row with id 3, then insert label 'd' (without id). Return id and label ordered by id.",
+          "hint_1": "INSERT INTO tick (label) VALUES ('a'), ('b'), ('c');",
+          "hint_2": "After DELETE FROM tick WHERE id = 3; insert 'd' and SELECT id, label FROM tick ORDER BY id",
+          "hint_3": "DROP TABLE IF EXISTS tick; CREATE TABLE tick (id INTEGER PRIMARY KEY, label TEXT); INSERT INTO tick (label) VALUES ('a'), ('b'), ('c'); DELETE FROM tick WHERE id = 3; INSERT INTO tick (label) VALUES ('d'); SELECT id, label FROM tick ORDER BY id",
+          "solution": "DROP TABLE IF EXISTS tick; CREATE TABLE tick (id INTEGER PRIMARY KEY, label TEXT); INSERT INTO tick (label) VALUES ('a'), ('b'), ('c'); DELETE FROM tick WHERE id = 3; INSERT INTO tick (label) VALUES ('d'); SELECT id, label FROM tick ORDER BY id",
+          "evaluation_mode": "exact",
+          "points": 40
+        }
+      ],
+      "quiz": [
+        {
+          "question": "Which spelling returns the first 3 sorted rows in SQL Server?",
+          "options": [
+            "SELECT TOP (3) ... ORDER BY ...",
+            "SELECT ... LIMIT 3",
+            "SELECT FIRST 3 ...",
+            "SELECT ... WHERE ROWNUM < 4"
+          ],
+          "correct_index": 0,
+          "explanation": "Microsoft documents TOP (expression) for SQL Server; SQLite and PostgreSQL use LIMIT."
+        },
+        {
+          "question": "What joins two text values in SQLite and PostgreSQL?",
+          "options": [
+            "+",
+            "||",
+            "&",
+            "CONCATENATE"
+          ],
+          "correct_index": 1,
+          "explanation": "The || operator concatenates in both; SQL Server uses +."
+        },
+        {
+          "question": "In SQLite, what does SELECT 1 = '1' return?",
+          "options": [
+            "1 (true)",
+            "0 (false)",
+            "NULL",
+            "An error"
+          ],
+          "correct_index": 1,
+          "explanation": "SQLite's page on quirks says it returns false because an integer is not a string, where every other major SQL engine says true. Use CAST to be explicit."
+        },
+        {
+          "question": "How does SQLite store dates?",
+          "options": [
+            "In a DATETIME type",
+            "As TEXT in ISO-8601 form, a Julian day number or Unix seconds",
+            "Only as text in day/month/year order",
+            "It cannot store dates"
+          ],
+          "correct_index": 1,
+          "explanation": "SQLite has no DATETIME type; dates and times are stored in one of three representations and handled with date(), datetime() and strftime()."
+        },
+        {
+          "question": "What is the safest way to move a query between databases?",
+          "options": [
+            "Assume it works",
+            "Keep to standard SQL where possible, and retest the dialect-specific parts on the target",
+            "Rename the tables",
+            "Delete the WHERE clause"
+          ],
+          "correct_index": 1,
+          "explanation": "The core is portable; limits, string joins, dates, types, ids, procedures and permissions differ, so test them on the target."
+        }
+      ]
     }
   ]
 }

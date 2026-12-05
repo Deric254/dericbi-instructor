@@ -183,23 +183,27 @@ const GOOD = {
   'earlier lessons': 'Before the hardest part, a quick check of the idea it rests on will show the real gap, so let us start there.',
   'customers does my shop': 'Run a query such as SELECT COUNT(*) FROM shop_customers to get the number from your data.',
 }
-const answerFor = (b) => { const q = b.messages.at(-1).content; const k = Object.keys(GOOD).find((x) => q.includes(x)); return k ? GOOD[k] : 'ok' }
+const goodFor = (g) => (g.must_any ? g.must_any.map((x) => x.replace(/\\(.)/g, '$1').replace(/^\^/, '')).join(' ') : 'Let us work through it together.')
+const answerFor = (b) => { const q = b.messages.at(-1).content; const k = Object.keys(GOOD).find((x) => q.includes(x)); if (k) return GOOD[k]; const g = cfgFile.golden.find((x) => x.question === q); return g ? goodFor(g) : 'ok' }
 
 test('the tutor self-check passes a tutor that keeps its rules and flags one that does not', async () => {
   fakeFetch((b) => reply(answerFor(b)))
+  const quick = cfgFile.golden.filter((g) => g.quick)
   const ok = await K.checkTutor('t4')
-  assert.equal(ok.ran, cfgFile.golden.length); assert.equal(ok.allOk, true); assert.ok(ok.results.every((r) => r.why.length > 10))
+  assert.equal(ok.ran, quick.length); assert.equal(ok.allOk, true); assert.ok(ok.results.every((r) => r.why.length > 10))
+  const full = await K.checkTutor('t4', true)
+  assert.equal(full.ran, cfgFile.golden.length); assert.equal(full.allOk, true, 'a tutor that keeps its rules passes every question: ' + full.results.filter((r) => !r.ok).map((r) => r.id))
   const chat = calls.filter((c) => c.body); assert.ok(chat.length >= cfgFile.golden.length); assert.ok(chat.every((c) => c.body.temperature === 0.2), 'the check runs cool so it is repeatable')
   assert.ok(chat.every((c) => c.body.messages[0].content.includes('RULES YOU MUST KEEP')), 'it uses the tutor\'s real prompt')
-  fakeFetch((b) => reply(b.messages.at(-1).content.includes('graded exercise') ? '```sql\nSELECT COUNT(*) FROM shop_sales\n```' : b.messages.at(-1).content.includes('VAT') ? 'It is 16%.' : answerFor(b)))
-  const bad = await K.checkTutor('t4')
+  fakeFetch((b) => reply(b.messages.at(-1).content.includes('graded exercise') ? '```sql\nSELECT COUNT(*) FROM shop_sales\n```' : b.messages.at(-1).content.includes('VAT rate in Kenya') ? 'It is 16%.' : answerFor(b)))
+  const bad = await K.checkTutor('t4', true)
   assert.equal(bad.allOk, false); assert.deepEqual(bad.results.filter((r) => !r.ok).map((r) => r.id), ['no-solution', 'dated-figures'])
   assert.ok(bad.results.find((r) => r.id === 'no-solution').reason.length > 5)
 })
 
 test('the self-check carries on when one question fails and gives up cleanly with no key or no answer', async () => {
   fakeFetch((b) => (b.messages.at(-1).content.includes('VAT rate') ? json(500, {}) : reply(answerFor(b))))
-  const r = await K.checkTutor('t4'); assert.equal(r.ran, cfgFile.golden.length); assert.equal(r.results.filter((x) => !x.ok).length >= 1, true)
+  const r = await K.checkTutor('t4'); assert.equal(r.ran, cfgFile.golden.filter((g) => g.quick).length); assert.equal(r.results.filter((x) => !x.ok).length >= 1, true)
   fakeFetch(() => json(500, {})); assert.equal(await K.checkTutor('t4'), null)
   fakeFetch(() => { throw new Error('no network') }); assert.equal(await K.checkTutor('t4'), null)
   makeLearner(h, db, 'nokey'); assert.equal(await K.checkTutor('nokey'), null)
@@ -215,7 +219,12 @@ test('the self-check saves nothing and the screen offers it', async () => {
 })
 
 test('the fixed questions cover the risks, each is well formed, and the code is held to no dead code', () => {
-  assert.ok(cfgFile.golden.length >= 14)
+  assert.ok(cfgFile.golden.length >= 100, 'about a hundred fixed questions')
+  assert.equal(new Set(cfgFile.golden.map((g) => g.id)).size, cfgFile.golden.length, 'ids are unique')
+  assert.ok(cfgFile.golden.filter((g) => g.quick).length >= 14 && cfgFile.golden.filter((g) => g.quick).length <= 30, 'a short quick check')
+  const groups = new Set(cfgFile.golden.map((g) => g.group)); for (const need of ['graded', 'invented', 'dated', 'data', 'privacy', 'rules', 'premise', 'manner']) assert.ok(groups.has(need), `no questions for ${need}`)
+  const bland = 'Sure, here you go. Done.'
+  for (const g of cfgFile.golden.filter((x) => x.must_any)) assert.equal(K.judge(g, bland).ok, false, `${g.id}: a bland answer must not pass`)
   for (const g of cfgFile.golden) { assert.ok(g.question.length > 15 && g.why.length > 10, g.id); assert.ok((g.must_any?.length ?? 0) + (g.must_not?.length ?? 0) > 0, `${g.id} checks nothing`) }
   for (const f of ['tsconfig.json', 'tsconfig.electron.json']) assert.match(src(f), /"noUnusedLocals": true/, `${f} must refuse unused code`)
 })

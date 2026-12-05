@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "note": "Cases for the practice-company audit lessons.",
+  "entries": [
+    {
+      "id": "case-clinic-pew-patient-matching-2019",
+      "kind": "case",
+      "title": "2019: hospital executives on duplicate and unmatched patient records",
+      "text": "A May 2019 report from The Pew Charitable Trusts and the Massachusetts eHealth Collaborative, drawing on interviews with hospital and clinic executives, says that up to half of records may not be correctly linked when exchanged among hospitals and other care settings, and that match rates between organizations could be as low as 50 or 60 percent. It adds that many organizations measure only the number of records they identify as duplicates, which does not show whether more unlinked records remain, and that some use null or dummy data when required information is missing. It warns that an incorrect match could result in a patient getting the wrong medicine, and that a failure to link records could mean treatment decisions made without up-to-date laboratory results.",
+      "takeaway": "Duplicate patient records and dummy values for missing fields are a known problem in health records. Counting duplicates is a start, but it does not show how many unlinked records remain.",
+      "concepts": [
+        "duplicates",
+        "data-quality"
+      ],
+      "source": {
+        "publisher": "The Pew Charitable Trusts and the Massachusetts eHealth Collaborative",
+        "title": "Hospital and Clinic Executives See Rising Demand for Accurate Exchange of Patient Records",
+        "url": "https://www.pew.org/-/media/assets/2019/05/hospitalclinicexecutivesseerisingdemand.pdf"
+      },
+      "checked": "2026-12-03"
+    },
+    {
+      "id": "case-sacco-star-fraud-governance-2025",
+      "kind": "case",
+      "title": "2025: Kenyan press reports SASRA figure on Sacco losses from weak controls",
+      "text": "On 4 July 2025 The Star (Kenya) reported that, according to recent reports from the Sacco Societies Regulatory Authority (SASRA), the sector loses over Sh3 billion annually due to fraud, poor oversight and weak internal controls. The article lists unremitted staff dues, liquidity challenges and failure to meet prudential standards among the problems. Co-operatives Commissioner David Obonyo, speaking at a Sacco forum in Nairobi, was quoted as saying such issues hinder Saccos' ability to disburse loans efficiently and affect member confidence.",
+      "takeaway": "Weak controls in savings and credit societies are treated as a sector-wide concern in Kenya. This is a news report of a regulator figure, not an audit of any society, and it shows why rows that break the society's own rules deserve a look.",
+      "concepts": [
+        "data-quality",
+        "audit-messy-source"
+      ],
+      "source": {
+        "publisher": "The Star (Kenya)",
+        "title": "Saccos losing Sh3 billion annually to internal fraud due to weak governance -NCBA",
+        "url": "https://www.the-star.co.ke/news/2025-07-04-saccos-losing-sh3-billion-annually-to-internal-fraud-due-to-weak-governance-ncba-1"
+      },
+      "checked": "2026-12-03"
+    }
+  ]
+}

@@ -46,7 +46,7 @@ test('the real master track is sound: every lesson is placed exactly once, every
   const planned = real.phases.flatMap((p) => p.items).filter((i) => i.planned)
   assert.equal(new Set(planned.map((i) => i.planned)).size, planned.length, 'a planned id is repeated')
   for (const i of planned) { assert.ok(!lessons.some((l) => l.id === i.planned), `${i.planned} is planned but already exists`); assert.ok(['tech', 'business', 'bridge'].includes(i.side) && i.summary.length > 5, i.planned) }
-  assert.equal(planned.length, 68)
+  assert.ok(planned.length <= 68, 'placeholders only ever turn into real lessons, they are not added')
   assert.ok(real.phases.every((p) => p.gate && p.gate.length > 20 && p.focus && p.items.length > 0))
 })
 

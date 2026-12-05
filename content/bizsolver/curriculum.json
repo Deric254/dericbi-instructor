@@ -1249,15 +1249,311 @@
       ]
     },
     {
+      "id": "bp-clinic",
+      "title": "Audit a Clinic's Records",
+      "description": "Find the patients, visits and insurance claims that cannot be right before anyone relies on the numbers.",
+      "level": "advanced",
+      "prerequisites": [
+        "bp-scale"
+      ],
+      "estimated_min": 50,
+      "sort_order": 11,
+      "theory_md": "## Hook\nUpendo Medical Clinic is a small clinic in Kisumu, and everything about it is invented: the patients, phone numbers, visits and insurance claims were generated for this course, and no real person is in them. The owner wants a one-page report on 2025: visits, income, insurance claims. You are given four exported tables and one rule: do not trust a number until you have audited the rows behind it.\n\n## Predict\nThe register holds 324 patient rows and the visit table holds 2,222 rows. Before you run anything, how many of those 324 rows do you think are different people, and what is the latest visit date in a table that is supposed to cover only 2025?\n\n## Plain words\nAn **audit of a messy source** looks for rows that cannot be right and counts them, before any report is built on them. It fixes nothing and accuses no one. Work down this list, in this order:\n1. **Size and date range**: how many rows, and do the earliest and latest dates fit the period you were told?\n2. **Blanks**: required fields that are empty. `COUNT(*)` counts rows; `COUNT(column)` skips empty values, so the difference is the number of blanks.\n3. **Spellings**: one thing typed several ways. Clean with `LOWER(TRIM(...))` and group by the cleaned value.\n4. **Impossible values**: birth dates that contain a slash, the placeholder `1900-01-01`, or a date in the future. A `CASE` expression sorts every row into one problem group.\n5. **Orphans**: rows that point at nothing, such as a visit whose `patient_id` is not in the register. `LEFT JOIN`, then keep the rows where the other side is `NULL`.\n6. **Duplicates**: the same event keyed twice. Define the **business key** (patient, date, department, fee) and `GROUP BY` it with `HAVING COUNT(*) > 1`.\n7. **Money that does not reconcile**: claims for visits that do not exist, claims above the fee charged, payments above the claim.\n\n**Phone numbers show a very common spreadsheet fault.** A phone number is an identifier, not a quantity, but a spreadsheet import may treat it as a number and drop the leading zero: `0700001003` arrives as `700001003`. It is also typed as `0700 001 003` or `+254700001003`. To find the same person twice, turn every form into one plain form, then group.\n\n**What you can and cannot claim.** An audit finds **rows to investigate**. It does not prove fraud, and it does not prove an error: two visits with the same patient, day, department and fee may be a double keying, or two genuine visits. Say \"22 rows match another row and need checking\", not \"22 fake visits\".\n\n## Diagram\n```diagram\n{\"title\":\"Audit order: from the whole table to the money\",\"nodes\":[{\"id\":\"size\",\"label\":\"Size and date range\",\"side\":\"tech\"},{\"id\":\"blank\",\"label\":\"Blanks\",\"side\":\"tech\"},{\"id\":\"spell\",\"label\":\"Spellings\",\"side\":\"tech\"},{\"id\":\"imp\",\"label\":\"Impossible values\",\"side\":\"tech\"},{\"id\":\"orph\",\"label\":\"Orphans: rows pointing at nothing\",\"side\":\"tech\"},{\"id\":\"dup\",\"label\":\"Duplicates by business key\",\"side\":\"tech\"},{\"id\":\"money\",\"label\":\"Money that does not reconcile\",\"side\":\"business\"},{\"id\":\"list\",\"label\":\"List of rows to investigate\",\"side\":\"bridge\"},{\"id\":\"owner\",\"label\":\"Owner checks the records\",\"side\":\"business\"}],\"edges\":[[\"size\",\"blank\"],[\"blank\",\"spell\"],[\"spell\",\"imp\"],[\"imp\",\"orph\"],[\"orph\",\"dup\"],[\"dup\",\"money\"],[\"money\",\"list\"],[\"list\",\"owner\"]]}\n```\n\n## Worked example\nEvery figure below comes from a query on the practice data.\n\n**Size and dates.** `clinic_visits` has 2,222 rows. The earliest visit is 2025-01-01 and the latest is 2026-05-16, so the table reaches beyond the year it should cover. Five visits are dated in 2026. 31 visits have no diagnosis code.\n\n**Spellings.** The department column holds 7 spellings: `OPD` (424), `Opd` (15) and `opd ` with a trailing space (13), plus Maternity, Dental, Laboratory and Paediatrics. After `LOWER(TRIM(department))` there are 5 departments, and OPD has 452 visits, not 424.\n\n**Impossible values.** Of 324 patients, 301 have a normal birth date. Fifteen are typed day/month/year, 6 are the placeholder 1900-01-01 and 2 are in the future.\n\n**Orphans.** 9 visits belong to a `patient_id` that is not in the register. Their fees total 7,300.\n\n**Duplicates.** 22 groups of visits share patient, date, department and fee under two visit numbers: 22 extra rows, carrying 21,500 in fees.\n\n**Same person twice.** After the phone numbers are made plain, 24 numbers appear more than once, which is 24 extra registrations. The count of different people is 324 minus 24, which is 300. The import dropped the leading zero from 300 of the 324 phone numbers (they start with 7); 12 are typed with spaces and 12 with +254.\n\n**Claims.** Of 760 claims, 8 are for a visit that does not exist, 12 claim more than the fee of the visit, and 4 were paid more than was claimed.\n\nNone of these counts says why. They say where to look.\n\n## Case\n```evidence\ncase-clinic-pew-patient-matching-2019\n```\nPew's interviewees describe dummy data used for missing fields and duplicate counts that hide unlinked records. That echoes the 1900-01-01 birth dates and the 24 double registrations here: counting duplicates is a start, not the full picture.\n\n## Bridge\n**Technology side:** profile the table in a fixed order, clean before you group, use `LEFT JOIN ... IS NULL` for orphans and a business key for duplicates, and keep every count as a query anyone can run again. **Business side:** each count is a list of rows for a person with the paper files to check, so give the owner the rows and the money at stake (7,300 and 21,500 here), and never a verdict.\n\n## Try it\nThe practicals below audit the clinic's tables one fault at a time: size, dates and blanks in `clinic_visits`, the spellings of OPD, impossible birth dates, visits for unregistered patients, visits keyed twice, the same person registered twice through phone numbers, and the insurance claims.\n\n## Say it back\nIn two or three sentences, explain what an audit of a messy table finds, why a count of \"22 matching visits\" does not prove that someone cheated, and why the phone number has to be cleaned before you look for duplicates.\n\n## Use it\nThis week, take one export from your own work (patients, customers, members, or sales). Run three checks only: the first and last date, the blanks in one required column, and the rows whose id is missing from the master list. Write the counts down and take the rows, not a conclusion, to the person who keeps the originals.\n",
+      "quiz": [
+        {
+          "question": "An audit of a messy source mainly produces...",
+          "options": [
+            "A list of rows to investigate, with counts",
+            "Proof of who cheated",
+            "A cleaned database with no checks",
+            "A report for the insurer"
+          ],
+          "correct_index": 0,
+          "explanation": "The audit finds and counts rows that cannot be right. It does not prove fraud or error and it does not fix anything."
+        },
+        {
+          "question": "The department column holds OPD, Opd and 'opd ' (with a trailing space). Which expression groups them as one?",
+          "options": [
+            "GROUP BY department",
+            "GROUP BY LOWER(TRIM(department))",
+            "GROUP BY LENGTH(department)",
+            "GROUP BY UPPER(department) only"
+          ],
+          "correct_index": 1,
+          "explanation": "LOWER makes the letters small and TRIM removes the spaces at the ends, so all three spellings become opd."
+        },
+        {
+          "question": "How do you find visits whose patient_id is not in the patient register?",
+          "options": [
+            "INNER JOIN and keep the matches",
+            "LEFT JOIN the register to the visits and keep rows where the register side is NULL",
+            "ORDER BY patient_id",
+            "COUNT(DISTINCT patient_id)"
+          ],
+          "correct_index": 1,
+          "explanation": "After a LEFT JOIN, a visit with no patient has NULL on the register side. That is an orphan."
+        },
+        {
+          "question": "The import turned the phone number 0700001003 into 700001003. What is the right lesson?",
+          "options": [
+            "The patient changed number",
+            "Phone numbers are quantities and should be added up",
+            "A spreadsheet can drop a leading zero, so clean every phone form to one before looking for duplicates",
+            "Delete numbers that start with 7"
+          ],
+          "correct_index": 2,
+          "explanation": "A phone number is an identifier. Spreadsheets may treat it as a number and drop the zero, so convert every form to one plain form before grouping."
+        },
+        {
+          "question": "22 pairs of visits share patient, date, department and fee. What may you say?",
+          "options": [
+            "They are all fake visits",
+            "They are duplicates keyed twice and the clinic stole 21,500",
+            "They are rows that match and need checking against the paper records",
+            "They prove the insurer overpaid"
+          ],
+          "correct_index": 2,
+          "explanation": "A match on the business key is a reason to investigate. It may be a double keying or two real visits, and the audit cannot tell which."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-clinic-1",
+          "title": "First Look: Size, Dates and Blanks",
+          "prompt": "Audit clinic_visits in one row. Return visits (the number of rows), first_visit and last_visit (the earliest and latest visit_date) and no_diagnosis (how many visits have an empty diagnosis_code).",
+          "hint_1": "COUNT(*) counts rows; MIN and MAX work on dates written as year-month-day.",
+          "hint_2": "COUNT(*) minus COUNT(diagnosis_code) counts the empty ones, because COUNT(column) skips empty values.",
+          "hint_3": "SELECT COUNT(*) AS visits, MIN(visit_date) AS first_visit, MAX(visit_date) AS last_visit, COUNT(*) - COUNT(diagnosis_code) AS no_diagnosis FROM clinic_visits",
+          "solution": "SELECT COUNT(*) AS visits, MIN(visit_date) AS first_visit, MAX(visit_date) AS last_visit, COUNT(*) - COUNT(diagnosis_code) AS no_diagnosis FROM clinic_visits",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-clinic-2",
+          "title": "One Department, Three Spellings",
+          "prompt": "The clinic's OPD is typed OPD, Opd and opd with a space after it. Return each department with its number of visits after the spellings are made the same: columns department (in lower case, trimmed) and visits. Sort by visits descending, then department.",
+          "hint_1": "LOWER() makes letters small and TRIM() removes spaces at the ends.",
+          "hint_2": "Group by the cleaned expression, not by the raw column: GROUP BY LOWER(TRIM(department)).",
+          "hint_3": "SELECT LOWER(TRIM(department)) AS department, COUNT(*) AS visits FROM clinic_visits GROUP BY LOWER(TRIM(department)) ORDER BY visits DESC, department",
+          "solution": "SELECT LOWER(TRIM(department)) AS department, COUNT(*) AS visits FROM clinic_visits GROUP BY LOWER(TRIM(department)) ORDER BY visits DESC, department",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-clinic-3",
+          "title": "Birth Dates That Cannot Be True",
+          "prompt": "Sort every patient's birth_date into one problem group: 'day/month/year' when it contains a slash, 'placeholder' when it is exactly 1900-01-01, 'future' when it is after 2025-12-31, otherwise 'ok'. Return problem and patients (how many). Sort by patients descending, then problem.",
+          "hint_1": "A CASE expression tests the conditions in order and uses the first that is true.",
+          "hint_2": "Check for the slash first, because a slashed date would compare wrongly with 2025-12-31. GROUP BY the problem alias.",
+          "hint_3": "SELECT CASE WHEN birth_date LIKE '%/%' THEN 'day/month/year' WHEN birth_date = '1900-01-01' THEN 'placeholder' WHEN birth_date > '2025-12-31' THEN 'future' ELSE 'ok' END AS problem, COUNT(*) AS patients FROM clinic_patients GROUP BY problem ORDER BY patients DESC, problem",
+          "solution": "SELECT CASE WHEN birth_date LIKE '%/%' THEN 'day/month/year' WHEN birth_date = '1900-01-01' THEN 'placeholder' WHEN birth_date > '2025-12-31' THEN 'future' ELSE 'ok' END AS problem, COUNT(*) AS patients FROM clinic_patients GROUP BY problem ORDER BY patients DESC, problem",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-clinic-4",
+          "title": "Visits for Patients Nobody Registered",
+          "prompt": "Find the visits whose patient_id is not in clinic_patients. Return one row: visits (how many) and fees (the sum of their fee).",
+          "hint_1": "Start from clinic_visits and LEFT JOIN clinic_patients on patient_id.",
+          "hint_2": "After a LEFT JOIN, the missing side is NULL: WHERE p.patient_id IS NULL.",
+          "hint_3": "SELECT COUNT(*) AS visits, SUM(v.fee) AS fees FROM clinic_visits v LEFT JOIN clinic_patients p ON p.patient_id = v.patient_id WHERE p.patient_id IS NULL",
+          "solution": "SELECT COUNT(*) AS visits, SUM(v.fee) AS fees FROM clinic_visits v LEFT JOIN clinic_patients p ON p.patient_id = v.patient_id WHERE p.patient_id IS NULL",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-clinic-5",
+          "title": "Visits Keyed Twice",
+          "prompt": "A visit keyed twice has the same patient_id, visit_date, department (ignoring case and spaces) and fee under two visit numbers. Return one row: visit_groups (how many such repeated groups), extra_visits (the extra rows beyond the first of each group) and fees (the fees charged on those extra rows).",
+          "hint_1": "First make a table of groups with GROUP BY and HAVING COUNT(*) > 1, then total it.",
+          "hint_2": "Inside the subquery select n as COUNT(*) and the fee; outside use SUM(n - 1) and SUM((n - 1) * fee).",
+          "hint_3": "SELECT COUNT(*) AS visit_groups, SUM(n - 1) AS extra_visits, SUM((n - 1) * fee) AS fees FROM (SELECT patient_id, visit_date, LOWER(TRIM(department)) AS dept, fee, COUNT(*) AS n FROM clinic_visits GROUP BY patient_id, visit_date, LOWER(TRIM(department)), fee HAVING COUNT(*) > 1)",
+          "solution": "SELECT COUNT(*) AS visit_groups, SUM(n - 1) AS extra_visits, SUM((n - 1) * fee) AS fees FROM (SELECT patient_id, visit_date, LOWER(TRIM(department)) AS dept, fee, COUNT(*) AS n FROM clinic_visits GROUP BY patient_id, visit_date, LOWER(TRIM(department)), fee HAVING COUNT(*) > 1)",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-clinic-6",
+          "title": "The Same Person Registered Twice",
+          "prompt": "Phone numbers are typed three ways (0700 001 003, 0700001003 and +254700001003) and the import dropped some leading zeros (700001003). Make every phone number the plain form 0700001003, then return one row: people (how many phone numbers appear more than once) and extra_registrations (the extra rows beyond the first for those numbers).",
+          "hint_1": "Remove spaces first with REPLACE(CAST(phone AS TEXT), ' ', ''). Then handle three starts: +254..., 0..., and a number that lost its zero.",
+          "hint_2": "Build the key in a subquery with CASE (+254 becomes 0 plus the rest; starts with 0 stays; otherwise add a 0), then GROUP BY the key HAVING COUNT(*) > 1 and total it.",
+          "hint_3": "SELECT COUNT(*) AS people, SUM(n - 1) AS extra_registrations FROM (SELECT phone_key, COUNT(*) AS n FROM (SELECT CASE WHEN REPLACE(CAST(phone AS TEXT), ' ', '') LIKE '+254%' THEN '0' || SUBSTR(REPLACE(phone, ' ', ''), 5) WHEN SUBSTR(REPLACE(CAST(phone AS TEXT), ' ', ''), 1, 1) = '0' THEN REPLACE(CAST(phone AS TEXT), ' ', '') ELSE '0' || REPLACE(CAST(phone AS TEXT), ' ', '') END AS phone_key FROM clinic_patients) GROUP BY phone_key HAVING COUNT(*) > 1)",
+          "solution": "SELECT COUNT(*) AS people, SUM(n - 1) AS extra_registrations FROM (SELECT phone_key, COUNT(*) AS n FROM (SELECT CASE WHEN REPLACE(CAST(phone AS TEXT), ' ', '') LIKE '+254%' THEN '0' || SUBSTR(REPLACE(phone, ' ', ''), 5) WHEN SUBSTR(REPLACE(CAST(phone AS TEXT), ' ', ''), 1, 1) = '0' THEN REPLACE(CAST(phone AS TEXT), ' ', '') ELSE '0' || REPLACE(CAST(phone AS TEXT), ' ', '') END AS phone_key FROM clinic_patients) GROUP BY phone_key HAVING COUNT(*) > 1)",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-clinic-7",
+          "title": "Can the Insurer Claims Be Trusted?",
+          "prompt": "Check clinic_claims in one row with three counts: claims_without_visit (the claim's visit_id is not in clinic_visits), claims_above_fee (amount_claimed is more than the fee of its visit) and paid_above_claimed (amount_paid is more than amount_claimed).",
+          "hint_1": "Three small questions, three scalar subqueries in one SELECT: SELECT (SELECT COUNT(*) ...) AS a, (SELECT COUNT(*) ...) AS b, ...",
+          "hint_2": "claims_without_visit: LEFT JOIN visits and keep v.visit_id IS NULL. claims_above_fee: JOIN visits and compare c.amount_claimed > v.fee.",
+          "hint_3": "SELECT (SELECT COUNT(*) FROM clinic_claims c LEFT JOIN clinic_visits v ON v.visit_id = c.visit_id WHERE v.visit_id IS NULL) AS claims_without_visit, (SELECT COUNT(*) FROM clinic_claims c JOIN clinic_visits v ON v.visit_id = c.visit_id WHERE c.amount_claimed > v.fee) AS claims_above_fee, (SELECT COUNT(*) FROM clinic_claims WHERE amount_paid > amount_claimed) AS paid_above_claimed",
+          "solution": "SELECT (SELECT COUNT(*) FROM clinic_claims c LEFT JOIN clinic_visits v ON v.visit_id = c.visit_id WHERE v.visit_id IS NULL) AS claims_without_visit, (SELECT COUNT(*) FROM clinic_claims c JOIN clinic_visits v ON v.visit_id = c.visit_id WHERE c.amount_claimed > v.fee) AS claims_above_fee, (SELECT COUNT(*) FROM clinic_claims WHERE amount_paid > amount_claimed) AS paid_above_claimed",
+          "evaluation_mode": "exact",
+          "points": 15
+        }
+      ]
+    },
+    {
+      "id": "bp-sacco",
+      "title": "Audit a SACCO's Books",
+      "description": "Find the members, savings, loans and guarantees that break the society's own rules.",
+      "level": "advanced",
+      "prerequisites": [
+        "bp-clinic"
+      ],
+      "estimated_min": 50,
+      "sort_order": 12,
+      "theory_md": "## Hook\nUshirika Wakulima SACCO is a farmers' savings and credit society, and it is invented: the members, ID numbers, savings and loans were generated for this course, and no real member or loan is in them. A savings and credit society holds its members' money and lends it back, so its books must be right in two places: what each member has saved, and what each member owes. The committee asks you to check the 2025 books before the annual meeting.\n\n## Predict\nThe register holds 232 member rows, the contributions table 2,408 rows and the loan table 150 loans. If the society's own rule is that a loan may not exceed three times the member's savings, how many of the 150 loans do you expect to break it, and how many loans were lent to people who are not members in good standing?\n\n## Plain words\nYou use the same audit order as for the clinic (size and dates, blanks, spellings, impossible values, orphans, duplicates), and now add **rule breaks** and **money that does not reconcile**.\n\n- **Duplicate member.** The same person registered twice. ID numbers are typed `90000005`, `9000 0005` and `90.000.005`, so remove spaces and dots before you compare.\n- **Double posting.** A monthly contribution posted twice for the same member and month. A **reversal** is a negative posting that cancels one; look only at positive amounts when you test for doubles.\n- **Orphan.** A contribution or a loan whose `member_id` is not in `sacco_members`: money recorded against nobody.\n- **Rule break.** A row that breaks a rule the organisation wrote for itself. **The \"three times savings\" limit in this lesson is this practice SACCO's own invented rule.** This lesson makes no claim about what any real SACCO, law or regulator requires.\n- **Guarantor.** A member who promises to cover a loan if the borrower cannot. A guarantor is meant to be someone else, so a loan guaranteed by its own borrower is a control that does nothing.\n- **Write-off.** The society decides a loan will not be recovered. Money that arrives after the `written_off_on` date needs an explanation.\n\nTwo techniques do the work. First, **total per member in a subquery, then join**: `SELECT member_id, SUM(amount) AS saved ... GROUP BY member_id`, then compare `principal` with `3 * saved`. Second, **UNION ALL** stacks separate checks into one result.\n\n**What you can and cannot claim.** A broken rule is a row to investigate, not proof of wrongdoing. A loan above the limit may have had an approval that is not in these tables. And the savings total here counts every posting, including the doubles, so the true figure may be lower.\n\n## Diagram\n```diagram\n{\"title\":\"From rows to rule breaks\",\"nodes\":[{\"id\":\"mem\",\"label\":\"Member register\",\"side\":\"business\"},{\"id\":\"sav\",\"label\":\"Contributions by member and month\",\"side\":\"business\"},{\"id\":\"loan\",\"label\":\"Loans and guarantors\",\"side\":\"business\"},{\"id\":\"rep\",\"label\":\"Repayments and write-offs\",\"side\":\"business\"},{\"id\":\"key\",\"label\":\"Clean the ID number\",\"side\":\"tech\"},{\"id\":\"orph\",\"label\":\"Orphans: member not in register\",\"side\":\"tech\"},{\"id\":\"rule\",\"label\":\"Compare each loan with its limit\",\"side\":\"tech\"},{\"id\":\"rec\",\"label\":\"Check money after write-off\",\"side\":\"tech\"},{\"id\":\"list\",\"label\":\"Rows for the committee to check\",\"side\":\"bridge\"}],\"edges\":[[\"mem\",\"key\"],[\"sav\",\"orph\"],[\"mem\",\"orph\"],[\"loan\",\"rule\"],[\"sav\",\"rule\"],[\"rep\",\"rec\"],[\"loan\",\"rec\"],[\"key\",\"list\"],[\"orph\",\"list\"],[\"rule\",\"list\"],[\"rec\",\"list\"]]}\n```\n\n## Worked example\nEvery figure comes from a query on the practice data.\n\n**Size.** 232 member rows, 218 active and 14 left. Contributions cover 2025-01 to 2025-12, with 2,402 positive postings and 6 reversals totalling -15,000. There are 150 loans, issued between 2025-01-02 and 2025-09-27, with a combined principal of 4,999,000. Repayments run from 2025-02-03 to 2025-12-28.\n\n**Members.** After removing spaces and dots, 12 ID numbers appear twice: 12 extra registrations, so 220 different people sit behind 232 rows.\n\n**Savings.** 18 member and month pairs hold a second positive posting. 5 postings, 5,000 in total, belong to a `member_id` that is not in the register.\n\n**Loans.** 7 loans exceed three times the member's savings, by 278,500 in total. 6 loans, 323,000 in principal, went to a member who has left. 3 loans, 201,000 in principal, went to a `member_id` that is not in the register.\n\n**Guarantors.** 5 loans are guaranteed by their own borrower: loans 11, 40, 69, 98 and 127.\n\n**After the write-off.** 4 loans were written off. 4 repayments, 10,000 in total, arrived after the write-off date. 4 loans have been repaid more than twice their principal, by 26,540 above that twice-principal line in total.\n\nOrder the list by money and by control: loans to people outside the register, self-guaranteed loans, and repayments above twice the principal first.\n\n## Case\n```evidence\ncase-sacco-star-fraud-governance-2025\n```\nThe article reports the sector's losses as a figure from SASRA reports and lists weak internal controls among the causes. It is a news report of that figure, not a check of any society's books, which is the job of an audit like this one.\n\n## Bridge\n**Technology side:** clean identifiers before you compare them, total per member in a subquery, join it to the loans, test each rule as one query, and stack the checks with `UNION ALL`. **Business side:** a rule break is a question for the committee: was there an approval, a delay in posting, a mistake in keying? Give them the loan numbers and the amounts, and let them look at the files.\n\n## Try it\nThe practicals below audit the SACCO's books: members registered twice through ID numbers, savings posted twice, savings from members who do not exist, loans above three times savings, loans to members who left or are not in the register, self-guaranteed loans, and repayments after a write-off or above twice the principal.\n\n## Say it back\nIn two or three sentences, explain why the \"three times savings\" rule here is only this practice SACCO's own rule, and why a loan that breaks it is a row to investigate and not a proof of fraud.\n\n## Use it\nThis week, take a loan, savings or credit book you can see (a chama, a shop credit book, a staff loan list). Pick one written rule, for example a maximum loan, and test every row against it. Count the breaks, write down the amount over the limit, and bring the list to the person who approves loans.\n",
+      "quiz": [
+        {
+          "question": "In this lesson the rule 'a loan may not exceed three times savings' is...",
+          "options": [
+            "A Kenyan law",
+            "A rule of the practice SACCO itself, invented for the course",
+            "A rule for every SACCO",
+            "A regulator's percentage"
+          ],
+          "correct_index": 1,
+          "explanation": "The lesson states that the three-times-savings limit is this practice SACCO's own invented rule and makes no claim about any real law or regulator."
+        },
+        {
+          "question": "ID numbers are typed 90000005, 9000 0005 and 90.000.005. What do you do before looking for the same member twice?",
+          "options": [
+            "Sort the table by name",
+            "Delete the shorter ones",
+            "Add the numbers together",
+            "Remove the spaces and dots so each is the plain digits, then group"
+          ],
+          "correct_index": 3,
+          "explanation": "Make every form the same key first. Then GROUP BY the key HAVING COUNT(*) > 1 finds the people registered more than once."
+        },
+        {
+          "question": "How do you test each loan against three times the member's savings?",
+          "options": [
+            "Total the savings per member in a subquery, join it to the loans, and keep principal > 3 * saved",
+            "Compare each loan with the largest single contribution",
+            "Count the loans per member",
+            "Sort loans by interest rate"
+          ],
+          "correct_index": 0,
+          "explanation": "The rule is about total savings, so the contributions must be added up per member before the join."
+        },
+        {
+          "question": "A loan is guaranteed by its own borrower. Why is that a control problem?",
+          "options": [
+            "The guarantor must be older",
+            "It makes the loan cheaper",
+            "A guarantor is meant to be someone else who would cover the loan, so the guarantee protects nothing",
+            "It means the loan was repaid"
+          ],
+          "correct_index": 2,
+          "explanation": "A guarantee only helps if a second person stands behind the loan. A self-guarantee adds no cover."
+        },
+        {
+          "question": "An audit lists 7 loans above the limit. The right statement is...",
+          "options": [
+            "These 7 loans break the written rule and need checking for approvals or mistakes",
+            "Seven members stole money",
+            "The rule is wrong",
+            "The SACCO is insolvent"
+          ],
+          "correct_index": 0,
+          "explanation": "An audit finds rows that break a rule. Whether each has an approval or is an error needs the original files."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-sacco-1",
+          "title": "The Same Member Registered Twice",
+          "prompt": "ID numbers are typed 90000005, 9000 0005 and 90.000.005. Make each the plain digits, then return one row: people (how many ID numbers appear more than once) and extra_registrations (the extra rows beyond the first for those numbers).",
+          "hint_1": "REPLACE(id_number, ' ', '') removes spaces; wrap it in a second REPLACE to remove dots.",
+          "hint_2": "Build the key in a subquery, then GROUP BY the key HAVING COUNT(*) > 1 and total with SUM(n - 1).",
+          "hint_3": "SELECT COUNT(*) AS people, SUM(n - 1) AS extra_registrations FROM (SELECT id_key, COUNT(*) AS n FROM (SELECT REPLACE(REPLACE(CAST(id_number AS TEXT), ' ', ''), '.', '') AS id_key FROM sacco_members) GROUP BY id_key HAVING COUNT(*) > 1)",
+          "solution": "SELECT COUNT(*) AS people, SUM(n - 1) AS extra_registrations FROM (SELECT id_key, COUNT(*) AS n FROM (SELECT REPLACE(REPLACE(CAST(id_number AS TEXT), ' ', ''), '.', '') AS id_key FROM sacco_members) GROUP BY id_key HAVING COUNT(*) > 1)",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-sacco-2",
+          "title": "Savings Posted Twice",
+          "prompt": "A member's monthly contribution should be posted once. Look only at positive amounts. Return one row: member_months (how many member and month pairs have more than one posting) and extra_postings (the extra rows beyond the first of each pair).",
+          "hint_1": "Group the positive postings by member_id and month and keep the groups with more than one row.",
+          "hint_2": "Do it as a subquery: SELECT member_id, month, COUNT(*) AS n ... HAVING COUNT(*) > 1, then COUNT(*) and SUM(n - 1) outside.",
+          "hint_3": "SELECT COUNT(*) AS member_months, SUM(n - 1) AS extra_postings FROM (SELECT member_id, month, COUNT(*) AS n FROM sacco_contributions WHERE amount > 0 GROUP BY member_id, month HAVING COUNT(*) > 1)",
+          "solution": "SELECT COUNT(*) AS member_months, SUM(n - 1) AS extra_postings FROM (SELECT member_id, month, COUNT(*) AS n FROM sacco_contributions WHERE amount > 0 GROUP BY member_id, month HAVING COUNT(*) > 1)",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-sacco-3",
+          "title": "Savings From People Who Do Not Exist",
+          "prompt": "Find contribution postings whose member_id is not in sacco_members. Return one row: postings (how many) and amount (their total).",
+          "hint_1": "LEFT JOIN sacco_members to the contributions and keep the rows where the member side is NULL.",
+          "hint_2": "WHERE m.member_id IS NULL, then COUNT(*) and SUM(c.amount).",
+          "hint_3": "SELECT COUNT(*) AS postings, SUM(c.amount) AS amount FROM sacco_contributions c LEFT JOIN sacco_members m ON m.member_id = c.member_id WHERE m.member_id IS NULL",
+          "solution": "SELECT COUNT(*) AS postings, SUM(c.amount) AS amount FROM sacco_contributions c LEFT JOIN sacco_members m ON m.member_id = c.member_id WHERE m.member_id IS NULL",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-sacco-4",
+          "title": "Loans Above Three Times Savings",
+          "prompt": "The SACCO's rule is that a loan may not exceed three times the member's savings (the sum of all that member's contribution postings). Return one row: loans (how many loans break the rule) and above_limit (the total by which they exceed the limit, principal minus three times savings).",
+          "hint_1": "First total the savings per member in a subquery: SELECT member_id, SUM(amount) AS saved FROM sacco_contributions GROUP BY member_id.",
+          "hint_2": "Join the loans to that subquery and keep principal > 3 * saved, then COUNT(*) and SUM(principal - 3 * saved).",
+          "hint_3": "SELECT COUNT(*) AS loans, SUM(l.principal - 3 * s.saved) AS above_limit FROM sacco_loans l JOIN (SELECT member_id, SUM(amount) AS saved FROM sacco_contributions GROUP BY member_id) s ON s.member_id = l.member_id WHERE l.principal > 3 * s.saved",
+          "solution": "SELECT COUNT(*) AS loans, SUM(l.principal - 3 * s.saved) AS above_limit FROM sacco_loans l JOIN (SELECT member_id, SUM(amount) AS saved FROM sacco_contributions GROUP BY member_id) s ON s.member_id = l.member_id WHERE l.principal > 3 * s.saved",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-sacco-5",
+          "title": "Loans to Members Who Left or Never Existed",
+          "prompt": "Find loans whose member has left (status 'left') or is not in sacco_members at all. Return problem ('member has left' or 'not in register'), loans (how many) and principal (the total). Sort by problem.",
+          "hint_1": "LEFT JOIN sacco_members to the loans. A missing member shows as NULL; a member who left has status = 'left'.",
+          "hint_2": "Use CASE WHEN m.member_id IS NULL THEN 'not in register' ELSE 'member has left' END, filter WHERE m.member_id IS NULL OR m.status = 'left', and GROUP BY problem.",
+          "hint_3": "SELECT CASE WHEN m.member_id IS NULL THEN 'not in register' ELSE 'member has left' END AS problem, COUNT(*) AS loans, SUM(l.principal) AS principal FROM sacco_loans l LEFT JOIN sacco_members m ON m.member_id = l.member_id WHERE m.member_id IS NULL OR m.status = 'left' GROUP BY problem ORDER BY problem",
+          "solution": "SELECT CASE WHEN m.member_id IS NULL THEN 'not in register' ELSE 'member has left' END AS problem, COUNT(*) AS loans, SUM(l.principal) AS principal FROM sacco_loans l LEFT JOIN sacco_members m ON m.member_id = l.member_id WHERE m.member_id IS NULL OR m.status = 'left' GROUP BY problem ORDER BY problem",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-sacco-6",
+          "title": "Guaranteeing Your Own Loan",
+          "prompt": "A guarantor is meant to be someone else. Return the loans where the guarantor is the borrower: columns loan_id and member_id (the borrower). Sort by loan_id.",
+          "hint_1": "Join sacco_guarantors to sacco_loans on loan_id.",
+          "hint_2": "Keep the rows where g.guarantor_id = l.member_id.",
+          "hint_3": "SELECT l.loan_id, l.member_id FROM sacco_guarantors g JOIN sacco_loans l ON l.loan_id = g.loan_id WHERE g.guarantor_id = l.member_id ORDER BY l.loan_id",
+          "solution": "SELECT l.loan_id, l.member_id FROM sacco_guarantors g JOIN sacco_loans l ON l.loan_id = g.loan_id WHERE g.guarantor_id = l.member_id ORDER BY l.loan_id",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-sacco-7",
+          "title": "Money That Arrived After the Write-off, and Loans Paid Back Twice Over",
+          "prompt": "Return two checks as two rows with columns check_name, loans_or_payments and amount: first 'paid after write-off' (the number of repayments dated after the loan's written_off_on date, and their total amount), then 'repaid more than twice the principal' (the number of loans whose repayments total more than twice the principal, and the sum of the amount paid above twice the principal).",
+          "hint_1": "Build each check as its own SELECT and join them with UNION ALL. The write-off check joins repayments to loans and compares r.paid_on > l.written_off_on.",
+          "hint_2": "For the second check, first total the repayments per loan (GROUP BY loan_id), then keep the loans where the total is more than 2 * principal and sum total - 2 * principal.",
+          "hint_3": "SELECT 'paid after write-off' AS check_name, COUNT(*) AS loans_or_payments, SUM(r.amount) AS amount FROM sacco_repayments r JOIN sacco_loans l ON l.loan_id = r.loan_id WHERE l.written_off_on IS NOT NULL AND r.paid_on > l.written_off_on UNION ALL SELECT 'repaid more than twice the principal', COUNT(*), SUM(paid - 2 * principal) FROM (SELECT l.principal AS principal, SUM(r.amount) AS paid FROM sacco_loans l JOIN sacco_repayments r ON r.loan_id = l.loan_id GROUP BY l.loan_id, l.principal HAVING SUM(r.amount) > 2 * l.principal)",
+          "solution": "SELECT 'paid after write-off' AS check_name, COUNT(*) AS loans_or_payments, SUM(r.amount) AS amount FROM sacco_repayments r JOIN sacco_loans l ON l.loan_id = r.loan_id WHERE l.written_off_on IS NOT NULL AND r.paid_on > l.written_off_on UNION ALL SELECT 'repaid more than twice the principal', COUNT(*), SUM(paid - 2 * principal) FROM (SELECT l.principal AS principal, SUM(r.amount) AS paid FROM sacco_loans l JOIN sacco_repayments r ON r.loan_id = l.loan_id GROUP BY l.loan_id, l.principal HAVING SUM(r.amount) > 2 * l.principal)",
+          "evaluation_mode": "exact",
+          "points": 15
+        }
+      ]
+    },
+    {
       "id": "bp-capstone",
       "title": "Capstone: The Owner's Briefing",
       "description": "Pull everything together: find the biggest money leaks in Mwangi Trading Co., put a value on each and write findings an owner can act on and check.",
       "level": "advanced",
       "prerequisites": [
-        "bp-scale"
+        "bp-sacco"
       ],
       "estimated_min": 60,
-      "sort_order": 11,
+      "sort_order": 13,
       "theory_md": "## Hook\nThe owner of Mwangi Trading Co. says: \"Understand my business. Find the money. Tell me what to do and how we will know it worked.\" You now have every skill needed: audit, model, connect, reconcile, and the stock, margin, cash and investigation methods. What is left is the hardest part, which is to say it in a way the owner can act on and check.\n\n## Predict\nYou will rank five leaks in the shop by their value in money: dead stock, expired or expiring stock, supplier price rises, unpaid credit over 90 days and utilities above normal. Which do you expect to be the largest, and is the largest one a loss?\n\n## Plain words\nEvery significant finding should answer nine questions:\n\n| Part | Question |\n|---|---|\n| **What happened** | the fact, in one sentence |\n| **Why it matters** | the consequence for the business |\n| **Evidence** | the numbers and where they came from |\n| **Financial impact** | an estimate in money, labelled as an estimate |\n| **Urgency** | today, this week or this month |\n| **Recommended action** | something the owner can actually do |\n| **Expected result** | what should improve |\n| **Confidence** | low, medium or high, and why |\n| **Monitoring** | what to watch, and for how long |\n\n**Estimated versus measured.** Put the **estimated** impact in one field and the **measured** impact in another, and leave the measured one empty until it has been measured. Never copy an estimate into the measured field.\n\n**The five leaks in this business.** Combine what you learned: **dead stock** (lesson 5), **expired or expiring stock** (5), **supplier price rises** (6 and 8), **old unpaid credit** (7) and **utilities above normal** (7 and 9). Each has a value, and together they tell the owner where to start.\n\n```sql\nSELECT 'example leak' AS leak, 1000 AS amount\nUNION ALL SELECT 'another', 500\nORDER BY amount DESC;\n```\n\n**Before you present.** Re-check each number, state your limits (one stock count, one year of data, no proof of cause) and recommend actions the owner can decide on. Consequential actions, such as stopping credit to a customer, are the owner's decision, not the system's. Calculating and reporting an overdue balance is safe to do without asking; stopping credit or writing off a debt is not.\n\n## Diagram\n```diagram\n{\"title\":\"From data to a finding the owner can act on\",\"nodes\":[{\"id\":\"ask\",\"label\":\"Owner: find the money\",\"side\":\"business\"},{\"id\":\"audit\",\"label\":\"Audit and model the data\",\"side\":\"tech\"},{\"id\":\"leaks\",\"label\":\"Measure the five leaks\",\"side\":\"tech\"},{\"id\":\"find\",\"label\":\"Nine-part finding with evidence\",\"side\":\"bridge\"},{\"id\":\"est\",\"label\":\"Estimated impact, labelled\",\"side\":\"business\"},{\"id\":\"dec\",\"label\":\"Owner decides the action\",\"side\":\"business\"},{\"id\":\"meas\",\"label\":\"Measured impact filled in later\",\"side\":\"tech\"}],\"edges\":[[\"ask\",\"audit\"],[\"audit\",\"leaks\"],[\"leaks\",\"find\"],[\"find\",\"est\"],[\"est\",\"dec\"],[\"dec\",\"meas\"]]}\n```\n\n## Worked example\nThe five leaks, in money, as at 31 December 2025:\n\n| Leak | Amount |\n|---|---|\n| Unpaid credit over 90 days | 1,821,032 |\n| Dead stock | 540,924 |\n| Supplier price rises (Q4 extra cost) | 232,467 |\n| Utilities above normal | 121,100 |\n| Expired or expiring stock | 104,925 |\n\nThe largest is not a loss at all: it is money customers owe, so the careful word is \"overdue\", and the first step is to ask for it. The utilities figure is October to December spend (205,500) minus three times the average monthly spend before October (28,133 a month, so about 84,400). Do not simply add the five together and call the total \"losses\", because they are different kinds of money.\n\nThe owner's scorecard for the whole year gives the frame: revenue 31,524,349, gross profit 6,309,423, expenses 5,914,700 and profit after expenses 394,723, which is about 1.3% of revenue. Receivables are 3,452,648 and stock at cost is 2,527,033.\n\nNow write one finding in full, for dead stock. **What happened:** four products (vet syringe pack, wire mesh, files pack x10 and bandage roll) have stock but no sale since 2 October. **Why it matters:** 540,924 of cash at cost sits on shelves, about 21% of stock value. **Evidence:** the 31 December stock count and the last sale date of each product. **Financial impact (estimated):** the owner's log expected a saving of 150,000 from the first two products. **Urgency:** this month. **Action:** stop reordering and discount by 20 percent, if the owner agrees. **Expected result:** cash released from stock. **Confidence:** medium, because there is one stock count and one year of sales. **Monitoring:** re-run the dead-stock query monthly. In the decision log, action 1 measured a saving of 62,000, which is 41% of the 150,000 expected. The measured field holds 62,000 and the estimate stays 150,000. Neither replaces the other.\n\n## Case\n```evidence\ncase-bizsolver-keystone-icu-2006\n```\nThe study states the baseline, the unit and the measurement interval, and reports a measured result apart from the hope. Your finding needs the same: an estimate now, a measured figure later, and a monitoring plan between them.\n\n## Bridge\n**Technology side:** every number comes from a query you can re-run, estimated and measured impacts live in separate fields, and the finding lists its limits. **Business side:** the owner gets a prioritised list in shillings, each with an action they can decide on, a confidence level and a way to check later whether it worked.\n\n## Try it\nThe practicals below pull it together. You return the five biggest leaks in money, build the owner's scorecard for the year (revenue, gross profit, expenses, profit after expenses, receivables and stock value), and in Python write `build_finding(**fields)`, which refuses a finding with a missing part and never copies the estimate into the measured field.\n\n## Say it back\nExplain in two or three sentences what a good finding contains beyond the number, and why the estimated and the measured impact are kept apart.\n\n## Use it\nChoose one problem you have found at work. Write it as a finding with all nine parts, putting a figure in the estimate and leaving the measured field empty. Add the date on which you will measure it and the query or count you will use.",
       "quiz": [
         {

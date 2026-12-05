@@ -93,7 +93,7 @@ const api = {
   },
   tutor: {
     modes: () => ipcRenderer.invoke('tutor:modes'),
-    selfTest: (userId: string) => ipcRenderer.invoke('tutor:selftest', userId),
+    selfTest: (userId: string, full?: boolean) => ipcRenderer.invoke('tutor:selftest', userId, full),
   },
   evidence: {
     list: () => ipcRenderer.invoke('evidence:list'),

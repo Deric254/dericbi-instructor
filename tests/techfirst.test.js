@@ -71,7 +71,7 @@ test('the academy is its own module of 9 gated lessons and does not change the o
   const g = db.getDb()
   const count = (m) => g.prepare('SELECT COUNT(*) c FROM lessons WHERE module = ?').get(m).c
   assert.equal(count('techfirst'), 9)
-  assert.equal(count('foundations'), 8); assert.equal(count('founder'), 12); assert.equal(count('aiml'), 12); assert.equal(count('sql'), 10)
+  assert.equal(count('foundations'), 8); assert.equal(count('founder'), 12); assert.equal(count('aiml'), 12); assert.equal(count('sql'), 18)
   assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'techfirst' AND mastery_required = 1").get().c, 9)
 })
 
@@ -174,7 +174,7 @@ test('the academy is wired into every place a course lives', () => {
   assert.match(src('src/components/ui/LearningPlan.tsx'), /techfirst: 'Technology First Principles'/)
   assert.match(src('src/pages/SqlAcademy.tsx'), /techfirst: \{[\s\S]*?placement: false/)
   assert.match(src('src/pages/SqlAcademy.tsx'), /\^\(bp\|fd\|fo\|ml\|tf\)-/)
-  assert.match(src('electron/services/sql.service.ts'), /startsWith\('ex_tf-'\)/)
+  assert.match(src('electron/services/universe.ts'), /'ex_tf-'/)
   assert.match(src('electron/services/setup.service.ts'), /techfirst\/curriculum\.json/)
   assert.match(src('electron/services/fieldwork.ts'), /'## Use it', '## Do this in real life'/, 'every academy sets its task in its own Use it section')
   assert.match(src('electron/services/progress.service.ts'), /'techfirst'/)

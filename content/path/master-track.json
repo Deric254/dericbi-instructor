@@ -82,19 +82,13 @@
           "lesson": "py-basics"
         },
         {
-          "planned": "py-errors-files",
-          "side": "tech",
-          "summary": "try, except, raise, debugging, logging, with open, pathlib; reading and writing CSV, JSON, XML and Excel with openpyxl."
+          "lesson": "py-errors-files"
         },
         {
-          "planned": "py-structures-modules",
-          "side": "tech",
-          "summary": "lists, dictionaries, tuples and sets in depth, comprehensions, modules, pip, requirements.txt."
+          "lesson": "py-structures-modules"
         },
         {
-          "planned": "py-oop",
-          "side": "tech",
-          "summary": "classes and dataclasses; build a SalesRecord validator."
+          "lesson": "py-oop"
         },
         {
           "lesson": "py-pandas-intro"
@@ -118,9 +112,7 @@
           "lesson": "python-automation"
         },
         {
-          "planned": "py-testing",
-          "side": "tech",
-          "summary": "pytest, type hints, clean and reusable code."
+          "lesson": "py-testing"
         },
         {
           "lesson": "fd-cash"
@@ -172,14 +164,10 @@
           "lesson": "sql-case"
         },
         {
-          "planned": "sql-ddl-keys",
-          "side": "tech",
-          "summary": "CREATE TABLE, data types, primary and foreign keys, UNIQUE, CHECK, NOT NULL."
+          "lesson": "sql-ddl-keys"
         },
         {
-          "planned": "sql-dml-safe",
-          "side": "tech",
-          "summary": "INSERT, UPDATE, DELETE, safe changes, upsert."
+          "lesson": "sql-dml-safe"
         },
         {
           "lesson": "sql-joins"
@@ -194,34 +182,22 @@
           "lesson": "sql-window"
         },
         {
-          "planned": "sql-design",
-          "side": "tech",
-          "summary": "normalisation 1NF to 3NF; design the retail schema."
+          "lesson": "sql-design"
         },
         {
-          "planned": "sql-transactions-acid",
-          "side": "tech",
-          "summary": "BEGIN, COMMIT, ROLLBACK, atomicity, isolation levels, locks, deadlocks, write-ahead logging."
+          "lesson": "sql-transactions-acid"
         },
         {
-          "planned": "sql-indexes-plans",
-          "side": "tech",
-          "summary": "B-tree indexes, EXPLAIN ANALYZE, when an index hurts."
+          "lesson": "sql-indexes-plans"
         },
         {
-          "planned": "sql-views-routines",
-          "side": "tech",
-          "summary": "views, materialised views, functions, stored procedures, triggers."
+          "lesson": "sql-views-routines"
         },
         {
-          "planned": "sql-security-rbac",
-          "side": "tech",
-          "summary": "roles, GRANT and REVOKE, least privilege, row-level security in PostgreSQL, SQL injection, backup and restore drill."
+          "lesson": "sql-security-rbac"
         },
         {
-          "planned": "sql-dialects",
-          "side": "tech",
-          "summary": "PostgreSQL versus SQL Server versus SQLite."
+          "lesson": "sql-dialects"
         },
         {
           "lesson": "fd-price"
@@ -764,6 +740,12 @@
         },
         {
           "lesson": "bp-scale"
+        },
+        {
+          "lesson": "bp-clinic"
+        },
+        {
+          "lesson": "bp-sacco"
         },
         {
           "lesson": "de-system-design"

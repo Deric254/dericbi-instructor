@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "note": "Cases and history for the SQL academy, lessons 11 to 18 (keys, safe changes, design, transactions, indexes, views, security, dialects). Each entry was written from a page opened on the checked date.",
+  "entries": [
+    {
+      "id": "case-sql-excel-gene-dates",
+      "kind": "case",
+      "title": "Gene names turned into dates: a spreadsheet that guessed the type",
+      "text": "In 2016 Genome Biology published a study of gene lists in supplementary Excel files from 18 journals, papers from 2005 to 2015. The authors screened 35,175 supplementary Excel files and found 7,467 gene lists attached to 3,597 papers. Excel with default settings converts some gene names into dates or floating-point numbers: SEPT2 becomes 2-Sep, MARCH1 becomes 1-Mar, and the RIKEN identifier 2310009E13 becomes 2.31E+13. The authors confirmed gene name errors in 987 files from 704 articles, 19.6% of the published articles with Excel gene lists. They note the problem was first described in 2004.",
+      "takeaway": "A tool that guesses a column's type will quietly change values that were never numbers or dates. Declaring the type, and rejecting what does not fit, is what CREATE TABLE is for.",
+      "concepts": [
+        "data-types"
+      ],
+      "source": {
+        "publisher": "Genome Biology (BMC)",
+        "title": "Gene name errors are widespread in the scientific literature",
+        "url": "https://genomebiology.biomedcentral.com/articles/10.1186/s13059-016-1044-7"
+      },
+      "checked": "2026-12-04"
+    },
+    {
+      "id": "case-sql-atlassian-2022",
+      "kind": "case",
+      "title": "Atlassian, April 2022: a script given the wrong kind of ID",
+      "text": "In April 2022 Atlassian deleted 883 customer sites, affecting 775 customers, when a script meant to remove a legacy app was given site IDs instead of app IDs. Atlassian's review says the deletion interface accepted both kinds of ID without checking which was passed. The script was peer-reviewed, and staging tests did not catch the error because the IDs did not exist in staging. A first production run on 30 sites worked; the second run began at 07:38 UTC on 5 April and deleted the sites. Atlassian says it was not a cyberattack and that no customer lost more than five minutes of data, but restoring took until 18 April and the outage lasted up to 14 days for some customers.",
+      "takeaway": "A bulk change is only as safe as the list it runs on. Check what the statement will touch before it runs, keep a restore path, and test with data shaped like production.",
+      "concepts": [
+        "data-quality"
+      ],
+      "source": {
+        "publisher": "Atlassian",
+        "title": "Post-Incident Review on the April 2022 outage",
+        "url": "https://www.atlassian.com/blog/atlassian-engineering/post-incident-review-april-2022-outage"
+      },
+      "checked": "2026-12-04"
+    },
+    {
+      "id": "history-sql-codd-1970",
+      "kind": "history",
+      "title": "1970: Codd's relational model introduces primary keys, foreign keys and normal form",
+      "text": "In June 1970 E. F. Codd of IBM Research in San Jose published A Relational Model of Data for Large Shared Data Banks in Communications of the ACM. He defines a primary key as a domain, or combination of domains, whose values uniquely identify each element of a relation, and a foreign key as a domain whose values are drawn from the primary key of some relation. He introduces a normal form and a normalization step, which removes relations nested inside relations. His stated motivations include data independence (programs should not depend on how data is physically stored) and stating redundancies as constraints that the system can check.",
+      "takeaway": "Keys, foreign keys and normalisation are not syntax tricks. They were designed so that each fact is stored once and the system can check that the data agrees with itself.",
+      "concepts": [
+        "tables-keys"
+      ],
+      "source": {
+        "publisher": "Communications of the ACM (copy hosted by the University of Pennsylvania)",
+        "title": "A Relational Model of Data for Large Shared Data Banks",
+        "url": "https://www.engineering.upenn.edu/~zives/03f/cis550/codd.pdf"
+      },
+      "checked": "2026-12-04"
+    },
+    {
+      "id": "history-sql-gray-transactions-1981",
+      "kind": "history",
+      "title": "1981: Jim Gray defines the transaction",
+      "text": "In June 1981 Jim Gray, at Tandem Computers, wrote The Transaction Concept: Virtues and Limitations (Tandem TR 81.3), later published at the Seventh International Conference on Very Large Databases. He describes a transaction as a transformation of state with three properties: atomicity (it either commits, so all its actions are done, or aborts, so none of its effects survive), durability (effects of a committed transaction survive failures) and consistency (it moves the system from one consistent state to another). To support this he describes undo and redo log records kept in stable storage, and says commit is signalled by writing a commit record to the log.",
+      "takeaway": "All-or-nothing changes and a log written before the data are old, deliberate ideas. BEGIN, COMMIT and ROLLBACK are how you ask the database for them.",
+      "concepts": [
+        "database-purpose"
+      ],
+      "source": {
+        "publisher": "Tandem Computers (Jim Gray papers archive)",
+        "title": "The Transaction Concept: Virtues and Limitations",
+        "url": "https://jimgray.azurewebsites.net/papers/theTransactionConcept.pdf"
+      },
+      "checked": "2026-12-04"
+    },
+    {
+      "id": "case-sql-improvmx-index-2025",
+      "kind": "case",
+      "title": "ImprovMX, October 2025: a query that stopped using its index",
+      "text": "ImprovMX's post-mortem dated 8 October 2025 describes slow email delivery. Traffic rose at 10:02 and service degraded at 10:22 (Eastern time, per the post). The company says it mistakenly modified a resource-intensive SQL query so that it no longer used the SQL index, and that on heavy traffic this overloaded the SQL servers and delayed deliveries. Lowering connections per mail server and tuning the InnoDB cache did not help. Reverting the query at 11:02 started the recovery, which was complete at 11:23. Follow-up actions include adding a proper index to the table and alerting on slow SQL queries.",
+      "takeaway": "Whether a query uses an index decides how it behaves under load, and a small rewrite can change that. Read the plan, and watch for slow queries before users do.",
+      "concepts": [
+        "scale-cost"
+      ],
+      "source": {
+        "publisher": "ImprovMX",
+        "title": "Post Mortem: Slow SQL Queries and Missing SQL Indexes",
+        "url": "https://improvmx.com/blog/post-mortem-2025-10-08"
+      },
+      "checked": "2026-12-04"
+    },
+    {
+      "id": "history-sql-system-r-views-1981",
+      "kind": "history",
+      "title": "1981: System R's authors describe views and GRANT",
+      "text": "In October 1981 seventeen IBM researchers published A History and Evaluation of System R in Communications of the ACM. They report that any SQL query can be used as the definition of a view, and that a view can be updated only if it derives from a single table. Views let users define alternative versions of the data, such as an employee view with salaries hidden. System R's authorization worked through privileges given and taken back with the SQL GRANT and REVOKE statements, with a GRANT option to pass a privilege on, and revoking a grant removes the chain of privileges derived from it. The authors say users found views powerful but not fully transparent because of the update restriction.",
+      "takeaway": "A view is a saved, named query, and it has been a way to show people only the part of the data they need since the first SQL system. The update limits are part of that history too.",
+      "concepts": [
+        "access-control"
+      ],
+      "source": {
+        "publisher": "Communications of the ACM (copy hosted by UC Berkeley)",
+        "title": "A History and Evaluation of System R",
+        "url": "https://dsf.berkeley.edu/cs262/2005/SystemR.pdf"
+      },
+      "checked": "2026-12-04"
+    },
+    {
+      "id": "case-sql-talktalk-2015",
+      "kind": "case",
+      "title": "TalkTalk, October 2015: SQL injection on old web pages",
+      "text": "The UK Information Commissioner's Office says an attack on TalkTalk ran from 15 to 21 October 2015 using SQL injection on three legacy web pages inherited in a 2009 acquisition. It reached a customer database: 156,959 customers had personal details accessed, and 15,656 of them also had bank account numbers and sort codes accessed. The ICO found the vulnerable pages had not been removed or secured, the database software was outdated with a fix released over three and a half years earlier not applied, and two earlier SQL injection attacks in July and September 2015 had gone unaddressed. It issued a 400,000 pound penalty, its largest at the time.",
+      "takeaway": "SQL injection is old and well understood, and it still works wherever input is pasted into a query and the account behind it can read too much. Patch, parameterise, and give each account only what it needs.",
+      "concepts": [
+        "access-control"
+      ],
+      "source": {
+        "publisher": "Information Commissioner's Office (UK)",
+        "title": "TalkTalk cyber attack: how the ICO investigation unfolded",
+        "url": "https://ico.org.uk/about-the-ico/media-centre/talktalk-cyber-attack-how-the-ico-investigation-unfolded"
+      },
+      "checked": "2026-12-04"
+    },
+    {
+      "id": "history-sql-postgres-lineage",
+      "kind": "history",
+      "title": "From POSTGRES to PostgreSQL: SQL arrives in 1994",
+      "text": "The PostgreSQL documentation records that Berkeley began implementing POSTGRES in 1986 under Michael Stonebraker, and the Berkeley project officially ended with Version 4.2. In 1994 Andrew Yu and Jolly Chen added an SQL interpreter, replacing the PostQUEL query language, and the result was released as Postgres95. By 1996 the project chose the name PostgreSQL to reflect its SQL capability and its link to the original POSTGRES, and restarted version numbers at 6.0. The page notes that the libpq library is still named after PostQUEL.",
+      "takeaway": "Each database has its own history, and SQL was added to some engines after they were designed. That is one reason the same standard language behaves a little differently in each.",
+      "concepts": [
+        "client-server"
+      ],
+      "source": {
+        "publisher": "PostgreSQL Global Development Group",
+        "title": "PostgreSQL documentation: A Brief History of PostgreSQL",
+        "url": "https://www.postgresql.org/docs/current/history.html"
+      },
+      "checked": "2026-12-04"
+    }
+  ]
+}

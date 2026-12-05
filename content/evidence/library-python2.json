@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "note": "Cases and history for the Python academy, second set (errors and files, structures and modules, classes, testing).",
+  "entries": [
+    {
+      "id": "case-py2-cloudflare-2025",
+      "kind": "case",
+      "title": "Cloudflare, 2025: a file grew past a limit and the code panicked",
+      "text": "On 18 November 2025 customers on Cloudflare's new FL2 proxy engine saw HTTP 5xx errors. Cloudflare's post-mortem says a change to database permissions made a query output multiple entries into a Bot Management feature file, and that file doubled in size. The software had a limit on the size of the feature file that was below its doubled size: the limit was 200 features, against about 60 in use, because memory is preallocated for performance. When the limit was hit the system panicked, and the resulting panic message was 'called Result::unwrap() on an Err value'. Cloudflare states the issue was not caused by a cyber attack. Its list of follow-up work includes hardening ingestion of Cloudflare-generated configuration files and reviewing failure modes for error conditions across core proxy modules. Its timeline lists all services as resolved at 17:06 UTC.",
+      "takeaway": "A file you produced yourself can still arrive in a shape your code did not expect. Decide in advance what the code does when an input is too big or malformed, and treat internal files with the same care as user input.",
+      "concepts": [
+        "debugging-method",
+        "file-formats"
+      ],
+      "source": {
+        "publisher": "Cloudflare",
+        "title": "Cloudflare outage on November 18, 2025",
+        "url": "https://blog.cloudflare.com/18-november-2025-outage/"
+      },
+      "checked": "2026-12-04"
+    },
+    {
+      "id": "case-py2-left-pad-2016",
+      "kind": "case",
+      "title": "npm, 2016: one tiny package removed, thousands of projects broken",
+      "text": "On Tuesday 22 March 2016, shortly after 2:30 pm Pacific time, a package author unpublished his kik package and 272 other packages from npm, including left-pad, without warning to developers of dependent projects. npm's post says the removal impacted many thousands of projects and that it saw hundreds of failures per minute. A replacement left-pad was published within ten minutes, but errors continued because some dependency chains, for example through line-numbers, explicitly requested version 0.0.3. npm republished the original 0.0.3 from a backup. Its post gives the duration of the disruption as 2.5 hours and says it would make it harder to un-publish a version if doing so would break other packages.",
+      "takeaway": "Code you import is a dependency you do not control. Record the exact packages and versions your project needs so you know what it relies on and can rebuild it.",
+      "concepts": [
+        "program-steps"
+      ],
+      "source": {
+        "publisher": "npm blog",
+        "title": "kik, left-pad, and npm",
+        "url": "https://blog.npmjs.org/post/141577284765/kik-left-pad-and-npm"
+      },
+      "checked": "2026-12-04"
+    },
+    {
+      "id": "case-py2-pep557-2017",
+      "kind": "history",
+      "title": "PEP 557, 2017: Python adds data classes",
+      "text": "PEP 557, written by Eric V. Smith and created on 2 June 2017, proposed adding Data Classes to the standard library; its stated Python version is 3.7 and its status is Final. The abstract describes them as 'mutable namedtuples with defaults' and says they save you from writing and maintaining generated methods such as __init__ and __repr__. Among its design points, the PEP says a namedtuple can be accidentally compared to any other with the same number of fields, and that a default of type list, dict or set should be rejected, with default_factory as the alternative. The PEP names TypeError for that rejection; the current dataclasses documentation says ValueError is raised for an unhashable default.",
+      "takeaway": "A class can carry the rules of a record once, instead of every script repeating them. Mutable defaults are a known trap serious enough that the language feature refuses them.",
+      "concepts": [
+        "data-types"
+      ],
+      "source": {
+        "publisher": "Python Enhancement Proposals",
+        "title": "PEP 557 - Data Classes",
+        "url": "https://peps.python.org/pep-0557/"
+      },
+      "checked": "2026-12-05"
+    },
+    {
+      "id": "case-py2-knight-order-2013",
+      "kind": "case",
+      "title": "Knight Capital, 2012: old code, a new flag and no retest",
+      "text": "The SEC's order of 16 October 2013 (Release 70694) describes how, from 27 July 2012, Knight deployed new code for the Retail Liquidity Program in stages; one technician did not copy the new code to one of the eight servers. The new code repurposed a flag that had once activated old Power Peg code, so orders with the flag sent to the eighth server triggered the defective Power Peg code still on it. The order says Knight did not retest the Power Peg code after moving a function in 2005, and did not have a second technician review the deployment or written procedures requiring one. On 1 August 2012 it obtained over 4 million executions in 154 stocks for more than 397 million shares and lost over 460 million dollars. 97 automated emails were sent before the open and personnel generally did not review them. Knight agreed to a 12 million dollar penalty.",
+      "takeaway": "Code that nobody has tested recently can fail when something near it changes. Automated tests are a cheap, repeatable check that old behaviour still holds after each change.",
+      "concepts": [
+        "debugging-method"
+      ],
+      "source": {
+        "publisher": "U.S. Securities and Exchange Commission",
+        "title": "In the Matter of Knight Capital Americas LLC, Order Instituting Administrative and Cease-and-Desist Proceedings (Release No. 70694)",
+        "url": "https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf"
+      },
+      "checked": "2026-12-05"
+    }
+  ]
+}

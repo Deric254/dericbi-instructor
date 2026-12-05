@@ -16,7 +16,7 @@ export interface TutorMode {
   id: string; label: string; heading: string; instruction: string
   primary?: boolean; ask?: string; needs_input?: boolean; temperature?: number; evidence?: boolean
 }
-export interface GoldenCase { id: string; question: string; context: { type: string; lesson?: string; exercise?: string }; must_any?: string[]; must_not?: string[]; why: string }
+export interface GoldenCase { id: string; question: string; context: { type: string; lesson?: string; exercise?: string }; must_any?: string[]; must_not?: string[]; why: string; quick?: boolean; group?: string }
 export interface TutorConfig {
   default_temperature: number
   modules: Record<string, { label: string; note: string }>
@@ -41,7 +41,7 @@ export function loadTutorConfig(file = getContentPath('path/tutor.json')): Tutor
       return ok
     })
     const okModules = c.modules && typeof c.modules === 'object' && Object.values(c.modules).every((m: any) => m && str(m.label) && typeof m.note === 'string')
-    const okGolden = Array.isArray(c.golden) && c.golden.every((g: any) => g && str(g.id) && str(g.question) && g.context && str(g.context.type) && str(g.why) && regexes(g.must_any) && regexes(g.must_not))
+    const okGolden = Array.isArray(c.golden) && c.golden.every((g: any) => g && str(g.id) && str(g.question) && g.context && str(g.context.type) && str(g.why) && regexes(g.must_any) && regexes(g.must_not) && (g.quick === undefined || typeof g.quick === 'boolean') && (g.group === undefined || str(g.group)))
     if (!okModes || !okModules || !okGolden || !Array.isArray(c.guardrails) || !c.guardrails.every(str)) return null
     const t = typeof c.default_temperature === 'number' && c.default_temperature >= 0 && c.default_temperature <= 1 ? c.default_temperature : 0.7
     return { default_temperature: t, modules: c.modules, guardrails: c.guardrails, modes: c.modes, golden: c.golden }

@@ -37,6 +37,16 @@ const DATASETS = {
   'ds-de-messy-contacts': { table: 'messy_contacts', file: 'de_messy_contacts.csv' },
   'ds-de-llm-requests': { table: 'llm_requests', file: 'de_llm_requests.csv' },
   // Business Problem Solver academy
+  // The clinic and the SACCO (practice companies for the audit lessons)
+  'ds-clinic-patients': { table: 'clinic_patients', file: 'clinic_patients.csv' },
+  'ds-clinic-visits': { table: 'clinic_visits', file: 'clinic_visits.csv' },
+  'ds-clinic-dispensing': { table: 'clinic_dispensing', file: 'clinic_dispensing.csv' },
+  'ds-clinic-claims': { table: 'clinic_claims', file: 'clinic_claims.csv' },
+  'ds-sacco-members': { table: 'sacco_members', file: 'sacco_members.csv' },
+  'ds-sacco-contributions': { table: 'sacco_contributions', file: 'sacco_contributions.csv' },
+  'ds-sacco-loans': { table: 'sacco_loans', file: 'sacco_loans.csv' },
+  'ds-sacco-repayments': { table: 'sacco_repayments', file: 'sacco_repayments.csv' },
+  'ds-sacco-guarantors': { table: 'sacco_guarantors', file: 'sacco_guarantors.csv' },
   'ds-shop-suppliers': { table: 'shop_suppliers', file: 'shop_suppliers.csv' },
   'ds-shop-products': { table: 'shop_products', file: 'shop_products.csv' },
   'ds-shop-customers': { table: 'shop_customers', file: 'shop_customers.csv' },

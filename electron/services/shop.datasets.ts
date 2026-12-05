@@ -1,5 +1,6 @@
 import path from 'path'
 import fs from 'fs'
+import { prng, type CompanyDataset } from './company-kit'
 
 // Practice data for the Business Problem Solver academy: "Mwangi Trading Co.", a small trading business with a
 // grocery, hardware, pharmacy, agrovet and stationery shop across three branches, one year of trading (2025).
@@ -12,9 +13,7 @@ export const SHOP_VERSION = 1
 export const SHOP_VERSION_FILE = '.shop-version'
 export const SHOP_AS_OF = '2025-12-31'
 
-export interface ShopDataset {
-  id: string; name: string; description: string; file: string; table: string; rows: number; cols: string[]
-}
+export type ShopDataset = CompanyDataset
 
 export const SHOP_DATASETS: ShopDataset[] = [
   { id: 'ds-shop-suppliers', name: 'Shop Suppliers', description: 'The eight suppliers of Mwangi Trading Co.', file: 'shop_suppliers.csv', table: 'shop_suppliers', rows: 8,
@@ -44,18 +43,6 @@ export const SHOP_DATASETS: ShopDataset[] = [
   { id: 'ds-shop-actions', name: 'Shop Decision Log', description: 'What the owner found, decided and did, with the saving expected and the saving measured afterwards', file: 'shop_actions.csv', table: 'shop_actions', rows: 6,
     cols: ['action_id', 'finding', 'decided_on', 'action', 'status', 'expected_saving', 'measured_on', 'measured_saving'] },
 ]
-
-/** Small deterministic PRNG (mulberry32): same seed, same data, on every machine. */
-function prng(seed: number): () => number {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6D2B79F5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
 
 const DAY = 86_400_000
 const BASE = Date.UTC(2025, 0, 1)

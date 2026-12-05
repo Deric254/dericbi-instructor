@@ -40,7 +40,7 @@ test('the academy is its own module of 8 lessons and does not change the others'
   const g = db.getDb()
   const count = (m) => g.prepare('SELECT COUNT(*) c FROM lessons WHERE module = ?').get(m).c
   assert.equal(count('foundations'), 8)
-  assert.equal(count('sql'), 10); assert.equal(count('dataeng'), 21); assert.equal(count('bizsolver'), 11)
+  assert.equal(count('sql'), 18); assert.equal(count('dataeng'), 21); assert.equal(count('bizsolver'), 13)
   assert.equal(g.prepare("SELECT DISTINCT exercise_type t FROM exercises WHERE lesson_id LIKE 'fd-%'").all().map((r) => r.t).join(), 'sql_query')
   assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'foundations' AND mastery_required = 1").get().c, 8)
 })
@@ -162,7 +162,7 @@ test('the academy is wired into every place a course lives, and the other academ
   assert.match(src('src/components/ui/GlobalInstructor.tsx'), /'foundations'/)
   assert.match(src('src/components/ui/LearningPlan.tsx'), /foundations: 'Start Here'/)
   assert.match(src('src/pages/SqlAcademy.tsx'), /foundations: \{[\s\S]*?skillMap: false/)
-  assert.match(src('electron/services/sql.service.ts'), /startsWith\('ex_fd-'\)/)
+  assert.match(src('electron/services/universe.ts'), /'ex_fd-'/)
   assert.match(src('electron/services/setup.service.ts'), /foundations\/curriculum\.json/)
   assert.match(h.req('services/tutor').appDescription(), /Start Here \(8 lessons/)
   assert.match(src('src/styles/globals.css'), /--fd-color:\s+#a3e635/)

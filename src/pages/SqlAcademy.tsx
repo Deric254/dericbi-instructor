@@ -31,6 +31,8 @@ import type { Lesson, NavSection, SqlResult } from '../types'
 type View = 'lessons' | 'lesson' | 'playground' | 'mydbs' | 'skills' | 'placement'
 
 const DATAENG_TABLES = 'customers, orders, raw_events, pipeline_runs, ml_features, llm_requests, messy_contacts'
+const CLINIC_TABLES = 'clinic_patients, clinic_visits, clinic_dispensing, clinic_claims'
+const SACCO_TABLES = 'sacco_members, sacco_contributions, sacco_loans, sacco_repayments, sacco_guarantors'
 const SHOP_TABLES = 'shop_sales, shop_sale_items, shop_products, shop_customers, shop_suppliers, shop_purchases, shop_batches, shop_payments, shop_refunds, shop_expenses, shop_supplier_invoices, shop_bank, shop_actions'
 
 /** The SQL screen also teaches Data Engineering: same editor, grader and tutor, different course, colour and title. */
@@ -572,7 +574,7 @@ function ExerciseSolver({ exercise, lessonModule, onNext }: {
               padding: '3px 9px', borderRadius: /^(bp|fd|fo|ml|tf)-/.test(String(exercise.id)) && !isPython ? 'var(--radius)' : 'var(--radius-full)', // thirteen table names wrap onto several lines
               background: 'rgba(34,211,238,0.1)', border: '1px solid rgba(34,211,238,0.3)',
             }}>
-              <Database size={11} /> {isPython ? 'Python practical: Run tests your code with hidden checks' : <>Tables ready: {String(exercise.id).startsWith('de-') ? DATAENG_TABLES : /^(bp|fd|fo|ml|tf)-/.test(String(exercise.id)) ? SHOP_TABLES : 'patients, billing'}</>}
+              <Database size={11} /> {isPython ? 'Python practical: Run tests your code with hidden checks' : <>Tables ready: {String(exercise.id).startsWith('de-') ? DATAENG_TABLES : String(exercise.id).startsWith('bp-clinic-') ? CLINIC_TABLES : String(exercise.id).startsWith('bp-sacco-') ? SACCO_TABLES : /^(bp|fd|fo|ml|tf)-/.test(String(exercise.id)) ? SHOP_TABLES : 'patients, billing'}</>}
             </div>
           )}
           {hint && (

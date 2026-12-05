@@ -26,11 +26,11 @@ const one = async (query, id = 'bp-probe') => {
   return r.rows
 }
 
-test('the academy is its own module with 11 lessons and does not change the others', () => {
+test('the academy is its own module with 13 lessons and does not change the others', () => {
   const g = db.getDb()
   const count = (m) => g.prepare('SELECT COUNT(*) c FROM lessons WHERE module = ?').get(m).c
-  assert.equal(count('bizsolver'), 11)
-  assert.equal(count('sql'), 10)
+  assert.equal(count('bizsolver'), 13)
+  assert.equal(count('sql'), 18)
   assert.equal(count('dataeng'), 21)
   assert.equal(g.prepare("SELECT DISTINCT exercise_type t FROM exercises WHERE lesson_id LIKE 'bp-%'").all().map((r) => r.t).sort().join(), 'python_code,sql_query')
   assert.equal(g.prepare("SELECT COUNT(*) c FROM skill_ratings WHERE skill = 'bizsolver'").get().c, 0)
@@ -112,7 +112,7 @@ test('a student upgrading from the previous version: the academy opens at lesson
 
   const list = (m) => app.invoke('lessons:list', { userId: 'old', module: m })
   const bp = await list('bizsolver')
-  assert.equal(bp.length, 11)
+  assert.equal(bp.length, 13)
   assert.equal(bp[0].id, 'bp-audit')
   assert.notEqual(bp[0].user_status, 'locked', 'lesson 1 must be open')
   assert.ok(bp.slice(1).every((l) => l.user_status === 'locked' || !l.user_status), 'the rest wait for their prerequisites')
@@ -139,7 +139,7 @@ test('submitting a Business Problem Solver exercise through the real channel: ri
 
 test('the academy is a full path: chained in order, ending at the capstone, with theory, a quiz and exercises in every lesson', () => {
   const ids = lessons.map((l) => l.id)
-  assert.deepEqual(ids, ['bp-audit', 'bp-model', 'bp-connect', 'bp-unify', 'bp-stock', 'bp-margins', 'bp-cash', 'bp-investigate', 'bp-monitor', 'bp-scale', 'bp-capstone'])
+  assert.deepEqual(ids, ['bp-audit', 'bp-model', 'bp-connect', 'bp-unify', 'bp-stock', 'bp-margins', 'bp-cash', 'bp-investigate', 'bp-monitor', 'bp-scale', 'bp-clinic', 'bp-sacco', 'bp-capstone'])
   lessons.forEach((l, i) => {
     assert.equal(l.sort_order, i + 1)
     assert.deepEqual(l.prerequisites, i ? [lessons[i - 1].id] : [])
@@ -249,7 +249,8 @@ test('the academy is wired into every place a course lives, and the Skill map ta
   assert.match(page, /bizsolver: \{[\s\S]*?skillMap: true/)
   assert.equal((page.match(/skillMap: true/g) || []).length, 1, 'only the Business Problem Solver has the Skill map')
   assert.match(page, /view === 'skills' && cfg\.skillMap/)
-  assert.match(src('electron/services/sql.service.ts'), /startsWith\('ex_bp-'\)/)
+  assert.match(src('electron/services/universe.ts'), /exercisePrefixes: \['ex_bp-', 'ex_fd-'/)
+  assert.match(src('electron/services/sql.service.ts'), /companyForSandbox\(sandboxId\)/)
   assert.match(src('electron/services/progress.service.ts'), /'dataeng', 'bizsolver', 'foundations', 'founder', 'aiml', 'techfirst', 'simulation'/)
 })
 

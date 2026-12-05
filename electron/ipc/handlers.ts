@@ -212,7 +212,7 @@ export function registerLessonHandlers() {
     return jumpGo(userId, lessonId, answers, go)
   })
   safeHandle('tutor:modes', async () => publicModes())
-  safeHandle('tutor:selftest', async (_, userId: string) => checkTutor(userId))
+  safeHandle('tutor:selftest', async (_, userId: string, full?: boolean) => checkTutor(userId, full === true))
   safeHandle('freshness:report', async () => freshnessReport())
   safeHandle('evidence:list', async () => loadEvidence())
   safeHandle('ladder:get', async (_, userId: string) => {

@@ -23,7 +23,7 @@ const grade = (id, user, solution) => sql.validateSQLAnswer({ sandboxId: `ex_${i
 test('the course is seeded as its own module with 20 lessons and does not add a skill or change the others', () => {
   const g = db.getDb()
   assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'dataeng'").get().c, 21)
-  assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'sql'").get().c, 10)
+  assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'sql'").get().c, 18)
   assert.equal(g.prepare("SELECT DISTINCT exercise_type t FROM exercises WHERE lesson_id LIKE 'de-%'").all().map((r) => r.t).sort().join(), 'python_code,sql_query')
   assert.equal(g.prepare("SELECT COUNT(*) c FROM skill_ratings WHERE skill = 'dataeng'").get().c, 0)
 })

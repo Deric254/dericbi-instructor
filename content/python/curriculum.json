@@ -678,6 +678,662 @@
           "explanation": "Predicting a category (churn / no-churn) rather than a number is classification. Predicting a number, like predicted revenue, would be regression instead."
         }
       ]
+    },
+    {
+      "id": "py-errors-files",
+      "title": "Errors, Logging and Files",
+      "description": "Handle bad data on purpose with try, except and raise, keep a log, and read and write CSV, JSON, XML and Excel files safely.",
+      "level": "intermediate",
+      "prerequisites": [
+        "python-ml-intro"
+      ],
+      "estimated_min": 55,
+      "sort_order": 11,
+      "theory_md": "## Hook\nSuppose your Monday sales file has 10,000 rows and row 6,212 holds \"N/A\" where an amount should be. A script that stops there saves nothing. A script written to \"never crash\" can be worse: it swallows the problem and saves a report that is quietly short. Decide on purpose what happens when something goes wrong.\n\n## Predict\nSuppose you loop over the text values \"12\", \"x\" and \"30\", call `int()` on each inside a `try` with `except ValueError: pass`, and add up the ones that worked. What total do you expect, and how would anyone reading the finished report know that one value was skipped?\n\n## Plain words\nAn **exception** is an error detected while the program runs. The Python tutorial says exceptions are \"not unconditionally fatal\": you can handle them. If nothing handles one, execution stops with an error message.\n\n```python\ntry:\n    n = int(text)            # runs first\nexcept ValueError:           # runs only if that type of error happened\n    n = None\nelse:\n    print('converted')       # runs only if there was no exception\nfinally:\n    print('always')          # runs in any event\n```\nBe specific: handle only the exception types you intend to and let unexpected ones propagate. At most one `except` handler runs. `else` is better than extra lines in `try`, because it avoids accidentally catching an exception the protected code did not raise.\n\n`raise ValueError('negative amount')` stops on purpose. A bare `raise` inside `except` re-raises what you caught, for example after logging it. `raise NewError(...) from err` marks one error as the direct consequence of another. Your own errors derive from `Exception`.\n\n**logging** keeps a record. Levels, least to most serious: DEBUG, INFO, WARNING, ERROR, CRITICAL. The default is WARNING, so INFO and DEBUG stay hidden until you configure it. `logging.exception(...)` adds the stack trace; call it only inside an exception handler.\n\n**Files**\n- `with open(name) as f:` closes the file after the block, even if an exception is raised. Modes: `'r'` read (default), `'w'` write (an existing file is erased), `'a'` append.\n- `pathlib.Path('data') / 'sales.csv'` joins a path. `Path.glob('*.csv')` returns files in no particular order, so sort them.\n- `csv`: open with `newline=''`. Each row is a list of strings and no type conversion happens, so `'1200'` is text until you convert it. `csv.DictReader` uses the first row as keys.\n- `json.dump(obj, f, indent=2)` writes and `json.load(f)` reads. Dict keys always become strings. Invalid JSON raises `JSONDecodeError`, a subclass of `ValueError`.\n- `io.StringIO` is a text file held in memory; the practicals use it. XML is read with `xml.etree.ElementTree` (`root.findall`, `.find('rank').text`). Excel is read with `openpyxl` (`pip install openpyxl`, `load_workbook`), and its `wb.save` overwrites existing files without warning. These two are not run here.\n\n## Diagram\n```diagram\n{\"title\":\"A file read that cannot fail silently\",\"nodes\":[{\"id\":\"f\",\"label\":\"sales.csv arrives\",\"side\":\"business\"},{\"id\":\"o\",\"label\":\"with open(..., newline='')\",\"side\":\"tech\"},{\"id\":\"r\",\"label\":\"csv.DictReader: every value is text\",\"side\":\"tech\"},{\"id\":\"t\",\"label\":\"try: convert amount\",\"side\":\"tech\"},{\"id\":\"ok\",\"label\":\"else: keep the row\",\"side\":\"tech\"},{\"id\":\"bad\",\"label\":\"except ValueError: log and count\",\"side\":\"bridge\"},{\"id\":\"rep\",\"label\":\"json report: rows ok, rows skipped\",\"side\":\"business\"}],\"edges\":[[\"f\",\"o\"],[\"o\",\"r\"],[\"r\",\"t\"],[\"t\",\"ok\"],[\"t\",\"bad\"],[\"ok\",\"rep\"],[\"bad\",\"rep\"]]}\n```\n\n## Worked example\nSuppose `sales.csv` holds these made-up rows:\n```\ndate,product,amount\n2026-03-01,Wire 2mm,1200\n2026-03-01,Wire 3mm,850\n2026-03-02,Wire 2mm,N/A\n2026-03-02,Nails,400\n2026-03-03,Nails,-50\n```\n```python\nimport csv, json, logging\n\ndef parse_amount(text):\n    value = int(text)                       # \"N/A\" raises ValueError here\n    if value < 0:\n        raise ValueError(f'negative amount: {value}')\n    return value\n\ngood, bad = [], 0\nwith open('sales.csv', newline='') as f:\n    for n, row in enumerate(csv.DictReader(f)):\n        try:\n            row['amount'] = parse_amount(row['amount'])\n        except ValueError as err:\n            logging.warning('data row %d skipped: %s', n + 1, err)\n            bad += 1\n        else:\n            good.append(row)\n\ntotal = sum(r['amount'] for r in good)\nprint(len(good), bad, total)                # 3 2 2450\nwith open('report.json', 'w') as f:\n    json.dump({'rows_ok': len(good), 'rows_skipped': bad, 'total': total}, f, indent=2)\n```\nRows 1, 2 and 4 are kept: 1,200 + 850 + 400 = 2,450. Row 3 fails inside `int()` and row 5 fails our own `raise`, so two warnings are logged and `rows_skipped` is 2. `except ValueError: pass` would give the same 2,450 and no trace of the two lost rows.\n\n## Case\nCloudflare's own post-mortem of 18 November 2025 describes a failure that began with a generated file and ended in a panic.\n```evidence\ncase-py2-cloudflare-2025\n```\nThe post-mortem lists reviewing failure modes for error conditions among its follow-up work. Choose the response to a bad or oversized input deliberately (skip and count, or stop with a clear message) and write down which.\n\n## Bridge\n**Technology side:** specific `except` clauses, `raise`, `logging` and `with open` turn a surprise in the data into a decision the code makes the same way every run. **Business side:** a report that says \"3 rows used, 2 skipped\" can be audited; a silent skip or a crash with no record costs the owner time and credibility.\n\n## Try it\nThe four practicals below use in-memory files: convert text to a whole number without hiding other errors, read CSV text into rows and count the bad ones, raise a clear error for a negative amount, and write a report as JSON and read it back.\n\n## Say it back\nIn two or three sentences, explain in your own words why `except ValueError: pass` is risky in a data script, and what you would record instead.\n\n## Use it\nThis week, take one script that reads a file. List three ways the input could be wrong (empty cell, text in a number column, missing file) and decide for each whether to skip and log, or stop.\n",
+      "exercises": [
+        {
+          "id": "py-ef-e1",
+          "title": "Convert text without hiding other errors",
+          "prompt": "Write `to_int(text, default=None)`. It returns int(text) when the text is a whole number, and `default` when int() raises a ValueError. Catch only ValueError, so that other kinds of error (for example a None value) still stop the code.",
+          "hint_1": "Put int(text) inside a try block and name the exception type after except.",
+          "hint_2": "Return int(text) in the try, and return default in the except ValueError clause.",
+          "hint_3": "def to_int(text, default=None):\n    try:\n        return int(text)\n    except ValueError:\n        return default",
+          "solution": "def to_int(text, default=None):\n    try:\n        return int(text)\n    except ValueError:\n        return default",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(to_int('42'))\nprint(to_int(' 7 '))\nprint(to_int('N/A'))\nprint(to_int('', 0))\ntry:\n    to_int(None)\nexcept TypeError:\n    print('TypeError passed through')\nelse:\n    print('TypeError was swallowed')",
+            "starter": "# Write to_int(text, default=None) below.",
+            "output": "42\n7\nNone\n0\nTypeError passed through",
+            "must_have": [
+              "def ",
+              "except"
+            ]
+          }
+        },
+        {
+          "id": "py-ef-e2",
+          "title": "Read CSV text and count the bad rows",
+          "prompt": "A file-like object is passed in (the tests use io.StringIO). Write `read_sales(f)` using csv.DictReader. Return a tuple (rows, bad): `rows` is a list of dicts with the amount converted to int, and `bad` is how many data rows had an amount that int() could not convert. Skip the bad rows.",
+          "hint_1": "csv.DictReader(f) gives one dict per data row, and every value is text.",
+          "hint_2": "Convert row['amount'] inside try. In except ValueError add one to bad. Use else to append the good row.",
+          "hint_3": "import csv\n\ndef read_sales(f):\n    rows, bad = [], 0\n    for row in csv.DictReader(f):\n        try:\n            row['amount'] = int(row['amount'])\n        except ValueError:\n            bad += 1\n        else:\n            rows.append(row)\n    return rows, bad",
+          "solution": "import csv\n\ndef read_sales(f):\n    rows, bad = [], 0\n    for row in csv.DictReader(f):\n        try:\n            row['amount'] = int(row['amount'])\n        except ValueError:\n            bad += 1\n        else:\n            rows.append(row)\n    return rows, bad",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "import io\nDATA = 'date,product,amount\\n2026-03-01,Wire 2mm,1200\\n2026-03-01,Wire 3mm,850\\n2026-03-02,Wire 2mm,N/A\\n2026-03-02,Nails,400\\n'",
+            "check": "rows, bad = read_sales(io.StringIO(DATA))\nprint(len(rows), bad)\nprint(sum(r['amount'] for r in rows))\nprint(rows[0])\nprint(read_sales(io.StringIO('date,product,amount\\n')))",
+            "starter": "# DATA and io are already defined. Write read_sales(f) below.",
+            "output": "3 1\n2450\n{'date': '2026-03-01', 'product': 'Wire 2mm', 'amount': 1200}\n([], 0)",
+            "must_have": [
+              "def ",
+              "DictReader"
+            ]
+          }
+        },
+        {
+          "id": "py-ef-e3",
+          "title": "Raise a clear error",
+          "prompt": "Write `parse_amount(text)`. It returns the whole number in the text. If the number is negative it must raise ValueError with the message 'negative amount: -50' (using the actual number). Text that is not a whole number may raise the ValueError that int() already raises.",
+          "hint_1": "Convert first with int(text), then test whether the value is below zero.",
+          "hint_2": "raise ValueError(f'negative amount: {value}')",
+          "hint_3": "def parse_amount(text):\n    value = int(text)\n    if value < 0:\n        raise ValueError(f'negative amount: {value}')\n    return value",
+          "solution": "def parse_amount(text):\n    value = int(text)\n    if value < 0:\n        raise ValueError(f'negative amount: {value}')\n    return value",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(parse_amount('1200'))\nprint(parse_amount('0'))\ntry:\n    parse_amount('N/A')\nexcept ValueError:\n    print('rejected N/A')\nfor t in ['-50', '-7']:\n    try:\n        parse_amount(t)\n    except ValueError as err:\n        print(err)",
+            "starter": "# Write parse_amount(text) below.",
+            "output": "1200\n0\nrejected N/A\nnegative amount: -50\nnegative amount: -7",
+            "must_have": [
+              "def ",
+              "raise"
+            ]
+          }
+        },
+        {
+          "id": "py-ef-e4",
+          "title": "Write a JSON report and read it back",
+          "prompt": "Write two functions that work on a file-like object. `save_report(report, f)` writes the dict with json.dump using indent=2 and sort_keys=True. `load_report(f)` returns the dict read back with json.load. The tests use io.StringIO and call f.seek(0) between the two.",
+          "hint_1": "json.dump(obj, f) writes to a file object; json.load(f) reads from one.",
+          "hint_2": "Pass indent=2 and sort_keys=True to json.dump.",
+          "hint_3": "import json\n\ndef save_report(report, f):\n    json.dump(report, f, indent=2, sort_keys=True)\n\ndef load_report(f):\n    return json.load(f)",
+          "solution": "import json\n\ndef save_report(report, f):\n    json.dump(report, f, indent=2, sort_keys=True)\n\ndef load_report(f):\n    return json.load(f)",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "import io",
+            "check": "buf = io.StringIO()\nsave_report({'total': 2450, 'rows_skipped': 2, 'rows_ok': 3}, buf)\nprint(buf.getvalue())\nbuf.seek(0)\nback = load_report(buf)\nprint(back['total'], back['rows_skipped'])\nprint(sorted(back))\nbuf2 = io.StringIO()\nsave_report({1: 'a'}, buf2)\nbuf2.seek(0)\nprint(load_report(buf2))",
+            "starter": "# io is already imported. Write save_report and load_report below.",
+            "output": "{\n  \"rows_ok\": 3,\n  \"rows_skipped\": 2,\n  \"total\": 2450\n}\n2450 2\n['rows_ok', 'rows_skipped', 'total']\n{'1': 'a'}",
+            "must_have": [
+              "def ",
+              "json\\.dump",
+              "json\\.load"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "A loop uses `try: n = int(text)` with `except ValueError: pass` and moves on. What is the main risk?",
+          "options": [
+            "Python will refuse to run the loop",
+            "Bad values disappear without a record, so the total looks complete when it is not",
+            "int() stops working for good values afterwards",
+            "The file stays open forever"
+          ],
+          "correct_index": 1,
+          "explanation": "The handler swallows the problem. Skipping can be the right choice, but the lesson says to count or log what you skipped so a reader can see the total is not the whole file."
+        },
+        {
+          "question": "In `try / except / else / finally`, which clause runs only when no exception was raised in the try clause?",
+          "options": [
+            "except",
+            "else",
+            "finally",
+            "raise"
+          ],
+          "correct_index": 1,
+          "explanation": "The else clause runs when the try clause raised no exception. The finally clause runs in any event, and except runs only when a matching exception happened."
+        },
+        {
+          "question": "Why open a file with `with open(name) as f:` instead of calling open() alone?",
+          "options": [
+            "It makes the file read faster",
+            "The file is closed after the block, even if an exception is raised",
+            "It converts every value to a number",
+            "It stops the file from being edited by other programs"
+          ],
+          "correct_index": 1,
+          "explanation": "The Python tutorial says the advantage of with is that the file is properly closed after its suite finishes, even if an exception is raised."
+        },
+        {
+          "question": "You read a CSV with csv.reader and the amount column shows 1200. What type is that value?",
+          "options": [
+            "int, because it looks like a number",
+            "float, because CSV files hold decimals",
+            "str: each row is a list of strings and no type conversion is done by default",
+            "It depends on the other rows in the column"
+          ],
+          "correct_index": 2,
+          "explanation": "The csv module returns each row as a list of strings and performs no automatic type conversion, so you convert amounts yourself and decide what to do when conversion fails."
+        },
+        {
+          "question": "After json.dump({1: 'a'}, f) and json.load back, what do you get?",
+          "options": [
+            "{1: 'a'}, exactly as before",
+            "{'1': 'a'}, because JSON keys are always strings",
+            "An error, because the key is a number",
+            "['a']"
+          ],
+          "correct_index": 1,
+          "explanation": "Keys in JSON are always strings, so a dict with a numeric key does not come back equal to the original."
+        }
+      ]
+    },
+    {
+      "id": "py-structures-modules",
+      "title": "Data Structures, Modules and pip",
+      "description": "Choose between lists, dictionaries, tuples and sets, build them with comprehensions, split code into modules, and record packages in requirements.txt.",
+      "level": "intermediate",
+      "prerequisites": [
+        "py-errors-files"
+      ],
+      "estimated_min": 55,
+      "sort_order": 12,
+      "theory_md": "## Hook\nA shop owner pastes two lists of customer names into a chat: last month's buyers and this month's. The question is simple: who is new, and who did not come back? Done by eye it is slow and easy to get wrong. Done with the right container it is one line. This lesson is about picking the right container for the job, and about the files and tools (modules, `pip`, `requirements.txt`) that let other people's code do the rest.\n\n## Predict\nSuppose last month's buyers are {Amani, Baraka, Chebet} and this month's are {Baraka, Chebet, Dalila}. If you store each month in a Python set, what single operation gives you the customers who are new this month, and what would it return?\n\n## Plain words\n**Four containers**\n- **list**: ordered and changeable. Methods: `append(x)` adds at the end, `extend(items)` adds many, `insert(i, x)`, `remove(x)` (raises `ValueError` if absent), `pop()` removes and returns the last item, `count(x)`, `index(x)`. `list.sort()` sorts in place and returns nothing; `sorted(items)` returns a new list.\n- **tuple**: immutable, usually a fixed bundle of different things, like `(101, 'North', 12000)`. It is the comma that makes a tuple. Unpack it: `order_id, region, amount = order`. A one-item tuple needs a trailing comma.\n- **dict**: values found by key; keys must be immutable (strings and numbers always work). `d[key]` raises `KeyError` if the key is missing; `d.get(key, default)` never does. `key in d` tests for a key, `d.items()` gives `(key, value)` pairs, and dictionaries keep insertion order.\n- **set**: no duplicates, no positions. Use it to remove duplicates and test membership. `set()` is the empty set, because `{}` is an empty dict. Elements must be hashable. `a - b` gives what is in `a` but not `b`, `a | b` the union, `a & b` what is in both.\n\n**Comprehensions** build a new list, set or dict in one expression: a result expression, a `for` clause, and optional `if` clauses.\n```python\nsquares = [x**2 for x in range(10)]\nbigs = {x for x in values if x > 100}\nlookup = {name: len(name) for name in names}\n```\nLoop helpers: `enumerate(items)` gives position and value, `zip(a, b)` pairs two sequences, `reversed(items)` loops backwards.\n\n**Modules** A module is a file of Python definitions; its name is the file name without `.py`. `import fibo` adds only the name `fibo`; `from fibo import fib` adds `fib` directly; `import fibo as f` renames. A module is imported only once per interpreter session. The `if __name__ == \"__main__\":` block runs only when the file is run as a script, not when it is imported. Python looks for modules in `sys.path`: the script's directory, `PYTHONPATH`, then the installed packages. A folder with an `__init__.py` is a package.\n\n**pip and requirements** A virtual environment (`python -m venv tutorial-env`) is a self-contained directory with its own Python and packages, so application A can need version 1.0 of a module while application B needs 2.0. Inside it: `python -m pip install requests==2.6.0` installs one exact version. `python -m pip freeze > requirements.txt` records what is installed, and `python -m pip install -r requirements.txt` rebuilds it. A line starting with `#` is a comment, and the file is committed with the application.\n\n## Diagram\n```diagram\n{\"title\":\"Pick the container, then the tool\",\"nodes\":[{\"id\":\"q\",\"label\":\"Question about two lists of customers\",\"side\":\"business\"},{\"id\":\"s\",\"label\":\"set(): remove duplicates\",\"side\":\"tech\"},{\"id\":\"d\",\"label\":\"a - b: new customers\",\"side\":\"tech\"},{\"id\":\"dict\",\"label\":\"dict: total per region\",\"side\":\"tech\"},{\"id\":\"c\",\"label\":\"comprehension: filter and build\",\"side\":\"tech\"},{\"id\":\"m\",\"label\":\"module: reuse the same function\",\"side\":\"bridge\"},{\"id\":\"r\",\"label\":\"requirements.txt: same packages\",\"side\":\"bridge\"},{\"id\":\"a\",\"label\":\"Answer anyone can rerun\",\"side\":\"business\"}],\"edges\":[[\"q\",\"s\"],[\"s\",\"d\"],[\"d\",\"a\"],[\"q\",\"dict\"],[\"dict\",\"c\"],[\"c\",\"m\"],[\"m\",\"r\"],[\"r\",\"a\"]]}\n```\n\n## Worked example\nSuppose five made-up orders, each a tuple of order id, region and amount in shillings, and two sets of customers:\n```python\norders = [(101, 'North', 12000), (102, 'South', 8500), (103, 'North', 4300),\n          (104, 'East', 9100), (105, 'South', 15000)]\n\ntotals = {}\nfor order_id, region, amount in orders:          # unpacking each tuple\n    totals[region] = totals.get(region, 0) + amount\nprint(totals)    # {'North': 16300, 'South': 23500, 'East': 9100}\n\nbig = [o[0] for o in orders if o[2] > 9000]\nprint(big)       # [101, 104, 105]\n\nlast = {'Amani', 'Baraka', 'Chebet'}\nthis = {'Baraka', 'Chebet', 'Dalila'}\nprint(this - last, last - this, len(this & last))   # {'Dalila'} {'Amani'} 2\n```\n`totals.get(region, 0)` gives 0 the first time a region appears, so no `KeyError`. North is 12,000 + 4,300 = 16,300, South is 8,500 + 15,000 = 23,500 and East is 9,100. The comprehension keeps orders above 9,000: ids 101, 104 and 105. Of the customers, `this - last` is `{'Dalila'}` (new), `last - this` is `{'Amani'}` (did not come back), and two customers appear in both months. To reuse this in several scripts, put the functions in `report_tools.py` and write `from report_tools import revenue_by_region`.\n\n## Case\nLeft-pad was a package that many other projects depended on.\n```evidence\ncase-py2-left-pad-2016\n```\nThat story is about npm, the package index for JavaScript, not Python. The lesson carries over: code you import is a dependency, and a `requirements.txt` that names exact versions is how you record what your project needs.\n\n## Bridge\n**Technology side:** the container fixes what you can do in one line (a set difference, a dict total, a comprehension filter), and modules plus `requirements.txt` make that code reusable and rebuildable on another machine. **Business side:** the owner's question about new and lost customers gets a repeatable answer, and a colleague can run the same report next month with the same packages.\n\n## Try it\nThe four practicals below: filter order ids with a comprehension, total revenue per region with a dict, compare two months of customers with sets, and read a `requirements.txt` into a dict of names and pinned versions.\n\n## Say it back\nIn two or three sentences, explain in your own words when you would choose a set instead of a list, and why a project records its packages in `requirements.txt`.\n\n## Use it\nThis week, take two lists you really compare by eye (this month's and last month's customers, stock codes or invoice numbers). Put each in a set, print the new, lost and common items, and check one name from each result by hand.\n",
+      "exercises": [
+        {
+          "id": "py-sm-e1",
+          "title": "Filter order ids with a comprehension",
+          "prompt": "`orders` is a list of tuples (order_id, region, amount). Write `big_orders(orders, limit)` that returns a list of the order ids whose amount is greater than `limit`, in the original order. Use a list comprehension.",
+          "hint_1": "A list comprehension is [expression for item in items if condition].",
+          "hint_2": "Unpack each tuple in the for clause: for order_id, region, amount in orders.",
+          "hint_3": "def big_orders(orders, limit):\n    return [order_id for order_id, region, amount in orders if amount > limit]",
+          "solution": "def big_orders(orders, limit):\n    return [order_id for order_id, region, amount in orders if amount > limit]",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "orders = [(101, 'North', 12000), (102, 'South', 8500), (103, 'North', 4300), (104, 'East', 9100), (105, 'South', 15000)]",
+            "check": "print(big_orders(orders, 9000))\nprint(big_orders(orders, 20000))\nprint(big_orders(orders, 0))\nprint(big_orders([], 0))",
+            "starter": "# orders is already defined. Write big_orders(orders, limit) below.",
+            "output": "[101, 104, 105]\n[]\n[101, 102, 103, 104, 105]\n[]",
+            "must_have": [
+              "def ",
+              "\\[[^\\]]* for [^\\]]* in "
+            ]
+          }
+        },
+        {
+          "id": "py-sm-e2",
+          "title": "Total revenue per region with a dictionary",
+          "prompt": "Write `revenue_by_region(orders)` for the same list of (order_id, region, amount) tuples. Return a dict that maps each region to the total of its amounts.",
+          "hint_1": "Start with an empty dict and loop over the orders.",
+          "hint_2": "totals[region] = totals.get(region, 0) + amount adds to a region you may not have seen yet.",
+          "hint_3": "def revenue_by_region(orders):\n    totals = {}\n    for order_id, region, amount in orders:\n        totals[region] = totals.get(region, 0) + amount\n    return totals",
+          "solution": "def revenue_by_region(orders):\n    totals = {}\n    for order_id, region, amount in orders:\n        totals[region] = totals.get(region, 0) + amount\n    return totals",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "orders = [(101, 'North', 12000), (102, 'South', 8500), (103, 'North', 4300), (104, 'East', 9100), (105, 'South', 15000)]",
+            "check": "print(sorted(revenue_by_region(orders).items()))\nprint(revenue_by_region([]))\nprint(revenue_by_region([(1, 'West', 50)]))",
+            "starter": "# orders is already defined. Write revenue_by_region(orders) below.",
+            "output": "[('East', 9100), ('North', 16300), ('South', 23500)]\n{}\n{'West': 50}",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "py-sm-e3",
+          "title": "New, lost and returning customers with sets",
+          "prompt": "Write `compare_months(last_month, this_month)`. Each argument is a list of customer names and may contain repeats. Return a tuple of three sorted lists: customers who are new this month, customers who did not come back, and customers who bought in both months.",
+          "hint_1": "Turn each list into a set first; that removes the repeats.",
+          "hint_2": "a - b is in a but not in b; a & b is in both. Wrap each result in sorted().",
+          "hint_3": "def compare_months(last_month, this_month):\n    last, this = set(last_month), set(this_month)\n    return sorted(this - last), sorted(last - this), sorted(last & this)",
+          "solution": "def compare_months(last_month, this_month):\n    last, this = set(last_month), set(this_month)\n    return sorted(this - last), sorted(last - this), sorted(last & this)",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(compare_months(['Amani', 'Baraka', 'Chebet', 'Baraka'], ['Baraka', 'Chebet', 'Dalila', 'Dalila']))\nprint(compare_months([], ['Amani']))\nprint(compare_months(['Amani'], []))",
+            "starter": "# Write compare_months(last_month, this_month) below.",
+            "output": "(['Dalila'], ['Amani'], ['Baraka', 'Chebet'])\n(['Amani'], [], [])\n([], ['Amani'], [])",
+            "must_have": [
+              "def ",
+              "set"
+            ]
+          }
+        },
+        {
+          "id": "py-sm-e4",
+          "title": "Read a requirements.txt into a dictionary",
+          "prompt": "Write `parse_requirements(text)`. `text` is the content of a requirements file. Return a dict that maps each package name to its pinned version (the text after ==), or to None when the line has no ==. Ignore blank lines and comments: a whole line starting with # is a comment, and so is whitespace followed by # and everything after it. Spaces around == are allowed.",
+          "hint_1": "Loop over text.splitlines(). Cut each line at '#' first (line.split('#')[0]), then strip it, and skip it if nothing is left.",
+          "hint_2": "If '==' is in the line, split on '==' and strip both parts. Otherwise the version is None.",
+          "hint_3": "def parse_requirements(text):\n    result = {}\n    for line in text.splitlines():\n        line = line.split('#')[0].strip()\n        if not line:\n            continue\n        if '==' in line:\n            name, version = line.split('==')\n            result[name.strip()] = version.strip()\n        else:\n            result[line] = None\n    return result",
+          "solution": "def parse_requirements(text):\n    result = {}\n    for line in text.splitlines():\n        line = line.split('#')[0].strip()\n        if not line:\n            continue\n        if '==' in line:\n            name, version = line.split('==')\n            result[name.strip()] = version.strip()\n        else:\n            result[line] = None\n    return result",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "REQ = '# tools for the weekly report\\nrequests==2.6.0\\n\\ndocopt == 0.6.1  # exact pin\\nopenpyxl\\n'",
+            "check": "print(sorted(parse_requirements(REQ).items()))\nprint(parse_requirements(''))\nprint(parse_requirements('# only a comment\\n'))",
+            "starter": "# REQ is already defined. Write parse_requirements(text) below.",
+            "output": "[('docopt', '0.6.1'), ('openpyxl', None), ('requests', '2.6.0')]\n{}\n{}",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "You have two lists of customer names and want the names that appear this month but not last month. Which approach is shortest and clearest?",
+          "options": [
+            "Convert both to sets and use this_month - last_month",
+            "Sort both lists and compare them line by line",
+            "Use list.pop() on one list until it is empty",
+            "Use a tuple, because tuples cannot hold duplicates"
+          ],
+          "correct_index": 0,
+          "explanation": "A set holds no duplicates and supports difference: a - b gives what is in a but not in b."
+        },
+        {
+          "question": "`totals[region]` raises a KeyError the first time a region is seen. Which version does not?",
+          "options": [
+            "totals.get(region, 0) + amount",
+            "totals.pop(region) + amount",
+            "totals.append(region)",
+            "totals.index(region)"
+          ],
+          "correct_index": 0,
+          "explanation": "d.get(key, default) returns the default when the key is missing and never raises KeyError, while d[key] raises KeyError if the key is not in the dictionary."
+        },
+        {
+          "question": "What does `{}` create in Python?",
+          "options": [
+            "An empty set",
+            "An empty dictionary",
+            "An empty tuple",
+            "An empty list"
+          ],
+          "correct_index": 1,
+          "explanation": "To make an empty set you must write set(), because {} is an empty dictionary."
+        },
+        {
+          "question": "A module `report_tools.py` contains `print('loading')` at the top level, and a script imports it twice with `import report_tools`. How many times does 'loading' print?",
+          "options": [
+            "Twice, once per import",
+            "Once, because a module is imported only once per interpreter session",
+            "Never, because import hides output",
+            "Zero or one, depending on the operating system"
+          ],
+          "correct_index": 1,
+          "explanation": "Each module is imported only once per interpreter session. To pick up changes you restart the interpreter or use importlib.reload()."
+        },
+        {
+          "question": "What is the purpose of `python -m pip freeze > requirements.txt`?",
+          "options": [
+            "It stops pip from installing new packages",
+            "It records the installed packages, in the format pip install expects, so the same set can be installed elsewhere with `pip install -r requirements.txt`",
+            "It deletes unused packages",
+            "It creates a new virtual environment"
+          ],
+          "correct_index": 1,
+          "explanation": "pip freeze lists the installed packages in the format pip install expects. By convention the list goes in requirements.txt, which can be committed with the application and installed with install -r."
+        }
+      ]
+    },
+    {
+      "id": "py-oop",
+      "title": "Classes and Dataclasses",
+      "description": "Describe a record once as a class or dataclass, validate it in __post_init__, and build a SalesRecord validator that returns valid records and reasons for rejected rows.",
+      "level": "advanced",
+      "prerequisites": [
+        "py-structures-modules"
+      ],
+      "estimated_min": 60,
+      "sort_order": 13,
+      "theory_md": "## Hook\nEvery sales row has the same shape: a product, a quantity and a unit price. Kept as loose dictionaries, nothing stops a row with a quantity of 0, a price of -50 or a missing key from travelling all the way into the monthly total. A class lets you describe the shape once and refuse bad rows at the door. That is the idea behind a validator you can reuse in every script.\n\n## Predict\nSuppose a class stores its list of sales as `sales = []` written directly in the class body, not inside `__init__`. You create two tills, add one sale to the first and nothing to the second. How many sales does the second till report?\n\n## Plain words\nA **class** is a blueprint; an **instance** is one object made from it. Calling the class, `Till()`, creates an instance, and if the class defines `__init__`, Python runs it on the new instance.\n```python\nclass Till:\n    def __init__(self):\n        self.sales = []            # instance variable: one list per till\n\n    def add(self, amount):\n        self.sales.append(amount)\n\n    def total(self):\n        return sum(self.sales)\n```\n`self` is the instance passed as the first argument: `t.add(5)` is exactly `Till.add(t, 5)`. The name `self` is only a convention. **Instance variables** belong to one object; **class variables** are shared by all instances. The Python tutorial warns that a mutable value such as a list should not be a class variable, because a single list would be shared by every instance. Python has no truly private attributes; a leading underscore (`_spam`) is the convention for \"not part of the public API\".\n\n**Inheritance** lets `class Child(Parent):` reuse and override the parent's methods. `isinstance(obj, Parent)` tests an object's type. Use it sparingly in analysis code; most records need no parent.\n\n**Dataclasses** (`from dataclasses import dataclass`) generate the repetitive methods from annotated fields:\n```python\n@dataclass\nclass SalesRecord:\n    product: str\n    qty: int\n    unit_price: int = 0\n```\nThe decorator adds `__init__` and `__repr__`, and `__eq__` (on by default), which compares the fields in order for instances of the identical type. Options: `frozen=True` makes assigning to a field raise an exception (it emulates read-only), and `order=True` adds comparisons. A mutable default must use `field(default_factory=list)`, which calls `list()` for each new instance; writing `x: list = []` makes the decorator raise `ValueError` because the default is unhashable and therefore treated as mutable. The type annotations are not checked at runtime.\n\n**Validation** goes in `__post_init__`, which the generated `__init__` calls once the fields are set. Raise `ValueError` there and a bad record can never exist. `dataclasses.asdict(obj)` turns a record back into a dict, ready for JSON.\n\n## Diagram\n```diagram\n{\"title\":\"A record that refuses bad rows\",\"nodes\":[{\"id\":\"row\",\"label\":\"A row from the sales file\",\"side\":\"business\"},{\"id\":\"cls\",\"label\":\"SalesRecord(product, qty, price)\",\"side\":\"tech\"},{\"id\":\"init\",\"label\":\"generated __init__ sets the fields\",\"side\":\"tech\"},{\"id\":\"post\",\"label\":\"__post_init__ checks the rules\",\"side\":\"bridge\"},{\"id\":\"ok\",\"label\":\"Valid record: total()\",\"side\":\"tech\"},{\"id\":\"err\",\"label\":\"ValueError: reason\",\"side\":\"tech\"},{\"id\":\"rep\",\"label\":\"Report plus a list of rejected rows\",\"side\":\"business\"}],\"edges\":[[\"row\",\"cls\"],[\"cls\",\"init\"],[\"init\",\"post\"],[\"post\",\"ok\"],[\"post\",\"err\"],[\"ok\",\"rep\"],[\"err\",\"rep\"]]}\n```\n\n## Worked example\nSuppose three made-up rows from a sales file, as dictionaries:\n```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass SalesRecord:\n    product: str\n    qty: int\n    unit_price: int\n\n    def __post_init__(self):\n        if self.qty <= 0:\n            raise ValueError(f'qty must be positive: {self.qty}')\n        if self.unit_price < 0:\n            raise ValueError(f'unit_price cannot be negative: {self.unit_price}')\n\n    def total(self):\n        return self.qty * self.unit_price\n\nrows = [{'product': 'Wire 2mm', 'qty': 10, 'unit_price': 120},\n        {'product': 'Nails', 'qty': 0, 'unit_price': 50},\n        {'product': 'Wire 3mm', 'qty': 4, 'unit_price': 200}]\n\ngood, errors = [], []\nfor r in rows:\n    try:\n        good.append(SalesRecord(r['product'], r['qty'], r['unit_price']))\n    except ValueError as err:\n        errors.append(f\"{r['product']}: {err}\")\n\nprint(sum(g.total() for g in good))   # 2000\nprint(errors)                         # ['Nails: qty must be positive: 0']\n```\nWire 2mm is 10 x 120 = 1,200 and Wire 3mm is 4 x 200 = 800, so the valid total is 2,000. The Nails row has quantity 0, so `__post_init__` raises before the record exists, and the reason is kept in `errors`. Because `__eq__` is generated, `SalesRecord('Wire 2mm', 10, 120) == SalesRecord('Wire 2mm', 10, 120)` is `True`.\n\n## Case\nDataclasses were added to Python after a written proposal, which is a record of what problem they were meant to solve.\n```evidence\ncase-py2-pep557-2017\n```\nThe same proposal that promises less boilerplate also builds in the mutable-default guard. For your own records, let the class carry the rules, so every script that builds a `SalesRecord` gets the same checks.\n\n## Bridge\n**Technology side:** a class bundles fields and rules; `@dataclass` generates `__init__`, `__repr__` and `__eq__`, and `__post_init__` is the one place to validate. **Business side:** one definition of \"a valid sales row\" is shared by every report, so two analysts cannot disagree about what counts, and rejected rows come back with a reason a clerk can fix.\n\n## Try it\nThe five practicals below: build a plain class with its own list, write a dataclass with a `total()` method, add validation in `__post_init__`, avoid the shared mutable default with `default_factory`, and load many rows into valid records plus a list of errors.\n\n## Say it back\nIn two or three sentences, explain in your own words why a list written in the class body is shared by every instance, and where a dataclass should check its rules.\n\n## Use it\nThis week, pick the file you load most often. Write down its columns and one rule for each (not empty, not negative, one of a fixed list). Turn them into a dataclass with a `__post_init__` and run last month's file through it, counting the rejected rows.\n",
+      "exercises": [
+        {
+          "id": "py-oop-e1",
+          "title": "A till with its own list",
+          "prompt": "Write a class `Till`. Each till has its own list `sales` (created in `__init__`), a method `add(amount)` that appends to it, and a method `total()` that returns the sum. Two tills must not share a list.",
+          "hint_1": "Create the list inside __init__ with self.sales = [].",
+          "hint_2": "add appends to self.sales; total returns sum(self.sales).",
+          "hint_3": "class Till:\n    def __init__(self):\n        self.sales = []\n\n    def add(self, amount):\n        self.sales.append(amount)\n\n    def total(self):\n        return sum(self.sales)",
+          "solution": "class Till:\n    def __init__(self):\n        self.sales = []\n\n    def add(self, amount):\n        self.sales.append(amount)\n\n    def total(self):\n        return sum(self.sales)",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "a = Till()\nb = Till()\na.add(100)\na.add(250)\nb.add(40)\nprint(a.total(), b.total())\nprint(a.sales, b.sales)\nprint(Till().total())",
+            "starter": "# Write class Till below.",
+            "output": "350 40\n[100, 250] [40]\n0",
+            "must_have": [
+              "class Till"
+            ]
+          }
+        },
+        {
+          "id": "py-oop-e2",
+          "title": "A SalesRecord dataclass",
+          "prompt": "Write a dataclass `SalesRecord` with fields product (str), qty (int) and unit_price (int), and a method `total()` that returns qty times unit_price.",
+          "hint_1": "Import dataclass from dataclasses and put @dataclass above the class.",
+          "hint_2": "List the three fields with annotations, then add def total(self).",
+          "hint_3": "from dataclasses import dataclass\n\n@dataclass\nclass SalesRecord:\n    product: str\n    qty: int\n    unit_price: int\n\n    def total(self):\n        return self.qty * self.unit_price",
+          "solution": "from dataclasses import dataclass\n\n@dataclass\nclass SalesRecord:\n    product: str\n    qty: int\n    unit_price: int\n\n    def total(self):\n        return self.qty * self.unit_price",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "r = SalesRecord('Wire 2mm', 10, 120)\nprint(r.total())\nprint(r == SalesRecord('Wire 2mm', 10, 120))\nprint(r == SalesRecord('Nails', 10, 120))\nprint(r.product, r.qty)",
+            "starter": "# Write the SalesRecord dataclass below.",
+            "output": "1200\nTrue\nFalse\nWire 2mm 10",
+            "must_have": [
+              "@dataclass",
+              "class SalesRecord"
+            ]
+          }
+        },
+        {
+          "id": "py-oop-e3",
+          "title": "Validate in __post_init__",
+          "prompt": "Extend your SalesRecord (same fields and total()). In `__post_init__` raise ValueError with the message 'qty must be positive: 0' (using the actual quantity) when qty is zero or less, and 'unit_price cannot be negative: -5' (using the actual price) when unit_price is below zero. Check qty first.",
+          "hint_1": "Define def __post_init__(self): inside the class; it runs after __init__ sets the fields.",
+          "hint_2": "Use if self.qty <= 0: raise ValueError(f'qty must be positive: {self.qty}').",
+          "hint_3": "from dataclasses import dataclass\n\n@dataclass\nclass SalesRecord:\n    product: str\n    qty: int\n    unit_price: int\n\n    def __post_init__(self):\n        if self.qty <= 0:\n            raise ValueError(f'qty must be positive: {self.qty}')\n        if self.unit_price < 0:\n            raise ValueError(f'unit_price cannot be negative: {self.unit_price}')\n\n    def total(self):\n        return self.qty * self.unit_price",
+          "solution": "from dataclasses import dataclass\n\n@dataclass\nclass SalesRecord:\n    product: str\n    qty: int\n    unit_price: int\n\n    def __post_init__(self):\n        if self.qty <= 0:\n            raise ValueError(f'qty must be positive: {self.qty}')\n        if self.unit_price < 0:\n            raise ValueError(f'unit_price cannot be negative: {self.unit_price}')\n\n    def total(self):\n        return self.qty * self.unit_price",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(SalesRecord('Wire', 4, 200).total())\nfor args in [('Nails', 0, 50), ('Nails', -3, 50), ('Wire', 4, -5)]:\n    try:\n        SalesRecord(*args)\n    except ValueError as err:\n        print(err)\n    else:\n        print('accepted', args)",
+            "starter": "# Write the SalesRecord dataclass with validation below.",
+            "output": "800\nqty must be positive: 0\nqty must be positive: -3\nunit_price cannot be negative: -5",
+            "must_have": [
+              "@dataclass",
+              "__post_init__",
+              "raise"
+            ]
+          }
+        },
+        {
+          "id": "py-oop-e4",
+          "title": "A list default that is not shared",
+          "prompt": "Write a dataclass `Basket` with a field `owner` (str) and a field `items` that defaults to a new empty list for each basket. Add a method `add(item)` that appends to `items`.",
+          "hint_1": "A mutable default cannot be written as items: list = []. Import field from dataclasses.",
+          "hint_2": "items: list = field(default_factory=list)",
+          "hint_3": "from dataclasses import dataclass, field\n\n@dataclass\nclass Basket:\n    owner: str\n    items: list = field(default_factory=list)\n\n    def add(self, item):\n        self.items.append(item)",
+          "solution": "from dataclasses import dataclass, field\n\n@dataclass\nclass Basket:\n    owner: str\n    items: list = field(default_factory=list)\n\n    def add(self, item):\n        self.items.append(item)",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "b1 = Basket('Amani')\nb2 = Basket('Baraka')\nb1.add('wire')\nb1.add('nails')\nprint(b1.items, b2.items)\nprint(Basket('Chebet', ['x']).items)\nprint(b1.items is b2.items)",
+            "starter": "# Write the Basket dataclass below.",
+            "output": "['wire', 'nails'] []\n['x']\nFalse",
+            "must_have": [
+              "@dataclass",
+              "default_factory"
+            ]
+          }
+        },
+        {
+          "id": "py-oop-e5",
+          "title": "Load rows into valid records and error messages",
+          "prompt": "The class `SalesRecord` (product, qty, unit_price, validating in __post_init__) is already defined. Write `load_records(rows)`. `rows` is a list of dicts with the keys product, qty and unit_price. Return a tuple (records, errors): `records` is the list of SalesRecord objects that could be built, and `errors` is a list of strings like 'row 2: qty must be positive: 0', where the row number counts from 1.",
+          "hint_1": "Loop with enumerate(rows, 1) so you know the row number. Wrap the SalesRecord(...) call in try.",
+          "hint_2": "except ValueError as err: errors.append(f'row {n}: {err}')",
+          "hint_3": "def load_records(rows):\n    records, errors = [], []\n    for n, r in enumerate(rows, 1):\n        try:\n            records.append(SalesRecord(r['product'], r['qty'], r['unit_price']))\n        except ValueError as err:\n            errors.append(f'row {n}: {err}')\n    return records, errors",
+          "solution": "def load_records(rows):\n    records, errors = [], []\n    for n, r in enumerate(rows, 1):\n        try:\n            records.append(SalesRecord(r['product'], r['qty'], r['unit_price']))\n        except ValueError as err:\n            errors.append(f'row {n}: {err}')\n    return records, errors",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "from dataclasses import dataclass\n\n@dataclass\nclass SalesRecord:\n    product: str\n    qty: int\n    unit_price: int\n\n    def __post_init__(self):\n        if self.qty <= 0:\n            raise ValueError(f'qty must be positive: {self.qty}')\n        if self.unit_price < 0:\n            raise ValueError(f'unit_price cannot be negative: {self.unit_price}')\n\n    def total(self):\n        return self.qty * self.unit_price\n\nROWS = [{'product': 'Wire 2mm', 'qty': 10, 'unit_price': 120}, {'product': 'Nails', 'qty': 0, 'unit_price': 50}, {'product': 'Wire 3mm', 'qty': 4, 'unit_price': 200}, {'product': 'Tape', 'qty': 2, 'unit_price': -5}]",
+            "check": "records, errors = load_records(ROWS)\nprint(len(records), sum(r.total() for r in records))\nprint(errors)\nprint(load_records([]))",
+            "starter": "# SalesRecord and ROWS are already defined. Write load_records(rows) below.",
+            "output": "2 2000\n['row 2: qty must be positive: 0', 'row 4: unit_price cannot be negative: -5']\n([], [])",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "A class body contains `sales = []` and `add` appends to `self.sales`. What happens with two instances?",
+          "options": [
+            "Each instance gets its own empty list",
+            "Both instances share one list, so a sale added to one shows in the other",
+            "Python raises an error at class definition",
+            "The list is copied when add is first called"
+          ],
+          "correct_index": 1,
+          "explanation": "A list set in the class body is a class variable. The Python tutorial warns that a single list would be shared by all instances; create it in __init__ instead."
+        },
+        {
+          "question": "Which methods does @dataclass generate by default?",
+          "options": [
+            "Only __init__",
+            "__init__, __repr__ and __eq__",
+            "Only __post_init__",
+            "A validator for each field's type"
+          ],
+          "correct_index": 1,
+          "explanation": "The decorator adds __init__ and __repr__, and an __eq__ method (eq defaults to true). It does not check annotations at runtime."
+        },
+        {
+          "question": "Where do you put a check such as 'qty must be positive' in a dataclass?",
+          "options": [
+            "In __post_init__, which the generated __init__ calls after the fields are set",
+            "In the class body, above the fields",
+            "In __eq__",
+            "Nowhere; dataclasses check values automatically"
+          ],
+          "correct_index": 0,
+          "explanation": "__post_init__ is called by the generated __init__, so raising ValueError there stops an invalid record from being created."
+        },
+        {
+          "question": "What is the correct way to give a dataclass field a default empty list?",
+          "options": [
+            "items: list = []",
+            "items: list = field(default_factory=list)",
+            "items: list = None()",
+            "items = list"
+          ],
+          "correct_index": 1,
+          "explanation": "default_factory is called with no arguments to create a new list for each instance. Writing [] directly makes the decorator raise ValueError because an unhashable default is treated as mutable."
+        },
+        {
+          "question": "What does `frozen=True` do in `@dataclass(frozen=True)`?",
+          "options": [
+            "It makes the class faster",
+            "Assigning to a field raises an exception, emulating read-only instances",
+            "It stops the class from being imported",
+            "It sorts the fields alphabetically"
+          ],
+          "correct_index": 1,
+          "explanation": "With frozen=True, assigning to fields generates an exception; it emulates read-only instances."
+        }
+      ]
+    },
+    {
+      "id": "py-testing",
+      "title": "Testing and Clean Code",
+      "description": "Write assert-based tests and pytest tests for a calculation, add type hints, and shape functions so they are easy to test and reuse.",
+      "level": "advanced",
+      "prerequisites": [
+        "py-oop"
+      ],
+      "estimated_min": 55,
+      "sort_order": 14,
+      "theory_md": "## Hook\nYou fix one formula in the margin report and the number you were looking at is now right. A week later someone notices that the report for loss-making products has been wrong since your change. Nobody told the code what \"right\" looks like, so nothing could warn you. A test is that memory: a few lines that state what a function must return, and that you can run after every change in seconds.\n\n## Predict\nSuppose a function `margin_pct(revenue, cost)` returns the margin as a percentage and a test says `assert margin_pct(250000, 175000) == 30.0`. If you later break the function so it returns 28.0, what happens when the test runs, and who has to notice?\n\n## Plain words\nA **test** is code that calls your code with known inputs and states the expected result. The Python statement for that is `assert`: `assert expression` raises `AssertionError` if the expression is false. The extended form `assert expression, message` adds a message. Assertions are not run when Python is started with the `-O` optimization option, which is one reason tests are run by a test tool.\n\n**pytest** is the common tool (`pip install -U pytest`, ideally inside a virtual environment). It finds tests by name: files called `test_*.py` or `*_test.py`, and functions whose names start with `test`. A test passes if it finishes without an exception. When an assert fails, pytest shows the intermediate values, such as `assert 4 == 5` with `where 4 = func(3)`.\n```python\nimport pytest\nfrom margin import margin_pct\n\ndef test_normal_margin():\n    assert margin_pct(250000, 175000) == 30.0\n\ndef test_zero_revenue_is_refused():\n    with pytest.raises(ValueError):\n        margin_pct(0, 10)\n```\n`pytest.raises` asserts that the code inside raises that exception, so refusing bad input is tested too. The fixture `tmp_path` (name it in the test's arguments) gives a test its own temporary folder, so file tests never touch real data. The pytest guide suggests keeping tests in a directory outside your application code and using a `src` layout for new projects.\n\n**Type hints** document what a function takes and returns: `def margin_pct(revenue: float, cost: float) -> float:`. The Python runtime does not enforce them; third-party tools such as type checkers and IDEs can use them. They help the reader and the tools, but they do not replace tests.\n\n**Clean, reusable code** is what makes testing cheap. A small function that takes inputs and returns a result, with no hidden state and a name that says what it does, is easy to test and to reuse. The Zen of Python says \"Readability counts\", \"Simple is better than complex\" and \"In the face of ambiguity, refuse the temptation to guess\".\n\n## Diagram\n```diagram\n{\"title\":\"From a rule to a repeatable check\",\"nodes\":[{\"id\":\"rule\",\"label\":\"Business rule: margin = profit / revenue\",\"side\":\"business\"},{\"id\":\"fn\",\"label\":\"margin_pct(revenue, cost) -> float\",\"side\":\"tech\"},{\"id\":\"t1\",\"label\":\"assert: a normal case\",\"side\":\"tech\"},{\"id\":\"t2\",\"label\":\"assert: a loss-making case\",\"side\":\"tech\"},{\"id\":\"t3\",\"label\":\"pytest.raises: zero revenue\",\"side\":\"tech\"},{\"id\":\"run\",\"label\":\"pytest finds test_*.py and runs them\",\"side\":\"bridge\"},{\"id\":\"safe\",\"label\":\"Change with a safety net\",\"side\":\"business\"}],\"edges\":[[\"rule\",\"fn\"],[\"fn\",\"t1\"],[\"fn\",\"t2\"],[\"fn\",\"t3\"],[\"t1\",\"run\"],[\"t2\",\"run\"],[\"t3\",\"run\"],[\"run\",\"safe\"]]}\n```\n\n## Worked example\nSuppose the made-up rule is margin = (revenue - cost) / revenue x 100, rounded to one decimal, and a revenue of zero or less must be refused.\n```python\ndef margin_pct(revenue: float, cost: float) -> float:\n    if revenue <= 0:\n        raise ValueError('revenue must be positive')\n    return round((revenue - cost) / revenue * 100, 1)\n```\n```python\n# test_margin.py\nimport pytest\nfrom margin import margin_pct\n\ndef test_normal_margin():\n    assert margin_pct(250000, 175000) == 30.0     # 75,000 / 250,000 = 0.3\n\ndef test_loss_is_negative():\n    assert margin_pct(1000, 1200) == -20.0        # -200 / 1,000 = -0.2\n\ndef test_zero_revenue_is_refused():\n    with pytest.raises(ValueError):\n        margin_pct(0, 10)\n```\nThe first case: (250,000 - 175,000) / 250,000 = 0.3, so 30.0. The second: (1,000 - 1,200) / 1,000 = -0.2, so -20.0, which is the case a quick manual check often forgets. The third pins down the refusal. Running `pytest` collects the three `test_` functions in `test_margin.py`. If someone later changes the formula, the failing test names the case and shows the two values.\n\n## Case\nThe SEC's order on Knight Capital describes a change to old code that was not retested, among other failures.\n```evidence\ncase-py2-knight-order-2013\n```\nA test is a cheap way to ask, after each change, whether old behaviour still holds. Your tests will not prevent every failure, but without them a change to code that nobody has checked recently has no safety net at all.\n\n## Bridge\n**Technology side:** `assert`, `pytest.raises`, small functions and type hints turn a business rule into a check that runs in seconds after every edit. **Business side:** a figure in a report is only as trustworthy as the checks behind it; tests let a new colleague change the code without fear and let the owner ask \"which rules are tested?\".\n\n## Try it\nThe four practicals below: write `margin_pct` so it passes hidden checks, write your own small `raises` helper, write a tiny test runner that reports PASS, FAIL or ERROR by test name, and add type hints to a function.\n\n## Say it back\nIn two or three sentences, explain in your own words what a test does for a report, and why a loss-making case and a zero-revenue case are worth a test each.\n\n## Use it\nThis week, choose one calculation you trust (margin, growth, a commission). Write three `assert` lines for it: a normal case you can do by hand, an edge case such as zero or negative, and one that must be refused. Run them before and after your next change.\n",
+      "exercises": [
+        {
+          "id": "py-te-e1",
+          "title": "A margin function that passes its tests",
+          "prompt": "Write `margin_pct(revenue, cost)`: it returns (revenue - cost) / revenue * 100, rounded to 1 decimal place. If revenue is zero or less it must raise ValueError('revenue must be positive').",
+          "hint_1": "Check revenue first, before dividing.",
+          "hint_2": "round(value, 1) rounds to one decimal place.",
+          "hint_3": "def margin_pct(revenue, cost):\n    if revenue <= 0:\n        raise ValueError('revenue must be positive')\n    return round((revenue - cost) / revenue * 100, 1)",
+          "solution": "def margin_pct(revenue, cost):\n    if revenue <= 0:\n        raise ValueError('revenue must be positive')\n    return round((revenue - cost) / revenue * 100, 1)",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(margin_pct(250000, 175000))\nprint(margin_pct(1000, 1200))\nprint(margin_pct(300, 200))\nfor rev in [0, -5]:\n    try:\n        margin_pct(rev, 10)\n    except ValueError as err:\n        print(err)\n    else:\n        print('accepted', rev)",
+            "starter": "# Write margin_pct(revenue, cost) below.",
+            "output": "30.0\n-20.0\n33.3\nrevenue must be positive\nrevenue must be positive",
+            "must_have": [
+              "def ",
+              "raise"
+            ]
+          }
+        },
+        {
+          "id": "py-te-e2",
+          "title": "Your own raises helper",
+          "prompt": "Write `raises(exc_type, fn, *args)`. It calls fn(*args) and returns True if that call raises an exception of type exc_type, and False if it raises nothing. An exception of a different type must not be hidden: let it pass through.",
+          "hint_1": "Use try / except exc_type around the call; except accepts a variable holding an exception class.",
+          "hint_2": "Return True in the except clause, and False after the call in the else clause (or after the try).",
+          "hint_3": "def raises(exc_type, fn, *args):\n    try:\n        fn(*args)\n    except exc_type:\n        return True\n    return False",
+          "solution": "def raises(exc_type, fn, *args):\n    try:\n        fn(*args)\n    except exc_type:\n        return True\n    return False",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(raises(ValueError, int, 'N/A'))\nprint(raises(ValueError, int, '12'))\nprint(raises(ZeroDivisionError, lambda a, b: a / b, 1, 0))\ntry:\n    raises(ValueError, lambda: 1 / 0)\nexcept ZeroDivisionError:\n    print('other error passed through')\nelse:\n    print('other error was hidden')",
+            "starter": "# Write raises(exc_type, fn, *args) below.",
+            "output": "True\nFalse\nTrue\nother error passed through",
+            "must_have": [
+              "def ",
+              "except"
+            ]
+          }
+        },
+        {
+          "id": "py-te-e3",
+          "title": "A tiny test runner",
+          "prompt": "Write `run_tests(namespace)`. `namespace` is a dict of names to objects (like the globals of a test file). Find the callable entries whose names start with 'test', go through them in alphabetical order, and call each with no arguments. Return a list of strings: 'PASS name' if it finishes, 'FAIL name' if it raises AssertionError, and 'ERROR name' if it raises any other exception.",
+          "hint_1": "sorted(namespace) gives the names in alphabetical order; name.startswith('test') and callable(namespace[name]) pick the tests.",
+          "hint_2": "Catch AssertionError first, then Exception.",
+          "hint_3": "def run_tests(namespace):\n    results = []\n    for name in sorted(namespace):\n        fn = namespace[name]\n        if not (name.startswith('test') and callable(fn)):\n            continue\n        try:\n            fn()\n        except AssertionError:\n            results.append(f'FAIL {name}')\n        except Exception:\n            results.append(f'ERROR {name}')\n        else:\n            results.append(f'PASS {name}')\n    return results",
+          "solution": "def run_tests(namespace):\n    results = []\n    for name in sorted(namespace):\n        fn = namespace[name]\n        if not (name.startswith('test') and callable(fn)):\n            continue\n        try:\n            fn()\n        except AssertionError:\n            results.append(f'FAIL {name}')\n        except Exception:\n            results.append(f'ERROR {name}')\n        else:\n            results.append(f'PASS {name}')\n    return results",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "def test_adds():\n    assert 2 + 2 == 4\n\ndef test_wrong():\n    assert 2 + 2 == 5\n\ndef test_crashes():\n    return 1 / 0\n\ndef helper():\n    raise RuntimeError('not a test')\n\nVALUE = 3\nNS = {'test_adds': test_adds, 'test_wrong': test_wrong, 'test_crashes': test_crashes, 'helper': helper, 'VALUE': VALUE, 'test_value': 5}",
+            "check": "for line in run_tests(NS):\n    print(line)\nprint(run_tests({}))",
+            "starter": "# NS is already defined. Write run_tests(namespace) below.",
+            "output": "PASS test_adds\nERROR test_crashes\nFAIL test_wrong\n[]",
+            "must_have": [
+              "def ",
+              "AssertionError"
+            ]
+          }
+        },
+        {
+          "id": "py-te-e4",
+          "title": "Add type hints",
+          "prompt": "Write `parse_row(row: dict[str, str]) -> tuple[str, float]`. It takes a dict with the keys 'name' and 'amount' (the amount is text) and returns the pair (name, amount as a float). Include the type hints exactly as written.",
+          "hint_1": "Put the hints in the def line: row: dict[str, str] and -> tuple[str, float].",
+          "hint_2": "return row['name'], float(row['amount'])",
+          "hint_3": "def parse_row(row: dict[str, str]) -> tuple[str, float]:\n    return row['name'], float(row['amount'])",
+          "solution": "def parse_row(row: dict[str, str]) -> tuple[str, float]:\n    return row['name'], float(row['amount'])",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(parse_row({'name': 'Nails', 'amount': '400'}))\nprint(sorted(parse_row.__annotations__))\nprint(parse_row.__annotations__['row'])\nprint(parse_row.__annotations__['return'])",
+            "starter": "# Write parse_row below.",
+            "output": "('Nails', 400.0)\n['return', 'row']\ndict[str, str]\ntuple[str, float]",
+            "must_have": [
+              "def ",
+              "->"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "What does `assert margin_pct(250000, 175000) == 30.0` do when the function returns 28.0?",
+          "options": [
+            "Nothing, the difference is small",
+            "It raises AssertionError, so the test fails",
+            "It prints a warning and continues",
+            "It fixes the function automatically"
+          ],
+          "correct_index": 1,
+          "explanation": "assert expression raises AssertionError when the expression is false; a test that raises fails."
+        },
+        {
+          "question": "Which file and function names will pytest collect by default?",
+          "options": [
+            "check_margin.py containing def verify_margin()",
+            "test_margin.py containing def test_normal_margin()",
+            "margin.py containing def margin_test_case()",
+            "tests.txt containing def test_normal_margin()"
+          ],
+          "correct_index": 1,
+          "explanation": "pytest runs files of the form test_*.py or *_test.py, and functions whose names start with test."
+        },
+        {
+          "question": "How do you test that `margin_pct(0, 10)` is refused with a ValueError?",
+          "options": [
+            "with pytest.raises(ValueError): margin_pct(0, 10)",
+            "assert margin_pct(0, 10) == ValueError",
+            "try: margin_pct(0, 10) except: pass",
+            "print(margin_pct(0, 10))"
+          ],
+          "correct_index": 0,
+          "explanation": "pytest.raises asserts that the code inside the with block raises that exception type."
+        },
+        {
+          "question": "You declare `def margin_pct(revenue: float, cost: float) -> float:` and call it with two strings. What does the Python runtime do about the hints?",
+          "options": [
+            "It refuses to run the call before the function starts",
+            "It does not enforce them; type checkers and IDEs can use them",
+            "It converts the strings to floats",
+            "It deletes the hints"
+          ],
+          "correct_index": 1,
+          "explanation": "The Python runtime does not enforce type annotations. They can be used by third-party tools such as type checkers, IDEs and linters."
+        },
+        {
+          "question": "What was one finding in the SEC order about Knight Capital that relates to testing?",
+          "options": [
+            "Knight tested every change before release",
+            "Knight did not retest the Power Peg code after moving a function in 2005",
+            "Knight had no code at all",
+            "Knight's tests were run by pytest"
+          ],
+          "correct_index": 1,
+          "explanation": "The SEC order states that Knight did not retest the Power Peg code after moving the cumulative quantity function in 2005."
+        }
+      ]
     }
   ]
 }

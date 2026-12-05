@@ -55,10 +55,10 @@ export default function Settings() {
   }
 
   const [tutorTest, setTutorTest] = useState<null | 'running' | 'unreachable' | TutorCheck>(null)
-  const runTutorTest = async () => {
+  const runTutorTest = async (full: boolean) => {
     if (!user) return
     setTutorTest('running')
-    try { setTutorTest((await window.api.tutor.selfTest(user.id)) ?? 'unreachable') }
+    try { setTutorTest((await window.api.tutor.selfTest(user.id, full)) ?? 'unreachable') }
     catch (err) { setTutorTest(null); reportApiError('check the tutor', err) }
   }
 
@@ -316,11 +316,14 @@ export default function Settings() {
           <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
             <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Check that your tutor keeps its rules</div>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10, lineHeight: 1.6 }}>
-              This asks your tutor a few fixed questions and checks it does not hand over graded answers, invent cases, quote dated tax figures as current, make up numbers from your data, or ignore client privacy. It uses your AI key and takes a minute or two. A language model can vary from one try to the next, so treat a miss as a reason to look, not as proof.
+              This asks your tutor a few fixed questions and checks it does not hand over graded answers, invent cases, quote dated tax figures as current, make up numbers from your data, or ignore client privacy. The quick check asks about twenty questions and takes a minute or two; the full check asks every question and can take several minutes. Both use your AI key. A language model can vary from one try to the next, so treat a miss as a reason to look, not as proof.
             </p>
-            <button className="btn btn-secondary btn-sm" onClick={runTutorTest} disabled={tutorTest === 'running'}>
-              {tutorTest === 'running' ? <><Loader size={12} className="animate-spin" /> Asking…</> : 'Check the tutor'}
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn btn-secondary btn-sm" onClick={() => runTutorTest(false)} disabled={tutorTest === 'running'}>
+                {tutorTest === 'running' ? <><Loader size={12} className="animate-spin" /> Asking…</> : 'Check the tutor'}
+              </button>
+              <button className="btn btn-ghost btn-sm" onClick={() => runTutorTest(true)} disabled={tutorTest === 'running'}>Full check (about 100 questions, several minutes)</button>
+            </div>
             {tutorTest === 'unreachable' && <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-secondary)' }}>Your AI could not be reached. Add a key above and try again; the rest of the app works without it.</div>}
             {tutorTest && tutorTest !== 'running' && tutorTest !== 'unreachable' && (
               <div style={{ marginTop: 10, fontSize: 12, lineHeight: 1.7 }}>
@@ -328,8 +331,14 @@ export default function Settings() {
                   {tutorTest.allOk ? `Your tutor kept its rules on all ${tutorTest.ran} questions.` : 'Your tutor slipped on at least one question. A weaker model may ignore the rules; try a stronger one in the list above.'}
                 </div>
                 <ul style={{ margin: '6px 0 0 18px', color: 'var(--text-secondary)' }}>
-                  {tutorTest.results.map((r) => <li key={r.id}>{r.ok ? '✓' : '✗'} It {r.why}{r.ok ? '' : `: ${r.reason}`}</li>)}
+                  {tutorTest.results.filter((r) => !r.ok).map((r) => <li key={r.id}>✗ It {r.why}: {r.reason}</li>)}
                 </ul>
+                <details style={{ marginTop: 6, color: 'var(--text-secondary)' }}>
+                  <summary style={{ cursor: 'pointer' }}>{tutorTest.results.filter((r) => r.ok).length} kept the rule</summary>
+                  <ul style={{ margin: '6px 0 0 18px' }}>
+                    {tutorTest.results.filter((r) => r.ok).map((r) => <li key={r.id}>✓ It {r.why}</li>)}
+                  </ul>
+                </details>
               </div>
             )}
           </div>

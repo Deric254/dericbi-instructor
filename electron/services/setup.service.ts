@@ -5,9 +5,9 @@ import { app } from 'electron'
 import { getDb, getDatasetsPath } from '../db/database'
 import { v4 as uuidv4 } from 'uuid'
 import { DATAENG_DATASETS, generateDataEngDatasets } from './dataeng.datasets'
-import { SHOP_DATASETS, generateShopDatasets } from './shop.datasets'
+import { COMPANIES } from './universe'
 
-const SETUP_VERSION = 14 // increment to force re-seed on app update
+const SETUP_VERSION = 15 // increment to force re-seed on app update
 
 // Bump when the generated CSV *contents* change shape, so installs that already have older
 // CSVs on disk get them regenerated (generateDatasets() otherwise skips files that exist).
@@ -116,7 +116,7 @@ export async function ensureDatasetFiles(): Promise<void> {
 async function generateDatasets(): Promise<void> {
   const datasetsDir = getDatasetsPath()
   generateDataEngDatasets(datasetsDir) // own version marker; a no-op once written
-  generateShopDatasets(datasetsDir) // the Business Problem Solver's trading business; same rule
+  for (const c of COMPANIES) c.generate(datasetsDir) // each practice company writes only its own files, with its own version marker
 
   // Only generate if files don't exist
   const files = [
@@ -376,8 +376,8 @@ function seedBundledDatasets(): void {
   for (const d of DATAENG_DATASETS) {
     datasets.push({ id: d.id, name: d.name, description: d.description, domain: 'dataeng', file: d.file, table: d.table, rows: d.rows, cols: d.cols })
   }
-  for (const d of SHOP_DATASETS) {
-    datasets.push({ id: d.id, name: d.name, description: d.description, domain: 'bizsolver', file: d.file, table: d.table, rows: d.rows, cols: d.cols })
+  for (const c of COMPANIES) for (const d of c.datasets) {
+    datasets.push({ id: d.id, name: d.name, description: d.description, domain: c.domain, file: d.file, table: d.table, rows: d.rows, cols: d.cols })
   }
 
   const tx = db.transaction(() => {
