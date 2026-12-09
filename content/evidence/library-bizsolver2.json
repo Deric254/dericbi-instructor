@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "note": "More cases for the Business Problem Solver academy. Each entry was checked against the page named in its source on the date in 'checked'.",
+  "entries": [
+    {
+      "id": "case-bizsolver-snow-broad-street-1854",
+      "kind": "history",
+      "title": "London, 1854: a map that turned \"cholera\" into a testable question",
+      "text": "In the Soho cholera outbreak of 1854, John Snow suspected the water of the Broad Street pump. He obtained the list of cholera deaths registered in the week ending 2 September and mapped each death at the house where the illness was caught, marking the pumps people could reach. Nearly all the deaths were close to that pump; only ten were nearer another pump, and for five of those families said they always fetched water from Broad Street. About 70 workers at a brewery with its own well had almost no cholera, and of 535 inmates of a workhouse with its own pump only five died. Snow presented his findings on 7 September and the pump handle was removed the next day.",
+      "takeaway": "He did not ask 'what is cholera?'. He asked a question the data could answer: where did the sick get their water? Name the suspect, say what would count against it, then go and look.",
+      "concepts": [
+        "problem",
+        "investigate"
+      ],
+      "source": {
+        "publisher": "UCLA Department of Epidemiology (John Snow site)",
+        "title": "The 1854 Broad Street outbreak",
+        "url": "https://epi-snow.ph.ucla.edu/Stream2_BSPoutbreak_a.html"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "case-bizsolver-fbi-vcf-2005",
+      "kind": "case",
+      "title": "FBI Virtual Case File: a system built before the need was understood",
+      "text": "The US Justice Department's Inspector General audited the FBI's Virtual Case File (report 05-07, February 2005). It found the project had no firm design baseline in its early years, that an FBI project manager said the scope grew by about 80 percent after it started, and that the original plan to replace five applications rested on an assumption by IT managers, not an objective evaluation of operational needs. After over three years and 170 million dollars, nearly 51 million more than first estimated, the audit concluded the VCF had not produced a usable case management system.",
+      "takeaway": "Requirements that come from what managers assume, not from what the people doing the work need, change again and again. Interview the users first, write the need down, and get it confirmed before anything is built.",
+      "concepts": [
+        "interview",
+        "problem"
+      ],
+      "source": {
+        "publisher": "US Department of Justice, Office of the Inspector General",
+        "title": "The Federal Bureau of Investigation's Management of the Trilogy Information Technology Modernization Project (Report 05-07), findings",
+        "url": "https://oig.justice.gov/archives/reports/FBI/a0507/findings.htm"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "history-bizsolver-model-299-checklist-1935",
+      "kind": "history",
+      "title": "Wright Field, 1935: the checklist that followed a crash",
+      "text": "On 30 October 1935 the Boeing Model 299 crashed on takeoff from Wright Field, Ohio, with Major Ployer Hill at the controls and Boeing chief test pilot Leslie Tower aboard; both men died. An Air Corps board found the crash was not caused by structural failure, control, engine, propeller, autopilot or design faults, and named the direct cause as the elevator control being locked. To prevent another such accident, Air Corps personnel developed checklists for takeoff, flight and landing, which became standard practice.",
+      "takeaway": "A good checklist is the memory of past mistakes written as short steps. An issue library does the same for a business: it makes you check every place a problem can hide, not only the one you already suspect.",
+      "concepts": [
+        "investigate",
+        "monitor"
+      ],
+      "source": {
+        "publisher": "Air & Space Forces Magazine",
+        "title": "The Checklist",
+        "url": "https://www.airandspaceforces.com/article/0813checklist/"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "case-bizsolver-wegmans-refunds-2023",
+      "kind": "case",
+      "title": "A pharmacy refund scheme that ran for about nine years",
+      "text": "A US Justice Department release dated 7 November 2023 describes a woman who worked at Wegmans for about 27 years. Using the pharmacy system she processed about 350 fraudulent credit card refund requests in customers' names, got the on-duty pharmacist to approve them, and paid the refunds to her own debit card at the point of sale. The refund scheme ran between 2014 and February 2023 and totalled 568,021.69 dollars; separate gift card theft added 10,922.17. She was sentenced to one year in prison and ordered to pay 578,943.86 dollars in restitution.",
+      "takeaway": "Refunds are money leaving without a sale to match it, so they are a natural place to look. Note what made it possible: one person could start a refund and receive it. Patterns in refund data are leads for the people who can check the paperwork.",
+      "concepts": [
+        "investigate",
+        "compliance"
+      ],
+      "source": {
+        "publisher": "US Department of Justice, Western District of New York",
+        "title": "Webster woman going to prison for stealing hundreds of thousands of dollars from Wegmans",
+        "url": "https://www.justice.gov/usao-wdny/pr/webster-woman-going-prison-stealing-hundreds-thousands-dollars-wegmans"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "history-bizsolver-doran-smart-1981",
+      "kind": "history",
+      "title": "1981: where SMART goals came from",
+      "text": "George T. Doran, a consultant and former Director of Corporate Planning for Washington Water Power Company, published 'There's a S.M.A.R.T. Way to Write Management's Goals and Objectives' in Management Review, November 1981 (volume 70, issue 11, pages 35-36). In the original the letters stood for Specific, Measurable, Assignable, Realistic and Time-related. Doran said the acronym does not mean every objective will have all five criteria: not everything worth achieving is measurable.",
+      "takeaway": "SMART is a checklist for writing a goal so that someone owns it and a date can prove it, not a law. Use it to find the missing piece of a vague action, and say honestly when a criterion does not fit.",
+      "concepts": [
+        "kpi",
+        "problem"
+      ],
+      "source": {
+        "publisher": "Project Smart",
+        "title": "A Brief History of SMART Goals",
+        "url": "https://www.projectsmart.co.uk/brief-history-of-smart-goals.php"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "case-bizsolver-rac-speed-cameras-2010",
+      "kind": "case",
+      "title": "Speed cameras: why a before-and-after drop overstates the effect",
+      "text": "A report for the RAC Foundation by Professor Richard Allsop of University College London examined the national evaluation of speed cameras, published in December 2005, which covered more than 4,000 sites. It notes that many cameras were installed where casualties had just been unusually high, so part of any fall would have happened by chance, and that the national downward trend would have produced some fall anyway. It says allowance for this regression to the mean 'is important but hard to estimate'. After allowing for these effects it judged that in the year ending March 2004 camera operations prevented about 3,600 personal injury collisions and about 800 to 1,300 killed or seriously injured casualties.",
+      "takeaway": "Sites are often chosen because they looked bad, and bad spells fade by themselves. A fair impact measure needs a baseline over a long period and, if possible, a comparison group that did not get the action.",
+      "concepts": [
+        "compare-groups",
+        "trend"
+      ],
+      "source": {
+        "publisher": "RAC Foundation",
+        "title": "The Effectiveness of Speed Cameras: A Review of Evidence (executive summary)",
+        "url": "https://www.racfoundation.org/wp-content/uploads/speed-camera-effectiveness-allsop-exec-summary.pdf"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "case-bizsolver-crundwell-dixon-2012",
+      "kind": "case",
+      "title": "Dixon, Illinois: one person controlled the account, the mail and the books",
+      "text": "A US Justice Department release dated 14 February 2013 says the comptroller of the city of Dixon, Illinois, opened a secret bank account in the city's name on 18 December 1990 that only she controlled, and moved money into it for about 20 years, more than 53 million dollars. She created 159 fictitious invoices to make transfers look legitimate to auditors and collected the city's mail, including the account's bank statements. In 2011 she took a long vacation; a replacement employee requested all the city's bank statements, found the account and alerted the mayor. She was sentenced to 19 years and 7 months.",
+      "takeaway": "The theft needed one person to hold the money, the records and the mail. Splitting those jobs, reconciling bank statements to the books by someone else, and making people take leave are controls. The cover was broken by a stranger doing the job.",
+      "concepts": [
+        "compliance",
+        "access-control"
+      ],
+      "source": {
+        "publisher": "US Department of Justice, Northern District of Illinois",
+        "title": "Former Dixon comptroller Rita Crundwell sentenced to nearly 20 years in federal prison",
+        "url": "https://www.justice.gov/usao-ndil/pr/former-dixon-comptroller-rita-crundwell-sentenced-nearly-20-years-federal-prison-537"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "case-bizsolver-nao-npfit-2011",
+      "kind": "case",
+      "title": "NHS National Programme for IT: when the scope was cut back",
+      "text": "The UK National Audit Office reported on 18 May 2011 that the National Programme for IT in the NHS, an 11.4 billion pound investment launched in 2002, had been reduced in scope: acute trust systems contracted fell from 171 to 122 and GP practice systems from 5,643 to 4,400. The original target was delivery to all trusts and GP practices by the end of 2007. The NAO concluded that the 2.7 billion pounds spent on care records systems did not represent value for money and that the Department had compromised the vision of a fully integrated care record.",
+      "takeaway": "A scope that promises everything to everyone by one date will be cut later, at a cost. Write what is in, what is out and when, and agree how changes are handled before work starts.",
+      "concepts": [
+        "mvp",
+        "problem"
+      ],
+      "source": {
+        "publisher": "National Audit Office (UK)",
+        "title": "The National Programme for IT in the NHS: an update on the delivery of detailed care records systems (summary)",
+        "url": "https://www.nao.org.uk/wp-content/uploads/2011/05/1012888es.pdf"
+      },
+      "checked": "2026-12-07"
+    }
+  ]
+}

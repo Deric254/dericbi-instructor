@@ -1635,6 +1635,1486 @@
           }
         }
       ]
+    },
+    {
+      "id": "an-leakage-fraud",
+      "title": "Find Leakage and Fraud Leads",
+      "description": "Look for refunds, duplicate payments and double-paid invoices, and report them as leads to check, never as accusations.",
+      "level": "advanced",
+      "prerequisites": [
+        "bp-cash"
+      ],
+      "estimated_min": 50,
+      "sort_order": 17,
+      "theory_md": "## Hook\nAn owner says: \"I think money is walking out of my business, but I cannot say where.\" Three places are worth a look first, because money leaves them without a normal sale to match: **refunds**, **payments counted twice** and **supplier invoices paid twice**. Mwangi Trading Co. is this course's practice shop, and its 2025 books hold 74 refunds. Is there a pattern worth a visit?\n\n## Predict\nMwangi Trading has three branches (Main, Market, Town) with similar sales, and four refund reasons: Expired product, Damaged, Wrong item, Price dispute. Which branch do you expect to refund the biggest share of its sales, and which reason do you expect to account for the most refund money?\n\n## Plain words\n**Leakage** is money that leaves a business without buying anything useful: a refund that should not have been paid, a supplier paid twice, stock that disappears, a discount nobody approved. **Fraud** is leakage on purpose. The data cannot tell them apart: a refund for really returned milk and a refund to a till operator's own card look alike in a table.\n\nSo one rule governs this whole lesson: **a finding is a lead to investigate, never an accusation.** Write \"Town refunds more of its sales than the other branches; please check the refund slips\", not \"Town is stealing\".\n\nThe usual places to look:\n- **Refunds and voids.** Money out with no new sale. Use the rate (refunds divided by sales), not the count: a big branch refunds more by selling more.\n- **Discount abuse.** Prices cut below the approved list, by the same people or for the same customers.\n- **Stock shrinkage.** Less stock on hand than purchases minus sales explains.\n- **Duplicate payments.** The same sale, date and amount paid twice, or the same supplier invoice number paid twice.\n- **Segregation of duties.** One person should not start a payment, approve it and receive the money. When one can, the data cannot protect you.\n\nThree habits. Use **rates and shares**, because counts mislead. Mind **small samples**: three refunds out of five sales is 60% and means almost nothing. And list **what would be innocent**: a branch may sell fragile goods.\n\n## Diagram\n```diagram\n{\"title\":\"From a worry to a lead\",\"nodes\":[{\"id\":\"w\",\"label\":\"Owner worry: money is leaking\",\"side\":\"business\"},{\"id\":\"r\",\"label\":\"Refunds and voids\",\"side\":\"business\"},{\"id\":\"d\",\"label\":\"Payments and invoices\",\"side\":\"business\"},{\"id\":\"rate\",\"label\":\"Rates and shares, not counts\",\"side\":\"tech\"},{\"id\":\"dup\",\"label\":\"Duplicate keys and amounts\",\"side\":\"tech\"},{\"id\":\"small\",\"label\":\"Small-sample check\",\"side\":\"tech\"},{\"id\":\"lead\",\"label\":\"Ranked leads with innocent reasons\",\"side\":\"bridge\"},{\"id\":\"check\",\"label\":\"Owner checks slips and approvals\",\"side\":\"business\"}],\"edges\":[[\"w\",\"r\"],[\"w\",\"d\"],[\"r\",\"rate\"],[\"d\",\"dup\"],[\"rate\",\"small\"],[\"small\",\"lead\"],[\"dup\",\"lead\"],[\"lead\",\"check\"]]}\n```\n\n## Worked example\nEvery figure here is from a query on the practice data (shop_refunds, shop_sales, shop_supplier_invoices).\n\n**Size.** 2025 holds 74 refunds worth 574,038 (about 1.82% of the 31,524,349 of sales).\n\n**By reason.** Expired product: 28 refunds, 249,094 (43.4% of refund money). Damaged: 17, 122,179 (21.3%). Price dispute: 14, 106,018 (18.5%). Wrong item: 15, 96,746 (16.9%). The top reason is a stock problem, not a people problem: expired goods are sold, then returned.\n\n**By branch.** Counting refunds hides the pattern: Main has 25, Market 23 and Town 26. As a share of each branch's own sales the picture is clearer: Town 2.25%, Market 1.67%, Main 1.54%. Town gave back 241,298, Market 171,164, Main 161,576.\n\n**Large refunds.** 41 refunds were for at least half of the original sale total, together 421,107.\n\n**Duplicates.** Four supplier invoice numbers appear twice with exactly the same amount. If both rows were paid, the extra payments would be 1,502,755 in total. That figure is a risk, not a loss: the statement may just list the invoice twice.\n\nRank the leads by money and ease of checking: duplicate invoices first (one call to each supplier), then the Town rate, then the large refunds.\n\n## Case\n```evidence\ncase-bizsolver-wegmans-refunds-2023\n```\nThe scheme ran for years inside ordinary-looking refunds. In your own data a high refund rate is where the looking starts; the person who can check the paperwork finishes it.\n\n## Bridge\n**Technology side:** work with rates (refunds divided by sales), group by branch, reason and person, find duplicates with GROUP BY and HAVING COUNT(*) > 1, and protect against small samples by setting a minimum count. **Business side:** ask what an innocent explanation would be, take the list to the person who holds the slips and approvals, and fix the control (who may refund, who approves) before you blame anyone.\n\n## Try it\nThe practicals below run these checks on Mwangi Trading's data: refund money by reason, each branch's refund rate, refunds that are at least half the sale, and supplier invoices that appear twice with the same amount. A Python practical flags refund rates above a limit, only for people with enough sales.\n\n## Say it back\nIn two or three sentences, explain why a high refund count at one branch is not a finding by itself, and what you would compute and say instead.\n\n## Use it\nThis week, take any list of refunds, voids or discounts from a business you know. Divide each person's or branch's total by their sales, sort by that rate, and write the top three as questions for the owner, each with one innocent explanation, never as accusations.\n",
+      "quiz": [
+        {
+          "question": "A branch has the most refunds. What should you compute before calling it a finding?",
+          "options": [
+            "Nothing, the count is enough",
+            "Refunds as a share of that branch's own sales",
+            "The cashier's name",
+            "The average price of the shop"
+          ],
+          "correct_index": 1,
+          "explanation": "A larger branch refunds more just by selling more. Compare the rate, refunds divided by sales, across branches."
+        },
+        {
+          "question": "A report says: 'Town refunds 2.25% of sales, Main 1.54%'. The right way to word it is...",
+          "options": [
+            "Town staff are stealing",
+            "Town refunds more of its sales; please check the slips and reasons",
+            "Main is the best branch",
+            "Refunds are normal and need no checking"
+          ],
+          "correct_index": 1,
+          "explanation": "The data shows a difference, not intent. State the lead, ask for the paperwork and list innocent reasons."
+        },
+        {
+          "question": "Four supplier invoices appear twice with the same number and amount. What is the careful statement?",
+          "options": [
+            "1,502,755 has been stolen",
+            "1,502,755 would be paid twice if both rows were paid; confirm with the supplier statements",
+            "The supplier is dishonest",
+            "Delete both rows"
+          ],
+          "correct_index": 1,
+          "explanation": "A duplicate row may be a listing error. It is a risk to check against what was actually paid."
+        },
+        {
+          "question": "Why is 'three refunds out of five sales' a poor basis for a finding?",
+          "options": [
+            "Five is an even number",
+            "The sample is too small, so the rate is unstable",
+            "Refunds are always legitimate",
+            "Rates cannot be computed"
+          ],
+          "correct_index": 1,
+          "explanation": "Small samples swing wildly. Set a minimum number of sales before you rank a rate."
+        },
+        {
+          "question": "Why does segregation of duties matter for leakage?",
+          "options": [
+            "It makes queries faster",
+            "When one person can start, approve and receive a payment, the data cannot protect you",
+            "It removes all refunds",
+            "It is only for banks"
+          ],
+          "correct_index": 1,
+          "explanation": "If one person controls all steps, a bad payment looks the same as a good one, so the control must be in who may do what."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-leak-1",
+          "title": "Which Refund Reason Costs Most",
+          "prompt": "Group shop_refunds by reason. Return reason, refunds (how many), amount (the total, rounded to 0) and share_pct (the reason's amount as a percent of all refund money, rounded to 1 decimal). Sort by amount descending.",
+          "hint_1": "GROUP BY reason; COUNT(*) and SUM(amount).",
+          "hint_2": "The share needs the total of all refunds: use (SELECT SUM(amount) FROM shop_refunds) in the division, times 100.0.",
+          "hint_3": "SELECT reason, COUNT(*) AS refunds, ROUND(SUM(amount), 0) AS amount, ROUND(SUM(amount) * 100.0 / (SELECT SUM(amount) FROM shop_refunds), 1) AS share_pct FROM shop_refunds GROUP BY reason ORDER BY amount DESC",
+          "solution": "SELECT reason, COUNT(*) AS refunds, ROUND(SUM(amount), 0) AS amount, ROUND(SUM(amount) * 100.0 / (SELECT SUM(amount) FROM shop_refunds), 1) AS share_pct FROM shop_refunds GROUP BY reason ORDER BY amount DESC",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-leak-2",
+          "title": "Each Branch's Refund Rate",
+          "prompt": "Join shop_refunds to shop_sales through sale_id. For each branch return branch, refunds (count), refunded (sum of refund amount, rounded to 0) and pct_of_sales (refunded as a percent of that branch's total sales from shop_sales, rounded to 2 decimals). Sort by pct_of_sales descending, then branch.",
+          "hint_1": "Join the refunds to their sale to learn the branch, then GROUP BY s.branch.",
+          "hint_2": "For the denominator use a correlated subquery: (SELECT SUM(x.total) FROM shop_sales x WHERE x.branch = s.branch).",
+          "hint_3": "SELECT s.branch, COUNT(*) AS refunds, ROUND(SUM(r.amount), 0) AS refunded, ROUND(SUM(r.amount) * 100.0 / (SELECT SUM(x.total) FROM shop_sales x WHERE x.branch = s.branch), 2) AS pct_of_sales FROM shop_refunds r JOIN shop_sales s ON s.sale_id = r.sale_id GROUP BY s.branch ORDER BY pct_of_sales DESC, s.branch",
+          "solution": "SELECT s.branch, COUNT(*) AS refunds, ROUND(SUM(r.amount), 0) AS refunded, ROUND(SUM(r.amount) * 100.0 / (SELECT SUM(x.total) FROM shop_sales x WHERE x.branch = s.branch), 2) AS pct_of_sales FROM shop_refunds r JOIN shop_sales s ON s.sale_id = r.sale_id GROUP BY s.branch ORDER BY pct_of_sales DESC, s.branch",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-leak-3",
+          "title": "Refunds That Take Back Half the Sale",
+          "prompt": "Find refunds whose amount is at least half (0.5) of the total of the sale they refund. Return one row: refunds (how many) and amount (their total refund money, rounded to 0).",
+          "hint_1": "Join shop_refunds to shop_sales on sale_id.",
+          "hint_2": "Filter WHERE r.amount >= 0.5 * s.total, then COUNT(*) and ROUND(SUM(r.amount), 0).",
+          "hint_3": "SELECT COUNT(*) AS refunds, ROUND(SUM(r.amount), 0) AS amount FROM shop_refunds r JOIN shop_sales s ON s.sale_id = r.sale_id WHERE r.amount >= 0.5 * s.total",
+          "solution": "SELECT COUNT(*) AS refunds, ROUND(SUM(r.amount), 0) AS amount FROM shop_refunds r JOIN shop_sales s ON s.sale_id = r.sale_id WHERE r.amount >= 0.5 * s.total",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-leak-4",
+          "title": "The Supplier Invoice That Appears Twice",
+          "prompt": "In shop_supplier_invoices, find invoice numbers that appear more than once with the same amount. Return one row: invoice_numbers (how many such invoice numbers) and paid_twice_risk (the sum of amount times the number of extra copies).",
+          "hint_1": "Group by invoice_no and amount and keep the groups with more than one row.",
+          "hint_2": "Do it as a subquery that returns n per group, then COUNT(*) and SUM(amount * (n - 1)) outside.",
+          "hint_3": "SELECT COUNT(*) AS invoice_numbers, SUM(amount * (n - 1)) AS paid_twice_risk FROM (SELECT invoice_no, amount, COUNT(*) AS n FROM shop_supplier_invoices GROUP BY invoice_no, amount HAVING COUNT(*) > 1)",
+          "solution": "SELECT COUNT(*) AS invoice_numbers, SUM(amount * (n - 1)) AS paid_twice_risk FROM (SELECT invoice_no, amount, COUNT(*) AS n FROM shop_supplier_invoices GROUP BY invoice_no, amount HAVING COUNT(*) > 1)",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-py-leak",
+          "title": "Flag Refund Rates Worth a Question",
+          "prompt": "A list `rows` of dicts is loaded, each with `person`, `sales` (number of sales) and `refunds` (number of refunds). Write `refund_leads(rows, limit, min_sales)` returning the list of person names whose refunds divided by sales is strictly above `limit`, but only for people with at least `min_sales` sales. Sort by rate descending, then by name.",
+          "hint_1": "Compute the rate as refunds / sales, and skip anyone with sales below min_sales first.",
+          "hint_2": "Sort with key=lambda r: (-rate, name). Return only the names.",
+          "hint_3": "def refund_leads(rows, limit, min_sales):\n    flagged = []\n    for r in rows:\n        if r[\"sales\"] < min_sales:\n            continue\n        rate = r[\"refunds\"] / r[\"sales\"]\n        if rate > limit:\n            flagged.append((-rate, r[\"person\"]))\n    flagged.sort()\n    return [name for _, name in flagged]",
+          "solution": "def refund_leads(rows, limit, min_sales):\n    flagged = []\n    for r in rows:\n        if r[\"sales\"] < min_sales:\n            continue\n        rate = r[\"refunds\"] / r[\"sales\"]\n        if rate > limit:\n            flagged.append((-rate, r[\"person\"]))\n    flagged.sort()\n    return [name for _, name in flagged]",
+          "evaluation_mode": "python_output",
+          "points": 70,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "rows = [\n    {\"person\": \"Amina\", \"sales\": 200, \"refunds\": 8},\n    {\"person\": \"Brian\", \"sales\": 150, \"refunds\": 3},\n    {\"person\": \"Chebet\", \"sales\": 5, \"refunds\": 3},\n    {\"person\": \"Dan\", \"sales\": 100, \"refunds\": 8},\n    {\"person\": \"Eve\", \"sales\": 50, \"refunds\": 2},\n]",
+            "check": "print(refund_leads(rows, 0.03, 20))\nprint(refund_leads(rows, 0.03, 1))\nprint(refund_leads(rows, 0.5, 1))\nprint(refund_leads([], 0.1, 1))",
+            "starter": "# rows is already defined. Write refund_leads(rows, limit, min_sales) below.",
+            "output": "['Dan', 'Amina', 'Eve']\n['Chebet', 'Dan', 'Amina', 'Eve']\n['Chebet']\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "an-issue-library",
+      "title": "Build an Issue Library",
+      "description": "A checklist of problems by business function, each with its data, test and fix, so you find every issue and not only the obvious one.",
+      "level": "advanced",
+      "prerequisites": [
+        "biz-requirements-interviews"
+      ],
+      "estimated_min": 50,
+      "sort_order": 16,
+      "theory_md": "## Hook\nAn owner calls you about falling profit and says, \"It is the supplier prices, I am sure.\" You check the prices and she is right. But checking only prices, you would miss a supplier that delivers late on every order, one customer holding a sixth of her sales, and three products below their reorder level. A good analyst works down a list that covers the whole business.\n\n## Predict\nImagine one or two checks for each part of a business (sales, pricing, margin, stock, purchasing, suppliers, cash, receivables, expenses, staff, customers, controls, data quality), all run on Mwangi Trading's 2025 data. Do you expect most to find something, or many to come back empty, and is an empty check useless?\n\n## Plain words\nAn **issue library** is a written checklist of problems a business of this kind can have, grouped by business function. Each entry has four parts: **the data you need**, **the test you run**, **what a positive result looks like**, and **the usual fix**. It is how you find every issue and not only the obvious one.\n\nA few entries, to show the shape:\n- **Suppliers.** Data: purchase lines with expected and received dates. Test: the share of lines received after the expected date, per supplier. Fix: agree a delivery penalty, find a second source.\n- **Customers.** Data: sales by customer. Test: the share of sales held by the top three customers. Fix: protect the big accounts, widen the base.\n- **Stock.** Data: batches with quantity and expiry. Test: batches past expiry, and products below their reorder level. Fix: weekly expiry checks, a reorder routine.\n- **Controls.** Data: invoices and payments. Test: the same invoice number listed twice. Fix: a rule that an invoice is paid once and marked.\n\nThree points make the library useful.\n\n1. **An empty result is a result.** A check that finds nothing tells you that area is healthy, so you can stop looking there.\n2. **A positive result is a question, not a verdict.** Thirty-two batches with no expiry date might be a data fault, or might be hardware that never expires. Check what the rows are first.\n3. **Order by money and effort.** After a full scan, rank the findings by what they are worth and how cheap they are to fix, then take the top few to the owner. \n\nGrow the library: each new kind of problem you meet becomes an entry, so the next client gets it for free.\n\n## Diagram\n```diagram\n{\"title\":\"Library scan to ranked findings\",\"nodes\":[{\"id\":\"fn\",\"label\":\"Business functions list\",\"side\":\"business\"},{\"id\":\"lib\",\"label\":\"Issue library: data, test, fix\",\"side\":\"bridge\"},{\"id\":\"data\",\"label\":\"Client data tables\",\"side\":\"tech\"},{\"id\":\"run\",\"label\":\"Run every test as a query\",\"side\":\"tech\"},{\"id\":\"zero\",\"label\":\"Empty results: area healthy\",\"side\":\"tech\"},{\"id\":\"hit\",\"label\":\"Positive results: questions\",\"side\":\"tech\"},{\"id\":\"rank\",\"label\":\"Rank by money and effort\",\"side\":\"bridge\"},{\"id\":\"own\",\"label\":\"Top findings for the owner\",\"side\":\"business\"}],\"edges\":[[\"fn\",\"lib\"],[\"lib\",\"run\"],[\"data\",\"run\"],[\"run\",\"zero\"],[\"run\",\"hit\"],[\"hit\",\"rank\"],[\"rank\",\"own\"]]}\n```\n\n## Worked example\nEvery figure comes from a query on Mwangi Trading's 2025 data.\n\n**Suppliers.** Of the purchase lines received, Highland Agrovet delivered 43 of 43 late (100%) and Rift Valley Hardware 40 of 48 (83%). The other six suppliers run between 16% and 31% late, from Metro Builders Supply at 7 of 44 to Greenfield Feeds at 15 of 48.\n\n**Customers.** The top three customers hold 31.8% of sales: Kamau Distributors Ltd with 5,008,246 (15.9%), Rift Agri Cooperative with 2,610,071 (8.3%) and Mercy Mission School with 2,410,763 (7.6%).\n\n**Stock.** Three products are below their reorder level: Exercise book x12 (22 on hand, level 27), Maize flour 2kg (15, level 30) and Marker set (24, level 30). Two batches are past expiry at 2025-12-31.\n\n**Controls.** Four invoice numbers are listed twice in the supplier statements.\n\n**Data quality.** 32 batches have no expiry date; 1 purchase line is not received.\n\n**Healthy.** No sale line is priced below its cost: that check returned 0 rows, so pricing below cost is not an issue here.\n\nThe ranking for the owner: the late supplier first, because it can be fixed with one conversation, then the duplicate invoices, then the reorder list.\n\n## Case\n```evidence\nhistory-bizsolver-model-299-checklist-1935\n```\nThe checklist did not make the pilots cleverer; it made sure known checks were done every time. The issue library does that for an analyst.\n\n## Bridge\n**Technology side:** turn each library entry into a short query that returns a count or a rate, keep the queries together, and run them all in one scan with UNION ALL so zero rows show up as zero. **Business side:** present the healthy areas as well as the problems, rank the problems by money and effort, and tie each to a fix the owner can start this week.\n\n## Try it\nThe practicals below run library tests on Mwangi Trading's data: late deliveries by supplier, a one-query scan of several issues at once, customer concentration, and products below reorder level. A Python practical finds library entries with a blank data, test or fix.\n\n## Say it back\nIn two or three sentences, explain why a check that finds nothing still belongs in the report, and why thirty-two batches with no expiry date is a question and not a conclusion.\n\n## Use it\nThis week, pick one small business you know and write ten library entries, one per function. For each, name the data, the test and the fix; run two on data you have.\n",
+      "quiz": [
+        {
+          "question": "What are the four parts of an issue library entry?",
+          "options": [
+            "Name, price, owner, date",
+            "Data needed, test to run, what a positive looks like, usual fix",
+            "Title, author, colour, status",
+            "Revenue, cost, profit, tax"
+          ],
+          "correct_index": 1,
+          "explanation": "Each entry says which data you need, the test, how to read a positive result and the usual fix."
+        },
+        {
+          "question": "A check on sale lines priced below cost returns 0 rows. What do you do with it?",
+          "options": [
+            "Delete it",
+            "Report it as tested, nothing found",
+            "Assume the data is broken",
+            "Run it again until it returns rows"
+          ],
+          "correct_index": 1,
+          "explanation": "An empty result shows the area is healthy and lets you stop looking there."
+        },
+        {
+          "question": "32 batches have no expiry date. The careful statement is...",
+          "options": [
+            "The shop sells illegal goods",
+            "These rows need a look: it may be a data fault or goods that do not expire",
+            "Delete the batches",
+            "Expiry dates are not important"
+          ],
+          "correct_index": 1,
+          "explanation": "A positive result is a question. Look at what the rows are before claiming a problem."
+        },
+        {
+          "question": "After a full scan you have twelve findings. How do you choose what to take to the owner?",
+          "options": [
+            "All twelve, in alphabetical order",
+            "Rank by money at stake and ease of fixing, and take the top few",
+            "The most recent",
+            "The ones that look most complicated"
+          ],
+          "correct_index": 1,
+          "explanation": "Fewer, clearer findings ranked by value and effort are acted on; long lists are not."
+        },
+        {
+          "question": "Why scan every business function and not only the one the owner suspects?",
+          "options": [
+            "It takes longer, which looks better",
+            "The obvious issue may be only one of several, and the others stay hidden",
+            "Owners are always wrong",
+            "It is a legal requirement"
+          ],
+          "correct_index": 1,
+          "explanation": "The library is how you find every issue, not only the obvious one."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-issue-1",
+          "title": "Late Deliveries by Supplier",
+          "prompt": "Join shop_purchases to shop_suppliers. Only for purchase lines that have been received (received_date is not NULL), return supplier (the supplier name), lines_received, late_lines (received_date after expected_date) and late_pct (late lines as a percent of lines received, rounded to 0). Sort by late_pct descending, then supplier.",
+          "hint_1": "Join on supplier_id and keep WHERE p.received_date IS NOT NULL.",
+          "hint_2": "Late lines: SUM(CASE WHEN p.received_date > p.expected_date THEN 1 ELSE 0 END).",
+          "hint_3": "SELECT s.name AS supplier, COUNT(*) AS lines_received, SUM(CASE WHEN p.received_date > p.expected_date THEN 1 ELSE 0 END) AS late_lines, ROUND(SUM(CASE WHEN p.received_date > p.expected_date THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 0) AS late_pct FROM shop_purchases p JOIN shop_suppliers s ON s.supplier_id = p.supplier_id WHERE p.received_date IS NOT NULL GROUP BY s.supplier_id, s.name ORDER BY late_pct DESC, supplier",
+          "solution": "SELECT s.name AS supplier, COUNT(*) AS lines_received, SUM(CASE WHEN p.received_date > p.expected_date THEN 1 ELSE 0 END) AS late_lines, ROUND(SUM(CASE WHEN p.received_date > p.expected_date THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 0) AS late_pct FROM shop_purchases p JOIN shop_suppliers s ON s.supplier_id = p.supplier_id WHERE p.received_date IS NOT NULL GROUP BY s.supplier_id, s.name ORDER BY late_pct DESC, supplier",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-issue-2",
+          "title": "One Scan, Five Library Checks",
+          "prompt": "Run five checks and stack them with UNION ALL into two columns, issue and rows_found. The checks, with these exact issue labels: 'data: batches with no expiry date' (shop_batches with expiry_date NULL), 'purchasing: lines not yet received' (shop_purchases with received_date NULL), 'sales: lines priced below cost' (shop_sale_items with unit_price below unit_cost), 'stock: batches expired by 2025-12-31' (shop_batches with expiry_date before '2025-12-31'), and 'suppliers: invoice numbers listed twice' (how many invoice_no values in shop_supplier_invoices appear more than once). Sort by issue.",
+          "hint_1": "Write one SELECT per check, each returning a literal label and COUNT(*), and join them with UNION ALL.",
+          "hint_2": "For the invoice check, count the rows of a subquery: SELECT invoice_no FROM shop_supplier_invoices GROUP BY invoice_no HAVING COUNT(*) > 1. Put ORDER BY issue at the very end.",
+          "hint_3": "SELECT 'data: batches with no expiry date' AS issue, COUNT(*) AS rows_found FROM shop_batches WHERE expiry_date IS NULL UNION ALL SELECT 'purchasing: lines not yet received', COUNT(*) FROM shop_purchases WHERE received_date IS NULL UNION ALL SELECT 'sales: lines priced below cost', COUNT(*) FROM shop_sale_items WHERE unit_price < unit_cost UNION ALL SELECT 'stock: batches expired by 2025-12-31', COUNT(*) FROM shop_batches WHERE expiry_date < '2025-12-31' UNION ALL SELECT 'suppliers: invoice numbers listed twice', COUNT(*) FROM (SELECT invoice_no FROM shop_supplier_invoices GROUP BY invoice_no HAVING COUNT(*) > 1) ORDER BY issue",
+          "solution": "SELECT 'data: batches with no expiry date' AS issue, COUNT(*) AS rows_found FROM shop_batches WHERE expiry_date IS NULL UNION ALL SELECT 'purchasing: lines not yet received', COUNT(*) FROM shop_purchases WHERE received_date IS NULL UNION ALL SELECT 'sales: lines priced below cost', COUNT(*) FROM shop_sale_items WHERE unit_price < unit_cost UNION ALL SELECT 'stock: batches expired by 2025-12-31', COUNT(*) FROM shop_batches WHERE expiry_date < '2025-12-31' UNION ALL SELECT 'suppliers: invoice numbers listed twice', COUNT(*) FROM (SELECT invoice_no FROM shop_supplier_invoices GROUP BY invoice_no HAVING COUNT(*) > 1) ORDER BY issue",
+          "evaluation_mode": "exact",
+          "points": 20
+        },
+        {
+          "id": "bp-issue-3",
+          "title": "How Much Does One Customer Hold",
+          "prompt": "Join shop_sales to shop_customers. Return the three customers with the most sales as customer (the name), sales (the total of shop_sales.total, rounded to 0) and share_pct (their sales as a percent of all sales, rounded to 1 decimal). Sort by sales descending.",
+          "hint_1": "GROUP BY the customer and sum total.",
+          "hint_2": "The share needs (SELECT SUM(total) FROM shop_sales). Use ORDER BY SUM(s.total) DESC and LIMIT 3.",
+          "hint_3": "SELECT c.name AS customer, ROUND(SUM(s.total), 0) AS sales, ROUND(SUM(s.total) * 100.0 / (SELECT SUM(total) FROM shop_sales), 1) AS share_pct FROM shop_sales s JOIN shop_customers c ON c.customer_id = s.customer_id GROUP BY c.customer_id, c.name ORDER BY SUM(s.total) DESC LIMIT 3",
+          "solution": "SELECT c.name AS customer, ROUND(SUM(s.total), 0) AS sales, ROUND(SUM(s.total) * 100.0 / (SELECT SUM(total) FROM shop_sales), 1) AS share_pct FROM shop_sales s JOIN shop_customers c ON c.customer_id = s.customer_id GROUP BY c.customer_id, c.name ORDER BY SUM(s.total) DESC LIMIT 3",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-issue-4",
+          "title": "Products Below Reorder Level",
+          "prompt": "Return the products whose total qty_on_hand across all their batches (0 if none) is below their reorder_level, as product (the name), on_hand and reorder_level. Sort by product.",
+          "hint_1": "LEFT JOIN shop_batches to shop_products so that products with no batch still appear.",
+          "hint_2": "GROUP BY the product and filter with HAVING COALESCE(SUM(b.qty_on_hand), 0) < p.reorder_level.",
+          "hint_3": "SELECT p.name AS product, COALESCE(SUM(b.qty_on_hand), 0) AS on_hand, p.reorder_level FROM shop_products p LEFT JOIN shop_batches b ON b.product_id = p.product_id GROUP BY p.product_id, p.name, p.reorder_level HAVING COALESCE(SUM(b.qty_on_hand), 0) < p.reorder_level ORDER BY product",
+          "solution": "SELECT p.name AS product, COALESCE(SUM(b.qty_on_hand), 0) AS on_hand, p.reorder_level FROM shop_products p LEFT JOIN shop_batches b ON b.product_id = p.product_id GROUP BY p.product_id, p.name, p.reorder_level HAVING COALESCE(SUM(b.qty_on_hand), 0) < p.reorder_level ORDER BY product",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-py-issue",
+          "title": "Is the Library Entry Complete",
+          "prompt": "A list `library` of dicts is loaded; each entry has `function`, `issue`, `data`, `test` and `fix`. Write `incomplete(library)` that returns the sorted list of `issue` names where any of data, test or fix is missing, None, or blank (only spaces). Return an empty list if every entry is complete.",
+          "hint_1": "Loop over the entries and check the three fields with .strip().",
+          "hint_2": "Use r.get(field) so a missing key counts as missing; a value is bad if it is None or r[field].strip() == ''.",
+          "hint_3": "def incomplete(library):\n    bad = []\n    for r in library:\n        for f in (\"data\", \"test\", \"fix\"):\n            v = r.get(f)\n            if v is None or not str(v).strip():\n                bad.append(r[\"issue\"])\n                break\n    return sorted(bad)",
+          "solution": "def incomplete(library):\n    bad = []\n    for r in library:\n        for f in (\"data\", \"test\", \"fix\"):\n            v = r.get(f)\n            if v is None or not str(v).strip():\n                bad.append(r[\"issue\"])\n                break\n    return sorted(bad)",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "library = [\n    {\"function\": \"suppliers\", \"issue\": \"Late delivery\", \"data\": \"purchase lines\", \"test\": \"late share\", \"fix\": \"second source\"},\n    {\"function\": \"stock\", \"issue\": \"Expired batches\", \"data\": \"batches\", \"test\": \"\", \"fix\": \"weekly check\"},\n    {\"function\": \"controls\", \"issue\": \"Duplicate invoice\", \"data\": \"invoices\", \"test\": \"count by number\"},\n    {\"function\": \"customers\", \"issue\": \"Concentration\", \"data\": None, \"test\": \"top 3 share\", \"fix\": \"  \"},\n]",
+            "check": "print(incomplete(library))\nprint(incomplete(library[:1]))\nprint(incomplete([]))",
+            "starter": "# library is already defined. Write incomplete(library) below.",
+            "output": "['Concentration', 'Duplicate invoice', 'Expired batches']\n[]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sol-impact-measurement",
+      "title": "Measure Whether It Worked",
+      "description": "Set a baseline and a target, choose leading and lagging indicators, compare before and after or against a comparison group, and report return on investment honestly.",
+      "level": "advanced",
+      "prerequisites": [
+        "sol-smart-design"
+      ],
+      "estimated_min": 50,
+      "sort_order": 19,
+      "theory_md": "## Hook\nIn November the owner of Mwangi Trading decided to inspect the meters and switch off the night lighting, because the utilities bill had doubled. In December she asks you: \"Did it work?\" Without a number from before, a target and a date, you can only say \"the bill still looks high\". Measuring impact is what lets a business learn from what it tries.\n\n## Predict\nMwangi Trading's utilities spend was steady from January to September, then jumped in October. If January to September is the baseline and the lighting action was decided on 5 November, will the October to December average be above or below the baseline, and could you already say the action worked?\n\n## Plain words\n**Impact measurement** answers one question: how much better off is the business because of this action, compared with what would have happened without it?\n\n- **Baseline.** The level before the action, measured over enough time to smooth out ordinary swings.\n- **Target.** The level you expect after, written before the action starts.\n- **Leading indicator.** An early sign that the action is happening: lights checked, meters inspected, orders placed.\n- **Lagging indicator.** The result you care about: the monthly bill, the cash collected.\n- **Before-and-after.** Compare the same measure before and after the action date. Simple, but anything else that changed then (a price rise, a season) gets mixed in.\n- **Comparison group.** A similar part of the business that did not get the action, measured over the same dates. If both improve equally, the action did not cause it.\n- **Regression to the mean.** Things picked because they looked bad tend to look better next time by chance.\n- **Tracking sheet.** A row per action: the finding, the decision date, the owner, the expected saving, the measured saving and its date.\n- **Review at 30, 60 and 90 days.** Check the leading indicator at 30 days, lagging results at 60, and decide at 90: keep, change or stop.\n- **Return on investment.** Gain minus cost, divided by cost. Suppose an action costs 20,000 and saves 50,000: (50,000 - 20,000) / 20,000 = 150%.\n\nAn expected figure stays \"expected\" until data after the action confirms it.\n\n## Diagram\n```diagram\n{\"title\":\"Measuring whether an action worked\",\"nodes\":[{\"id\":\"act\",\"label\":\"Action decided and dated\",\"side\":\"business\"},{\"id\":\"base\",\"label\":\"Baseline over many months\",\"side\":\"tech\"},{\"id\":\"tgt\",\"label\":\"Target written before\",\"side\":\"bridge\"},{\"id\":\"lead\",\"label\":\"Leading indicator at 30 days\",\"side\":\"tech\"},{\"id\":\"cmp\",\"label\":\"Comparison group if possible\",\"side\":\"tech\"},{\"id\":\"lag\",\"label\":\"Lagging result at 60 and 90 days\",\"side\":\"tech\"},{\"id\":\"track\",\"label\":\"Tracking sheet and ROI\",\"side\":\"bridge\"},{\"id\":\"dec\",\"label\":\"Keep, change or stop\",\"side\":\"business\"}],\"edges\":[[\"act\",\"base\"],[\"base\",\"tgt\"],[\"tgt\",\"lead\"],[\"lead\",\"lag\"],[\"cmp\",\"lag\"],[\"lag\",\"track\"],[\"track\",\"dec\"]]}\n```\n\n## Worked example\nEvery figure comes from a query on Mwangi Trading's 2025 data.\n\n**Baseline and after.** Utilities spend averaged 28,133 a month from January to September. From October to December it averaged 68,500, which is 40,367 a month above the baseline. The lighting action (decided 5 November, \"in progress\") has no effect yet: December was still 69,800. The jump began before the action, so the cause still needs finding.\n\n**The tracking sheet.** Six actions: 3 are done with 653,000 expected and 97,000 measured (15% achieved), 2 are in progress with 70,000 expected and nothing measured yet, and 1 is open with 25,000 expected.\n\n**A comparison group.** Action 2 asks Highland Agrovet to fix late deliveries. Before 2 October, 35 of its 35 received lines were late; after, 8 of 8 (100% both times). The other suppliers moved from 94 of 321 late (29%) to 33 of 99 (33%). Highland has not improved, and the others did not improve by themselves either.\n\n**A small sample.** Against list prices, Rift Valley Hardware's purchases cost 102.4% of list before 15 October (40 lines) and 116.3% after (8 lines). With only 8 lines after, this is a signal, not a measurement.\n\n## Case\n```evidence\ncase-bizsolver-rac-speed-cameras-2010\n```\nCameras went where casualties had just been high, and high spells fade by themselves. If you pick the worst branch or month for an action, expect some improvement anyway; use a longer baseline or a comparison group.\n\n## Bridge\n**Technology side:** compute the baseline and the after level with CASE WHEN inside AVG or SUM, split by an action date, repeat for a comparison group, and store the results in a tracking table. **Business side:** agree the target and review dates with the owner before the action starts, report expected and measured savings in separate columns.\n\n## Try it\nThe practicals below measure impact on Mwangi Trading's data: utilities before and after the jump, the tracking sheet by action status, late deliveries for one supplier against all the others, and purchase cost against list price before and after a date. A Python practical reviews one action against its expected saving and cost.\n\n## Say it back\nIn two or three sentences, explain why you would not claim the utilities action worked just because December's bill is lower than November's, and what you would need first.\n\n## Use it\nThis week, take one recent change in a business you know. Write the baseline over at least three months, the target and the review dates, and add a comparison group if one exists. Mark any figure you have not measured as expected.\n",
+      "quiz": [
+        {
+          "question": "What is a baseline?",
+          "options": [
+            "The target level after the action",
+            "The level before the action, measured over enough time to smooth out ordinary swings",
+            "The cost of the action",
+            "A forecast of next year"
+          ],
+          "correct_index": 1,
+          "explanation": "A baseline is the before level. One month is too noisy; use enough months to see the normal swings."
+        },
+        {
+          "question": "A leading indicator differs from a lagging indicator because...",
+          "options": [
+            "It is more accurate",
+            "It moves early and shows the action is happening, while the lagging one is the result you care about",
+            "It is always a percentage",
+            "It comes from another table"
+          ],
+          "correct_index": 1,
+          "explanation": "Leading indicators (meters checked) show activity; lagging indicators (the monthly bill) show the outcome later."
+        },
+        {
+          "question": "Why is a comparison group stronger than a plain before-and-after?",
+          "options": [
+            "It is cheaper",
+            "It shows what happened without the action over the same dates, so other causes are not mixed in",
+            "It needs less data",
+            "It removes the baseline"
+          ],
+          "correct_index": 1,
+          "explanation": "If the comparison group improves equally, the action did not cause the change."
+        },
+        {
+          "question": "A branch is chosen for an action because it had its worst month. Next month it improves. What should you suspect?",
+          "options": [
+            "The action worked perfectly",
+            "Regression to the mean: unusually bad spells tend to fade by chance",
+            "The data is wrong",
+            "The branch cheated"
+          ],
+          "correct_index": 1,
+          "explanation": "Picking the worst case guarantees some improvement by chance, so use a longer baseline or a comparison group."
+        },
+        {
+          "question": "An action costs 20,000 and saves 50,000 in a year (hypothetical). What is the return on investment?",
+          "options": [
+            "60%",
+            "150%",
+            "250%",
+            "30,000%"
+          ],
+          "correct_index": 1,
+          "explanation": "ROI = (gain - cost) / cost = (50,000 - 20,000) / 20,000 = 150%."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-impact-1",
+          "title": "Utilities Before and After the Jump",
+          "prompt": "In shop_expenses, total the Utilities category per month (the first 7 characters of expense_date). Return one row: baseline_avg (average monthly total for months before '2025-10', rounded to 0), after_avg (average monthly total for '2025-10' and later, rounded to 0) and difference (after minus baseline, rounded to 0).",
+          "hint_1": "First build a subquery with one row per month: SUBSTR(expense_date, 1, 7) and SUM(amount), for category = 'Utilities'.",
+          "hint_2": "Outside, use AVG(CASE WHEN m < '2025-10' THEN t END) and AVG(CASE WHEN m >= '2025-10' THEN t END).",
+          "hint_3": "SELECT ROUND(AVG(CASE WHEN m < '2025-10' THEN t END), 0) AS baseline_avg, ROUND(AVG(CASE WHEN m >= '2025-10' THEN t END), 0) AS after_avg, ROUND(AVG(CASE WHEN m >= '2025-10' THEN t END) - AVG(CASE WHEN m < '2025-10' THEN t END), 0) AS difference FROM (SELECT SUBSTR(expense_date, 1, 7) AS m, SUM(amount) AS t FROM shop_expenses WHERE category = 'Utilities' GROUP BY SUBSTR(expense_date, 1, 7))",
+          "solution": "SELECT ROUND(AVG(CASE WHEN m < '2025-10' THEN t END), 0) AS baseline_avg, ROUND(AVG(CASE WHEN m >= '2025-10' THEN t END), 0) AS after_avg, ROUND(AVG(CASE WHEN m >= '2025-10' THEN t END) - AVG(CASE WHEN m < '2025-10' THEN t END), 0) AS difference FROM (SELECT SUBSTR(expense_date, 1, 7) AS m, SUM(amount) AS t FROM shop_expenses WHERE category = 'Utilities' GROUP BY SUBSTR(expense_date, 1, 7))",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-impact-2",
+          "title": "The Tracking Sheet by Status",
+          "prompt": "From shop_actions return, per status: status, actions (how many), expected (sum of expected_saving), measured (sum of measured_saving, 0 when nothing is measured) and achieved_pct (measured as a percent of expected, rounded to 0). Sort by status.",
+          "hint_1": "GROUP BY status.",
+          "hint_2": "Use COALESCE(SUM(measured_saving), 0) so that actions with no measurement count as 0.",
+          "hint_3": "SELECT status, COUNT(*) AS actions, SUM(expected_saving) AS expected, COALESCE(SUM(measured_saving), 0) AS measured, ROUND(COALESCE(SUM(measured_saving), 0) * 100.0 / SUM(expected_saving), 0) AS achieved_pct FROM shop_actions GROUP BY status ORDER BY status",
+          "solution": "SELECT status, COUNT(*) AS actions, SUM(expected_saving) AS expected, COALESCE(SUM(measured_saving), 0) AS measured, ROUND(COALESCE(SUM(measured_saving), 0) * 100.0 / SUM(expected_saving), 0) AS achieved_pct FROM shop_actions GROUP BY status ORDER BY status",
+          "evaluation_mode": "exact",
+          "points": 15
+        },
+        {
+          "id": "bp-impact-3",
+          "title": "Highland Agrovet Against the Others",
+          "prompt": "Using only shop_purchases lines that have been received, compare late deliveries before and after 2025-10-02 (by expected_date) for Highland Agrovet (supplier_id 6, label 'Highland Agrovet') and all other suppliers (label 'other suppliers'). Return grp, period ('before' when expected_date is before '2025-10-02', otherwise 'after'), lines, late_lines (received_date after expected_date) and late_pct (rounded to 0). Sort by grp, then period descending.",
+          "hint_1": "Make both labels with CASE WHEN and GROUP BY them.",
+          "hint_2": "A line is late when received_date > expected_date. ORDER BY grp, period DESC puts 'before' ahead of 'after'.",
+          "hint_3": "SELECT CASE WHEN supplier_id = 6 THEN 'Highland Agrovet' ELSE 'other suppliers' END AS grp, CASE WHEN expected_date < '2025-10-02' THEN 'before' ELSE 'after' END AS period, COUNT(*) AS lines, SUM(CASE WHEN received_date > expected_date THEN 1 ELSE 0 END) AS late_lines, ROUND(SUM(CASE WHEN received_date > expected_date THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 0) AS late_pct FROM shop_purchases WHERE received_date IS NOT NULL GROUP BY grp, period ORDER BY grp, period DESC",
+          "solution": "SELECT CASE WHEN supplier_id = 6 THEN 'Highland Agrovet' ELSE 'other suppliers' END AS grp, CASE WHEN expected_date < '2025-10-02' THEN 'before' ELSE 'after' END AS period, COUNT(*) AS lines, SUM(CASE WHEN received_date > expected_date THEN 1 ELSE 0 END) AS late_lines, ROUND(SUM(CASE WHEN received_date > expected_date THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 0) AS late_pct FROM shop_purchases WHERE received_date IS NOT NULL GROUP BY grp, period ORDER BY grp, period DESC",
+          "evaluation_mode": "exact",
+          "points": 20
+        },
+        {
+          "id": "bp-impact-4",
+          "title": "Cost Against List Before and After a Date",
+          "prompt": "For purchases from Rift Valley Hardware (supplier_id 3) join shop_products. Split lines by purchase_date: 'before' when it is before '2025-10-15', otherwise 'after'. Return period, lines (how many) and cost_vs_list_pct: total paid (qty times purchase unit_cost) as a percent of the same quantities at list cost (qty times the product's unit_cost), rounded to 1 decimal. Sort by period descending.",
+          "hint_1": "Join shop_purchases to shop_products on product_id and filter supplier_id = 3.",
+          "hint_2": "cost_vs_list_pct = SUM(pu.qty * pu.unit_cost) * 100.0 / SUM(pu.qty * pr.unit_cost).",
+          "hint_3": "SELECT CASE WHEN pu.purchase_date < '2025-10-15' THEN 'before' ELSE 'after' END AS period, COUNT(*) AS lines, ROUND(SUM(pu.qty * pu.unit_cost) * 100.0 / SUM(pu.qty * pr.unit_cost), 1) AS cost_vs_list_pct FROM shop_purchases pu JOIN shop_products pr ON pr.product_id = pu.product_id WHERE pu.supplier_id = 3 GROUP BY period ORDER BY period DESC",
+          "solution": "SELECT CASE WHEN pu.purchase_date < '2025-10-15' THEN 'before' ELSE 'after' END AS period, COUNT(*) AS lines, ROUND(SUM(pu.qty * pu.unit_cost) * 100.0 / SUM(pu.qty * pr.unit_cost), 1) AS cost_vs_list_pct FROM shop_purchases pu JOIN shop_products pr ON pr.product_id = pu.product_id WHERE pu.supplier_id = 3 GROUP BY period ORDER BY period DESC",
+          "evaluation_mode": "exact",
+          "points": 20
+        },
+        {
+          "id": "bp-py-impact",
+          "title": "Review One Action",
+          "prompt": "Write `review(expected, measured, cost)` for one action. `expected` and `cost` are numbers above 0; `measured` is a number or None. If measured is None return {'status': 'not measured'}. Otherwise return a dict with `achieved_pct` (measured / expected * 100, rounded to 0 decimals as an int), `roi_pct` ((measured - cost) / cost * 100, rounded to 0 as an int) and `status`: 'on track' when achieved_pct is at least 80, 'behind' when it is at least 30, else 'off track'.",
+          "hint_1": "Handle None first and return early.",
+          "hint_2": "Use int(round(x)) for the percentages; decide the status from achieved_pct.",
+          "hint_3": "def review(expected, measured, cost):\n    if measured is None:\n        return {\"status\": \"not measured\"}\n    achieved = int(round(measured / expected * 100))\n    roi = int(round((measured - cost) / cost * 100))\n    if achieved >= 80:\n        status = \"on track\"\n    elif achieved >= 30:\n        status = \"behind\"\n    else:\n        status = \"off track\"\n    return {\"achieved_pct\": achieved, \"roi_pct\": roi, \"status\": status}",
+          "solution": "def review(expected, measured, cost):\n    if measured is None:\n        return {\"status\": \"not measured\"}\n    achieved = int(round(measured / expected * 100))\n    roi = int(round((measured - cost) / cost * 100))\n    if achieved >= 80:\n        status = \"on track\"\n    elif achieved >= 30:\n        status = \"behind\"\n    else:\n        status = \"off track\"\n    return {\"achieved_pct\": achieved, \"roi_pct\": roi, \"status\": status}",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(review(100000, 90000, 20000))\nprint(review(100000, 40000, 20000))\nprint(review(100000, 10000, 20000))\nprint(review(100000, None, 20000))",
+            "starter": "# Write review(expected, measured, cost) below.",
+            "output": "{'achieved_pct': 90, 'roi_pct': 350, 'status': 'on track'}\n{'achieved_pct': 40, 'roi_pct': 100, 'status': 'behind'}\n{'achieved_pct': 10, 'roi_pct': -50, 'status': 'off track'}\n{'status': 'not measured'}",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "biz-problem-framing",
+      "title": "Frame the Problem Before the Data",
+      "description": "Turn \"sales are down\" into a testable question: the decision, who is affected, hypotheses, what would settle each one and the data needed.",
+      "level": "intermediate",
+      "prerequisites": [
+        "bp-unify"
+      ],
+      "estimated_min": 40,
+      "sort_order": 14,
+      "theory_md": "## Hook\n\"Sales are down.\" Every owner says it, and it is not yet a problem you can solve. Down compared with what? In which branch, for which products, since when? And what will the owner do differently depending on the answer? An analyst who starts pulling data on it produces charts and no decision. Framing is the work before the first query: turning a complaint into a question the data can answer.\n\n## Predict\nImagine a hardware shop in Nakuru whose owner says, \"Sales are down.\" Before opening any data you can ask: what decision hangs on this, who is affected, what could explain it, and what evidence would settle it. Which of the four will the owner find hardest to answer, and why does that matter?\n\n## Plain words\n**Problem framing** turns a vague worry into a testable question. A well-framed problem has five parts.\n\n1. **The decision at stake.** What will the owner do differently depending on the answer? \"Hire a second salesperson, or not.\" \"Drop a supplier, or not.\" If no decision depends on the answer, you are being asked for a report, not for help.\n2. **Who is affected.** Owner, branch manager, customers, staff: different views, different power to act.\n3. **A baseline and a size.** \"Down\" needs a comparison: this quarter against last quarter, or this year against the same months last year. Say how much: 12.5% and 2% are different problems.\n4. **Hypotheses.** Several possible explanations, each of which could be wrong. For lower sales: fewer customers, smaller baskets, a lost product line, a stock-out, a new competitor, a price change, or a data fault. Write at least three.\n5. **What would settle it, and the data needed.** For each hypothesis, name a result that would support it and a result that would rule it out, then list the table and columns you need.\n\nA good test of a hypothesis is that it says something the data could contradict. \"Customers are unhappy\" cannot be contradicted. \"The number of different customers buying each month fell\" can.\n\nTwo habits. **Separate the symptom from the cause**: \"sales are down\" is a symptom; \"our best product ran out for three weeks\" is a possible cause. And **write the question in one sentence** and show it to the owner: \"You want to know why April to June sales are below January to March, so you can decide whether to hire. Is that right?\"\n\n## Diagram\n```diagram\n{\"title\":\"From a worry to a testable question\",\"nodes\":[{\"id\":\"w\",\"label\":\"Owner: sales are down\",\"side\":\"business\"},{\"id\":\"d\",\"label\":\"Decision at stake\",\"side\":\"business\"},{\"id\":\"b\",\"label\":\"Baseline and size of the drop\",\"side\":\"tech\"},{\"id\":\"h\",\"label\":\"Three or more hypotheses\",\"side\":\"bridge\"},{\"id\":\"s\",\"label\":\"What would settle each one\",\"side\":\"bridge\"},{\"id\":\"n\",\"label\":\"Data needed: tables and columns\",\"side\":\"tech\"},{\"id\":\"q\",\"label\":\"One-sentence question agreed\",\"side\":\"business\"}],\"edges\":[[\"w\",\"d\"],[\"d\",\"b\"],[\"b\",\"h\"],[\"h\",\"s\"],[\"s\",\"n\"],[\"n\",\"q\"]]}\n```\n\n## Worked example\nThis example is hypothetical, to show the arithmetic; none of it is data about a real shop.\n\nSuppose a Nakuru hardware shop sold 480,000 in January to March and 420,000 in April to June. The drop is 60,000, which is 60,000 / 480,000 = 12.5%. Now frame it.\n\n- **Decision.** The owner is deciding whether to stop stocking a slow product line and put the money into cement, or to hire.\n- **Affected.** The owner, the two counter staff, and contractors who buy on credit.\n- **Baseline.** April to June against January to March, and also against April to June last year, because building work is seasonal.\n- **Hypotheses.** (a) Fewer customers came. (b) Customers came but bought less each. (c) A best-selling product was out of stock. (d) A competitor opened nearby. (e) Credit customers stopped buying because the owner stopped credit.\n- **What would settle them.** For (a): the count of different customers per month falls. For (b): customers are steady but the average sale falls. For (c): the best product's sales go to zero in some weeks while its stock is zero. For (e): credit customers' sales fall while cash sales hold.\n- **Data needed.** Sales with date, customer, product and payment type; stock by date.\n\nNo query has been run, yet the analyst knows which tables to ask for and what each result would mean.\n\n## Case\n```evidence\ncase-bizsolver-snow-broad-street-1854\n```\nSnow did not start from \"cholera is spreading\". He named a suspect, the Broad Street pump, and gathered the data that could confirm or contradict it: where the sick lived, and where they drew water.\n\n## Bridge\n**Technology side:** turn each hypothesis into a query you could run and a result that would count for or against it, and list the tables and columns before asking for access. **Business side:** agree the decision, the baseline and the one-sentence question with the owner in writing,.\n\n## Try it\nThe practicals below are written in Python. One sizes a change against its baseline, one ranks hypotheses by how much they could explain and how easy they are to test, and one checks that a framing brief has all its parts.\n\n## Say it back\nIn two or three sentences, explain the difference between a symptom and a cause using \"sales are down\", and give one hypothesis that the data could contradict.\n\n## Use it\nThis week, take one worry you have heard from an owner or a manager. Write the decision at stake, a baseline, three hypotheses and, for each, the result that would rule it out. Show the one-sentence question to the person before touching data.\n",
+      "quiz": [
+        {
+          "question": "What makes a problem well framed?",
+          "options": [
+            "It has a large dataset",
+            "A decision depends on the answer, and the question names a baseline, hypotheses and the data needed",
+            "It fits on one chart",
+            "It is about money"
+          ],
+          "correct_index": 1,
+          "explanation": "Framing names the decision, the comparison, several hypotheses and what would settle each."
+        },
+        {
+          "question": "'Sales are down' is best described as...",
+          "options": [
+            "A cause",
+            "A symptom that still needs a baseline and hypotheses",
+            "A hypothesis",
+            "A decision"
+          ],
+          "correct_index": 1,
+          "explanation": "It is a symptom. The cause is one of several things that could explain it."
+        },
+        {
+          "question": "Sales fell from 480,000 to 420,000. What is the change?",
+          "options": [
+            "-6.0%",
+            "-12.5%",
+            "-14.3%",
+            "-60%"
+          ],
+          "correct_index": 1,
+          "explanation": "60,000 / 480,000 = 0.125, a fall of 12.5% against the earlier quarter."
+        },
+        {
+          "question": "Why write at least three hypotheses?",
+          "options": [
+            "Owners like lists",
+            "So you are not committed to the first explanation and can test which one the data supports",
+            "Three is a legal minimum",
+            "Queries need three conditions"
+          ],
+          "correct_index": 1,
+          "explanation": "Competing explanations stop you from only looking for confirmation of the first idea."
+        },
+        {
+          "question": "Which statement could the data contradict?",
+          "options": [
+            "Customers are unhappy",
+            "The number of different customers buying each month fell",
+            "The business is struggling",
+            "Things will improve"
+          ],
+          "correct_index": 1,
+          "explanation": "A testable hypothesis names a measurable result that would prove it wrong."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-py-frame1",
+          "title": "Size the Drop",
+          "prompt": "Write `size_change(before, after)` returning a dict with `pct` (the change from before to after as a percent, rounded to 1 decimal) and `label`: 'down' when pct is below -5, 'up' when above 5, otherwise 'flat'. If before is 0 return {'pct': None, 'label': 'no baseline'}.",
+          "hint_1": "Compute (after - before) / before * 100 and round to 1.",
+          "hint_2": "Check for before == 0 first; use the thresholds -5 and 5 strictly.",
+          "hint_3": "def size_change(before, after):\n    if before == 0:\n        return {\"pct\": None, \"label\": \"no baseline\"}\n    pct = round((after - before) / before * 100, 1)\n    if pct < -5:\n        label = \"down\"\n    elif pct > 5:\n        label = \"up\"\n    else:\n        label = \"flat\"\n    return {\"pct\": pct, \"label\": label}",
+          "solution": "def size_change(before, after):\n    if before == 0:\n        return {\"pct\": None, \"label\": \"no baseline\"}\n    pct = round((after - before) / before * 100, 1)\n    if pct < -5:\n        label = \"down\"\n    elif pct > 5:\n        label = \"up\"\n    else:\n        label = \"flat\"\n    return {\"pct\": pct, \"label\": label}",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(size_change(480000, 420000))\nprint(size_change(100, 103))\nprint(size_change(200, 230))\nprint(size_change(0, 50))\nprint(size_change(100, 95))",
+            "starter": "# Write size_change(before, after) below.",
+            "output": "{'pct': -12.5, 'label': 'down'}\n{'pct': 3.0, 'label': 'flat'}\n{'pct': 15.0, 'label': 'up'}\n{'pct': None, 'label': 'no baseline'}\n{'pct': -5.0, 'label': 'flat'}",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-frame2",
+          "title": "Rank the Hypotheses",
+          "prompt": "A list `hyps` of dicts is loaded; each has `name`, `impact` (1 to 5, how much of the drop it could explain) and `ease` (1 to 5, how easy it is to test). Write `rank(hyps)` returning the names sorted by impact * ease from highest to lowest, with ties broken by name A to Z.",
+          "hint_1": "Build a list of (-score, name) pairs and sort it.",
+          "hint_2": "Return only the names after sorting.",
+          "hint_3": "def rank(hyps):\n    scored = sorted((-(h[\"impact\"] * h[\"ease\"]), h[\"name\"]) for h in hyps)\n    return [name for _, name in scored]",
+          "solution": "def rank(hyps):\n    scored = sorted((-(h[\"impact\"] * h[\"ease\"]), h[\"name\"]) for h in hyps)\n    return [name for _, name in scored]",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "hyps = [\n    {\"name\": \"stock-out\", \"impact\": 4, \"ease\": 5},\n    {\"name\": \"competitor\", \"impact\": 3, \"ease\": 2},\n    {\"name\": \"fewer customers\", \"impact\": 5, \"ease\": 4},\n    {\"name\": \"credit stopped\", \"impact\": 4, \"ease\": 5},\n    {\"name\": \"data fault\", \"impact\": 2, \"ease\": 5},\n]",
+            "check": "print(rank(hyps))\nprint(rank(hyps[:2]))\nprint(rank([]))",
+            "starter": "# hyps is already defined. Write rank(hyps) below.",
+            "output": "['credit stopped', 'fewer customers', 'stock-out', 'data fault', 'competitor']\n['stock-out', 'competitor']\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-frame3",
+          "title": "Is the Framing Brief Complete",
+          "prompt": "Write `framing_gaps(brief)` for a dict `brief` with keys `decision`, `affected`, `baseline`, `hypotheses` (a list) and `data_needed`. Return the list of missing parts, in that order. A text part is missing when it is absent, None or blank (spaces only). `hypotheses` is missing when it has fewer than 3 non-blank items; `data_needed` is missing when its list is absent or empty. Return [] when the brief is complete.",
+          "hint_1": "Loop over the five keys in order and test each rule separately.",
+          "hint_2": "Use brief.get(key); strip text with str(v).strip(); count hypotheses with a list comprehension.",
+          "hint_3": "def framing_gaps(brief):\n    gaps = []\n    for key in (\"decision\", \"affected\", \"baseline\"):\n        v = brief.get(key)\n        if v is None or not str(v).strip():\n            gaps.append(key)\n    hyps = [h for h in (brief.get(\"hypotheses\") or []) if h and str(h).strip()]\n    if len(hyps) < 3:\n        gaps.append(\"hypotheses\")\n    if not brief.get(\"data_needed\"):\n        gaps.append(\"data_needed\")\n    return gaps",
+          "solution": "def framing_gaps(brief):\n    gaps = []\n    for key in (\"decision\", \"affected\", \"baseline\"):\n        v = brief.get(key)\n        if v is None or not str(v).strip():\n            gaps.append(key)\n    hyps = [h for h in (brief.get(\"hypotheses\") or []) if h and str(h).strip()]\n    if len(hyps) < 3:\n        gaps.append(\"hypotheses\")\n    if not brief.get(\"data_needed\"):\n        gaps.append(\"data_needed\")\n    return gaps",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "good = {\"decision\": \"Hire or not\", \"affected\": \"Owner and staff\", \"baseline\": \"Q2 vs Q1\", \"hypotheses\": [\"a\", \"b\", \"c\"], \"data_needed\": [\"sales\"]}",
+            "check": "print(framing_gaps(good))\nprint(framing_gaps({\"decision\": \" \", \"hypotheses\": [\"a\", \"\", \"b\"]}))\nprint(framing_gaps(dict(good, hypotheses=[\"a\", \"b\", \"c\", \"d\"], data_needed=[])))",
+            "starter": "# good is already defined. Write framing_gaps(brief) below.",
+            "output": "[]\n['decision', 'affected', 'baseline', 'hypotheses', 'data_needed']\n['data_needed']",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "biz-requirements-interviews",
+      "title": "Interview for the Real Need",
+      "description": "Interview business owners, separate symptoms from causes and requests from needs, and write a data request list.",
+      "level": "intermediate",
+      "prerequisites": [
+        "biz-problem-framing"
+      ],
+      "estimated_min": 40,
+      "sort_order": 15,
+      "theory_md": "## Hook\nYou meet the owner of a pharmacy chain in Eldoret. She says, \"I need a dashboard of everything.\" Instead of building, you ask, \"Tell me about the last time a number surprised you.\" She describes a branch manager saying a drug was out of stock while the head office system showed forty boxes. That story shows the real need: trust in stock numbers. Interviews find the need behind the request.\n\n## Predict\nAn owner, a branch manager and an accountant at one business ask for a dashboard, a weekly stock count and a cleaner ledger. Are these three needs, or could one cause sit behind all three, and what would you ask to find out?\n\n## Plain words\nA **requirement** is something the business needs from the work so that a decision gets easier or a problem goes away. A **request** is what someone asks for, often in the shape of a solution (\"a dashboard\").\n\n- **Symptom.** What hurts: \"month-end takes a week\".\n- **Cause.** Why: \"three people keep three versions of the stock sheet\".\n- **Request.** What they ask for: \"a new report\".\n- **Need.** What would change the decision or the work: \"one stock figure everyone trusts\".\n\nInterview habits that get at the need:\n\n1. **Ask about the last time, not in general.** \"Tell me about the last time the stock figure was wrong\" gives facts.\n2. **Ask open questions, then dig.** \"What happened next?\" \"Who did that?\" \"How did you know?\" Avoid **leading questions** like \"Don't you think a dashboard would help?\", which tell the person what answer you want.\n3. **Ask \"why\" about a request.** \"Why a weekly count?\" may show the system numbers are not trusted.\n4. **Interview several roles.** The owner sees money, the manager daily work, the accountant the books; their needs overlap and conflict.\n5. **Ask what they would do with the answer.** If it changes no decision, it is low priority.\n6. **Repeat back what you heard** and ask them to correct it, in writing if you can.\n7. **Ask what already exists**: spreadsheets, paper books, exports. They show where the data lives.\n\nThe product of the interviews is a **data request list**: for each need, the table or file, the columns, the person who owns it, the period and the format. Send it early: data access is often the slowest step. Log who asked for each need, to rank them.\n\nSeparate **must have** from **nice to have**, and write what is **out of scope**. A requirement nobody will own or test is nice to have.\n\n## Diagram\n```diagram\n{\"title\":\"From a request to a data request list\",\"nodes\":[{\"id\":\"own\",\"label\":\"Owner interview\",\"side\":\"business\"},{\"id\":\"mgr\",\"label\":\"Manager interview\",\"side\":\"business\"},{\"id\":\"acc\",\"label\":\"Accountant interview\",\"side\":\"business\"},{\"id\":\"sym\",\"label\":\"Symptoms and last-time stories\",\"side\":\"bridge\"},{\"id\":\"cause\",\"label\":\"Causes behind the requests\",\"side\":\"bridge\"},{\"id\":\"need\",\"label\":\"Ranked needs: must and nice\",\"side\":\"bridge\"},{\"id\":\"req\",\"label\":\"Data request list\",\"side\":\"tech\"},{\"id\":\"conf\",\"label\":\"Repeat back and confirm\",\"side\":\"business\"}],\"edges\":[[\"own\",\"sym\"],[\"mgr\",\"sym\"],[\"acc\",\"sym\"],[\"sym\",\"cause\"],[\"cause\",\"need\"],[\"need\",\"req\"],[\"need\",\"conf\"]]}\n```\n\n## Worked example\nThis example is hypothetical; the numbers only show how the steps work.\n\nThree people at a pharmacy chain are interviewed. The owner asks for \"a dashboard\". The branch manager asks for \"a weekly stock count\". The accountant asks for \"a cleaner ledger\". Asking \"tell me about the last time\" gives:\n\n- The owner: \"The head office system showed forty boxes, but the shelf was empty.\"\n- The manager: \"We count every week because the system is often wrong.\"\n- The accountant: \"Stock in the ledger never matches what the managers send.\"\n\nAsking why, the cause is the same in all three stories: the stock quantity is not trusted. The requests collapse into one need: **one stock figure that head office, branches and the ledger agree on**.\n\nRanked: must have, one trusted stock quantity per product per branch. Nice to have, a dashboard on top of it. Out of scope for now, the ledger clean-up.\n\nThe data request list, one line per item: sales lines (date, branch, product, quantity), purchase receipts (date, supplier, product, quantity), the stock counts the managers already do (date, branch, product, counted quantity) and the owner of each file.\n\n## Case\n```evidence\ncase-bizsolver-fbi-vcf-2005\n```\nThe audit says the plan to replace five applications rested on IT managers' assumption, not an objective look at what the work needed. Interviews with the people who do the work are that look.\n\n## Bridge\n**Technology side:** convert each need into data you can ask for and a query that tests it, and write the data request list with the table, columns, owner, period and format. **Business side:** say back what you heard, ask for corrections, and get the owner to rank must-have against nice-to-have before any building starts.\n\n## Try it\nThe practicals below are written in Python. One finds leading questions in an interview guide, one merges the requests of several people and counts who asked for what, and one checks a data request list for missing parts.\n\n## Say it back\nIn two or three sentences, explain the difference between a request and a need, using \"a dashboard\" as the example, and give one open question that moves from one to the other.\n\n## Use it\nThis week, interview one person about their last bad experience with a number or a report. Write the symptom, ask \"why\" until you reach a cause, and turn it into one line on a data request list: table, columns, owner, period.\n",
+      "quiz": [
+        {
+          "question": "Which question best reveals a real need?",
+          "options": [
+            "Do you often have stock problems?",
+            "Tell me about the last time the stock figure was wrong.",
+            "Don't you think a dashboard would help?",
+            "Is everything fine with stock?"
+          ],
+          "correct_index": 1,
+          "explanation": "Asking for a specific recent story produces facts. General and leading questions produce opinions."
+        },
+        {
+          "question": "Why is 'Don't you think a dashboard would help?' a poor question?",
+          "options": [
+            "It is too long",
+            "It is leading: it suggests the answer you want",
+            "It is about technology",
+            "It is closed"
+          ],
+          "correct_index": 1,
+          "explanation": "A leading question steers the person to agree with you instead of describing what they need."
+        },
+        {
+          "question": "Three people ask for a dashboard, a weekly count and a cleaner ledger. After asking why, the same cause appears each time. What does that tell you?",
+          "options": [
+            "The people disagree",
+            "One underlying need may sit behind different requests",
+            "The project is too big",
+            "Nobody knows what they want"
+          ],
+          "correct_index": 1,
+          "explanation": "Different requests can come from one cause, here a stock quantity nobody trusts."
+        },
+        {
+          "question": "What goes on a data request list?",
+          "options": [
+            "Only the names of the users",
+            "For each need: the table or file, columns, owner, period and format",
+            "The project budget",
+            "The software to buy"
+          ],
+          "correct_index": 1,
+          "explanation": "The list tells the data owners exactly what to send, so that access does not hold up the work."
+        },
+        {
+          "question": "Why interview people in different roles?",
+          "options": [
+            "To collect more signatures",
+            "Each sees a different part of the work, and their needs overlap and conflict",
+            "Only managers know the truth",
+            "It is faster"
+          ],
+          "correct_index": 1,
+          "explanation": "The owner, manager and accountant see money, daily work and the books differently; you need all three views."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-py-req1",
+          "title": "Spot the Leading Questions",
+          "prompt": "A list `questions` of strings is loaded. Write `leading(questions)` returning the list of positions (starting at 0) of leading questions. A question is leading when, in lower case with spaces trimmed, it starts with one of: \"don't you\", \"wouldn't\", \"isn't it\", \"shouldn't\", or when it contains the word \"obviously\".",
+          "hint_1": "Lower-case and strip each question first.",
+          "hint_2": "Use str.startswith with a tuple of prefixes, and `\"obviously\" in text`.",
+          "hint_3": "def leading(questions):\n    starts = (\"don't you\", \"wouldn't\", \"isn't it\", \"shouldn't\")\n    out = []\n    for i, q in enumerate(questions):\n        t = q.strip().lower()\n        if t.startswith(starts) or \"obviously\" in t:\n            out.append(i)\n    return out",
+          "solution": "def leading(questions):\n    starts = (\"don't you\", \"wouldn't\", \"isn't it\", \"shouldn't\")\n    out = []\n    for i, q in enumerate(questions):\n        t = q.strip().lower()\n        if t.startswith(starts) or \"obviously\" in t:\n            out.append(i)\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "questions = [\n    \"Tell me about the last time the stock figure was wrong.\",\n    \"Don't you think a dashboard would help?\",\n    \"What happened next?\",\n    \"Wouldn't a weekly count solve it?\",\n    \"It is obviously a data problem, right?\",\n    \"  Isn't it slow every month-end?\",\n]",
+            "check": "print(leading(questions))\nprint(leading(questions[:1]))\nprint(leading([]))",
+            "starter": "# questions is already defined. Write leading(questions) below.",
+            "output": "[1, 3, 4, 5]\n[]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-req2",
+          "title": "Merge the Requests",
+          "prompt": "A list `interviews` is loaded; each item is a list of request strings from one person. Write `merge(interviews)` returning a list of (request, count) tuples, where requests are compared after lower-casing and trimming, and count is the number of people who asked for it (a person who repeats a request counts once). Sort by count descending, then request A to Z.",
+          "hint_1": "Use a set per person so that repeats count once, then a dict to add up.",
+          "hint_2": "Sort with key=lambda kv: (-kv[1], kv[0]) and return a list of tuples.",
+          "hint_3": "def merge(interviews):\n    counts = {}\n    for person in interviews:\n        for r in {x.strip().lower() for x in person}:\n            counts[r] = counts.get(r, 0) + 1\n    return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))",
+          "solution": "def merge(interviews):\n    counts = {}\n    for person in interviews:\n        for r in {x.strip().lower() for x in person}:\n            counts[r] = counts.get(r, 0) + 1\n    return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "interviews = [\n    [\"Trusted stock figure\", \"Dashboard\"],\n    [\"trusted stock figure \", \"Weekly count\", \"weekly count\"],\n    [\"Cleaner ledger\", \"Trusted stock figure\"],\n]",
+            "check": "print(merge(interviews))\nprint(merge([]))\nprint(merge([[\" A \"], [\"a\"]]))",
+            "starter": "# interviews is already defined. Write merge(interviews) below.",
+            "output": "[('trusted stock figure', 3), ('cleaner ledger', 1), ('dashboard', 1), ('weekly count', 1)]\n[]\n[('a', 2)]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-req3",
+          "title": "Check the Data Request List",
+          "prompt": "A list `items` of dicts is loaded; each should have `need`, `table`, `columns` (a list), `owner` and `period`. Write `missing(items)` returning a list of strings like 'Stock: owner' for every missing part, in the order of the items and, within an item, in the order need, table, columns, owner, period. Text is missing when absent, None or blank; `columns` is missing when absent or empty. Use the item's need text before the colon, or 'item N' (N from 1) when the need itself is missing.",
+          "hint_1": "Loop with enumerate(items, 1) and test the five fields in order.",
+          "hint_2": "Build the label first: the need if present, otherwise 'item ' + str(n).",
+          "hint_3": "def missing(items):\n    out = []\n    for n, it in enumerate(items, 1):\n        need = it.get(\"need\")\n        label = need.strip() if need and str(need).strip() else \"item \" + str(n)\n        for f in (\"need\", \"table\", \"columns\", \"owner\", \"period\"):\n            v = it.get(f)\n            if f == \"columns\":\n                bad = not v\n            else:\n                bad = v is None or not str(v).strip()\n            if bad:\n                out.append(label + \": \" + f)\n    return out",
+          "solution": "def missing(items):\n    out = []\n    for n, it in enumerate(items, 1):\n        need = it.get(\"need\")\n        label = need.strip() if need and str(need).strip() else \"item \" + str(n)\n        for f in (\"need\", \"table\", \"columns\", \"owner\", \"period\"):\n            v = it.get(f)\n            if f == \"columns\":\n                bad = not v\n            else:\n                bad = v is None or not str(v).strip()\n            if bad:\n                out.append(label + \": \" + f)\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "items = [\n    {\"need\": \"Stock\", \"table\": \"stock_counts\", \"columns\": [\"date\", \"qty\"], \"owner\": \"Branch manager\", \"period\": \"2025\"},\n    {\"need\": \"Sales\", \"table\": \"sales\", \"columns\": [], \"owner\": \" \", \"period\": \"2025\"},\n    {\"table\": \"receipts\", \"columns\": [\"date\"], \"owner\": \"Accountant\"},\n]",
+            "check": "print(missing(items))\nprint(missing(items[:1]))",
+            "starter": "# items is already defined. Write missing(items) below.",
+            "output": "['Sales: columns', 'Sales: owner', 'item 3: need', 'item 3: period']\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sol-smart-design",
+      "title": "Turn Findings into SMART Actions",
+      "description": "Write each finding as an action that is Specific, Measurable, Achievable, Relevant and Time-bound, with an owner, cost, gain, risk and a priority by value and effort.",
+      "level": "advanced",
+      "prerequisites": [
+        "bp-investigate"
+      ],
+      "estimated_min": 45,
+      "sort_order": 18,
+      "theory_md": "## Hook\nA report ends with the line: \"Improve supplier performance.\" The owner nods and nothing happens: nobody was asked to do anything, there is no number and no date. A finding becomes useful when it is turned into an action somebody owns and can be held to.\n\n## Predict\nIn Mwangi Trading's data, one supplier, Highland Agrovet, delivered every one of its 43 received purchase lines after the expected date. Which of these is the better action: \"Improve Highland Agrovet's delivery\", or \"The purchasing manager will agree a delivery penalty and name a second supplier by 31 January, to bring late lines below 30%\"? What does the second have that the first lacks?\n\n## Plain words\n**SMART** is a checklist for writing a goal or action so that it can be carried out and checked. The five letters, in the version used here, are:\n\n- **Specific.** Says exactly what will be done, with whom and where. Not \"improve\", but \"agree a delivery penalty\".\n- **Measurable.** Has a number that shows whether it worked: late lines as a percent of lines received.\n- **Achievable.** Within the owner's means and budget.\n- **Relevant.** Linked to the finding and to something the owner cares about, such as cash or stock-outs.\n- **Time-bound.** Has a date by which the target is met and dates when it is checked.\n\nTo these add the details an owner needs to decide:\n\n- **Owner.** One named person, not \"the team\".\n- **Cost.** What it takes in money and time.\n- **Expected gain.** What it should be worth, marked as expected.\n- **Risk.** What could go wrong, for example the second supplier is dearer.\n- **Priority.** Judged by **value and effort**: do first what is worth a lot and is cheap to do.\n\nA simple way to rank is value divided by effort. An action worth 100,000 that takes 2 days scores 50; one worth 400,000 that takes 40 days scores 10. The first goes ahead of the second, even though the second is worth more, because it pays back sooner. Treat scores as a guide for the conversation, and check risk before the order is final.\n\nTwo cautions. If an action cannot be measured yet, say so and write down how you will measure it. And **an action is not a finding**: the finding says what is wrong and what it costs; the action says who will do what by when.\n\n## Diagram\n```diagram\n{\"title\":\"From finding to SMART action\",\"nodes\":[{\"id\":\"f\",\"label\":\"Finding with its cost\",\"side\":\"business\"},{\"id\":\"s\",\"label\":\"Specific: what, with whom\",\"side\":\"bridge\"},{\"id\":\"m\",\"label\":\"Measurable: the number\",\"side\":\"tech\"},{\"id\":\"a\",\"label\":\"Achievable and relevant\",\"side\":\"bridge\"},{\"id\":\"t\",\"label\":\"Time-bound: dates and reviews\",\"side\":\"business\"},{\"id\":\"o\",\"label\":\"Owner, cost, gain, risk\",\"side\":\"business\"},{\"id\":\"p\",\"label\":\"Priority: value and effort\",\"side\":\"bridge\"},{\"id\":\"plan\",\"label\":\"Action plan on the tracking sheet\",\"side\":\"business\"}],\"edges\":[[\"f\",\"s\"],[\"s\",\"m\"],[\"m\",\"a\"],[\"a\",\"t\"],[\"t\",\"o\"],[\"o\",\"p\"],[\"p\",\"plan\"]]}\n```\n\n## Worked example\nThe finding comes from Mwangi Trading's data; the action details are an illustration with suppose-figures.\n\n**Finding.** All 43 of Highland Agrovet's received purchase lines were late, 100%.\n\n**Weak action.** \"Improve Highland Agrovet's delivery.\" It fails every letter: nothing specific, no number, no owner, no date.\n\n**SMART action.** The purchasing manager will agree a written delivery penalty with Highland Agrovet and ask two other agrovet suppliers for quotes by 31 January, so that late lines fall from 100% to below 30% in the quarter ending 30 April, reviewed at 30, 60 and 90 days.\n- **Specific:** a penalty clause and two quotes.\n- **Measurable:** late lines as a percent of lines received.\n- **Achievable:** six of the other seven suppliers run between 16% and 31% late, so 30% is realistic.\n- **Relevant:** late stock leaves shelves empty.\n- **Time-bound:** quotes by 31 January, result by 30 April.\n- **Owner:** the purchasing manager. **Cost (suppose):** 3 days of work. **Risk:** the alternative supplier charges more.\n\n**Ranking.** Suppose three actions: this one is worth 90,000 for 3 days of effort, which is a score of 30; price talks are worth 150,000 for 10 days, a score of 15; a label redesign is worth 20,000 for 5 days, a score of 4. Order: penalty, price talks, labels.\n\n## Case\n```evidence\nhistory-bizsolver-doran-smart-1981\n```\nIts author said not every objective needs all five criteria. Use the letters to find what an action is missing, and say so when one does not fit yet.\n\n## Bridge\n**Technology side:** define the measure as a query before the action starts, store the baseline, and put the action on a tracking table with owner, due date, expected and measured gain. **Business side:** let the owner choose among the ranked actions, agree the owner and review dates in the meeting, and write the expected gain as expected until it is measured.\n\n## Try it\nThe practicals below are written in Python. One lists the SMART parts an action is missing, one ranks actions by value divided by effort, and one produces the due dates and the 30, 60 and 90 day reviews from a start date.\n\n## Say it back\nIn two or three sentences, take \"Improve supplier performance\" and say what you would add to make it specific, measurable and time-bound, and who should own it.\n\n## Use it\nThis week, take one finding you or your team have already written. Rewrite its recommendation as a single sentence with an owner, a number and a date, estimate the cost, effort and expected gain, and ask the owner whether they could start on Monday.\n",
+      "quiz": [
+        {
+          "question": "Which of these is a SMART action?",
+          "options": [
+            "Improve supplier performance",
+            "The purchasing manager will cut late deliveries from 100% to below 30% by 30 April by agreeing a delivery penalty and getting two quotes",
+            "Be more careful with suppliers",
+            "Look at supplier data sometime"
+          ],
+          "correct_index": 1,
+          "explanation": "It names an owner, a specific step, a measure, a target and a date."
+        },
+        {
+          "question": "Why does the action need one named owner?",
+          "options": [
+            "It is a legal requirement",
+            "Without a named person nobody is accountable and nothing happens",
+            "Owners work faster",
+            "It makes the report shorter"
+          ],
+          "correct_index": 1,
+          "explanation": "'The team' owns nothing. A single named person can be asked for progress."
+        },
+        {
+          "question": "Action A is worth 100,000 and takes 2 days; action B is worth 400,000 and takes 40 days. By value divided by effort, which goes first and what are the scores?",
+          "options": [
+            "B first, 10 against 50",
+            "A first, scores 50 against 10",
+            "They tie",
+            "A first, scores 100 against 400"
+          ],
+          "correct_index": 1,
+          "explanation": "A: 100,000 / 2 = 50. B: 400,000 / 40 = 10. A pays back sooner."
+        },
+        {
+          "question": "What is the difference between a finding and an action?",
+          "options": [
+            "None",
+            "A finding says what is wrong and how much it costs; an action says who will do what by when",
+            "An action is longer",
+            "A finding is always about money"
+          ],
+          "correct_index": 1,
+          "explanation": "The finding is the problem and its size; the action is the owned, dated step that deals with it."
+        },
+        {
+          "question": "The expected gain of an action should be written as...",
+          "options": [
+            "Fact",
+            "Expected, until it has been measured",
+            "A guarantee",
+            "Left blank"
+          ],
+          "correct_index": 1,
+          "explanation": "An expected gain is a forecast. It becomes a measured gain only after data after the action confirms it."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-py-smart1",
+          "title": "Which SMART Parts Are Missing",
+          "prompt": "Write `smart_gaps(action)` for a dict `action` with keys `what`, `measure`, `target`, `owner`, `due` and `reason`. Return the list of missing keys in that order; a value is missing when it is absent, None or blank (spaces only). `target` is also missing when it is a number that is 0 or below.",
+          "hint_1": "Loop over the six keys in order.",
+          "hint_2": "Check `target` separately: numbers must be above 0; other values just must not be blank.",
+          "hint_3": "def smart_gaps(action):\n    gaps = []\n    for k in (\"what\", \"measure\", \"target\", \"owner\", \"due\", \"reason\"):\n        v = action.get(k)\n        if v is None:\n            gaps.append(k)\n        elif isinstance(v, (int, float)):\n            if k == \"target\" and v <= 0:\n                gaps.append(k)\n        elif not str(v).strip():\n            gaps.append(k)\n    return gaps",
+          "solution": "def smart_gaps(action):\n    gaps = []\n    for k in (\"what\", \"measure\", \"target\", \"owner\", \"due\", \"reason\"):\n        v = action.get(k)\n        if v is None:\n            gaps.append(k)\n        elif isinstance(v, (int, float)):\n            if k == \"target\" and v <= 0:\n                gaps.append(k)\n        elif not str(v).strip():\n            gaps.append(k)\n    return gaps",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "full = {\"what\": \"Agree a delivery penalty\", \"measure\": \"late lines pct\", \"target\": 30, \"owner\": \"Purchasing manager\", \"due\": \"2027-01-31\", \"reason\": \"Empty shelves\"}",
+            "check": "print(smart_gaps(full))\nprint(smart_gaps({\"what\": \"Improve things\", \"owner\": \" \", \"target\": 0}))\nprint(smart_gaps(dict(full, due=None, target=\"below 30\")))",
+            "starter": "# full is already defined. Write smart_gaps(action) below.",
+            "output": "[]\n['measure', 'target', 'owner', 'due', 'reason']\n['due']",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-smart2",
+          "title": "Rank by Value and Effort",
+          "prompt": "A list `actions` of dicts is loaded; each has `name`, `value` (expected gain) and `effort` (days, above 0). Write `prioritise(actions)` returning the names sorted by value divided by effort, highest first. Break ties by name A to Z.",
+          "hint_1": "Score each action as value / effort and sort by (-score, name).",
+          "hint_2": "Return a list of names only.",
+          "hint_3": "def prioritise(actions):\n    scored = sorted((-(a[\"value\"] / a[\"effort\"]), a[\"name\"]) for a in actions)\n    return [name for _, name in scored]",
+          "solution": "def prioritise(actions):\n    scored = sorted((-(a[\"value\"] / a[\"effort\"]), a[\"name\"]) for a in actions)\n    return [name for _, name in scored]",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "actions = [\n    {\"name\": \"Delivery penalty\", \"value\": 90000, \"effort\": 3},\n    {\"name\": \"Price talks\", \"value\": 150000, \"effort\": 10},\n    {\"name\": \"Label redesign\", \"value\": 20000, \"effort\": 5},\n    {\"name\": \"Credit rule\", \"value\": 60000, \"effort\": 2},\n    {\"name\": \"Audit\", \"value\": 30000, \"effort\": 1},\n]",
+            "check": "print(prioritise(actions))\nprint(prioritise(actions[:2]))",
+            "starter": "# actions is already defined. Write prioritise(actions) below.",
+            "output": "['Audit', 'Credit rule', 'Delivery penalty', 'Price talks', 'Label redesign']\n['Delivery penalty', 'Price talks']",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-smart3",
+          "title": "Due Date and Review Dates",
+          "prompt": "Write `review_dates(start, due_days)` where `start` is a date text 'YYYY-MM-DD' and `due_days` a whole number. Return a dict with `due` (start plus due_days days) and `reviews` (a list of three dates: start plus 30, 60 and 90 days), all as 'YYYY-MM-DD' text.",
+          "hint_1": "Use datetime.date.fromisoformat and datetime.timedelta.",
+          "hint_2": "Import the modules at the top; format with .isoformat().",
+          "hint_3": "import datetime\n\ndef review_dates(start, due_days):\n    d = datetime.date.fromisoformat(start)\n    add = lambda n: (d + datetime.timedelta(days=n)).isoformat()\n    return {\"due\": add(due_days), \"reviews\": [add(30), add(60), add(90)]}",
+          "solution": "import datetime\n\ndef review_dates(start, due_days):\n    d = datetime.date.fromisoformat(start)\n    add = lambda n: (d + datetime.timedelta(days=n)).isoformat()\n    return {\"due\": add(due_days), \"reviews\": [add(30), add(60), add(90)]}",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(review_dates(\"2027-01-01\", 120))\nprint(review_dates(\"2027-12-15\", 10))\nprint(review_dates(\"2028-02-01\", 0))",
+            "starter": "# Write review_dates(start, due_days) below.",
+            "output": "{'due': '2027-05-01', 'reviews': ['2027-01-31', '2027-03-02', '2027-04-01']}\n{'due': '2027-12-25', 'reviews': ['2028-01-14', '2028-02-13', '2028-03-14']}\n{'due': '2028-02-01', 'reviews': ['2028-03-02', '2028-04-01', '2028-05-01']}",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "risk-controls-audit",
+      "title": "Audit Internal Controls",
+      "description": "Test segregation of duties, approvals and the audit trail, and report exceptions as questions for the owner, not accusations.",
+      "level": "advanced",
+      "prerequisites": [
+        "sol-impact-measurement"
+      ],
+      "estimated_min": 45,
+      "sort_order": 20,
+      "theory_md": "## Hook\nA small business pays suppliers by M-Pesa and bank transfer. One clerk records the invoice, approves it, pays it and, at month end, checks the bank statement. Everything balances, because the person who could make or hide a mistake is also the one who checks. Internal controls fix this; an audit asks whether they exist and work.\n\n## Predict\nA shop has five steps for each supplier payment: request it, approve it, pay it, record it and reconcile the bank statement. You must decide which pairs of steps should never be done by the same person. Of the ten possible pairs, how many are dangerous, and which step is most important to keep separate?\n\n## Plain words\nAn **internal control** is a rule or a habit that stops mistakes and dishonesty, or catches them early. An **audit** checks whether controls exist, are followed, and what the records show. The key ideas for a small business:\n\n- **Segregation of duties.** No one person controls a whole transaction from start to finish. The duties: **request**, **approve**, **pay** (release the money), **record** (enter it in the books) and **reconcile** (compare the books with the bank or stock). The dangerous pairs are the ones that let a person hide what they do: approve and pay, pay and reconcile, request and approve, record and pay.\n- **Authorisation limits.** Who approves what amount, for example a clerk up to 5,000.\n- **Reconciliation.** Matching two independent records (the cash book against the bank statement, the stock sheet against a count) and explaining every difference. It works only when someone other than the book-keeper does it.\n- **Audit trail.** A record of who did what and when: who entered the transaction, who changed it, who approved it.\n- **Mandatory leave and rotation.** Someone else does the job for a while; a fraud that needs one person's daily attention tends to show when they are away.\n- **Access control.** Each person has their own login and sees only what they need.\n\nA **control test** takes a rule and checks it against records: for example, every payment has an approval, and the approver is not the person who requested it. A payment with no approval, or approved by its requester, is an **exception**: a lead to check, not proof of wrongdoing.\n\nSmall businesses cannot always separate every duty. Use **compensating controls**: the owner reads the bank statement each month, or reviews every payment above a set amount. Someone independent of the person doing the work must look at the result.\n\n## Diagram\n```diagram\n{\"title\":\"Five duties, kept apart\",\"nodes\":[{\"id\":\"req\",\"label\":\"Request the payment\",\"side\":\"business\"},{\"id\":\"app\",\"label\":\"Approve it\",\"side\":\"business\"},{\"id\":\"pay\",\"label\":\"Pay it\",\"side\":\"business\"},{\"id\":\"rec\",\"label\":\"Record it in the books\",\"side\":\"tech\"},{\"id\":\"rcn\",\"label\":\"Reconcile with the bank\",\"side\":\"tech\"},{\"id\":\"trail\",\"label\":\"Audit trail: who, when, what\",\"side\":\"bridge\"},{\"id\":\"test\",\"label\":\"Control test finds exceptions\",\"side\":\"bridge\"},{\"id\":\"own\",\"label\":\"Owner reviews exceptions\",\"side\":\"business\"}],\"edges\":[[\"req\",\"app\"],[\"app\",\"pay\"],[\"pay\",\"rec\"],[\"rec\",\"rcn\"],[\"req\",\"trail\"],[\"pay\",\"trail\"],[\"trail\",\"test\"],[\"rcn\",\"test\"],[\"test\",\"own\"]]}\n```\n\n## Worked example\nThis example is hypothetical, using suppose-figures to show the method.\n\nSuppose a shop has three staff: Wanjiru, Otieno and Halima. Their duties are listed. Wanjiru requests, approves and pays. Otieno records and reconciles. Halima requests.\n\n**Test 1: duty conflicts.** The dangerous pairs are request and approve, approve and pay, pay and reconcile, and record and pay. Wanjiru holds request, approve and pay, so she is in two dangerous pairs: request and approve, approve and pay. Otieno's record and reconcile is not on the list; Halima holds one duty. The finding: Wanjiru can start, approve and pay a payment.\n\n**Test 2: payment approvals.** Suppose the log has 40 payments. 3 have no approval, and 2 were approved by the same person who requested them. That is 5 exceptions out of 40, or 12.5%.\n\n**Test 3: the trail.** Suppose 6 of the 40 entries have a blank \"entered by\"; they cannot be traced.\n\n**The report.** State what the tests found, name no one as guilty, and recommend affordable controls: Wanjiru no longer approves her own requests, Otieno approves above 5,000, the owner reads the bank statement monthly.\n\n## Case\n```evidence\ncase-bizsolver-crundwell-dixon-2012\n```\nOne person held the account, the invoices and the mail, so the books never disagreed with the bank. It broke when someone else did the job during her leave: hence mandatory leave and independent reconciliation.\n\n## Bridge\n**Technology side:** write each control as a test on the records (no approval, approver equals requester, blank \"entered by\", duties in conflict) and list exceptions by record id. **Business side:** present exceptions as questions, check them against the paper, and recommend controls the business can afford and the owner will actually use.\n\n## Try it\nThe practicals below are in Python: find people with conflicting duties, payments without independent approval, and audit-trail entries with a blank field.\n\n## Say it back\nIn two or three sentences, explain why a clerk who approves, pays and reconciles can make a business's books look perfect, and name one control that would break that.\n\n## Use it\nThis week, write down who does each of request, approve, pay, record and reconcile in one process you know, such as supplier payments or refunds. Mark anyone holding a dangerous pair and propose one compensating control.\n",
+      "quiz": [
+        {
+          "question": "What does segregation of duties mean?",
+          "options": [
+            "Dividing profit between owners",
+            "No one person controls a whole transaction from request to reconciliation",
+            "Keeping files in separate folders",
+            "Using different banks"
+          ],
+          "correct_index": 1,
+          "explanation": "Splitting the steps among different people means one person cannot start, hide and cash out a bad transaction."
+        },
+        {
+          "question": "Which pair of duties is most dangerous to give to one person?",
+          "options": [
+            "Request and record",
+            "Approve and pay",
+            "Record and file",
+            "Request and attend a meeting"
+          ],
+          "correct_index": 1,
+          "explanation": "Someone who both approves and pays can release money to themselves with no second person looking."
+        },
+        {
+          "question": "What is a compensating control?",
+          "options": [
+            "A bonus for staff",
+            "An independent check, such as the owner reading the bank statement, used when duties cannot be fully separated",
+            "A penalty",
+            "A software licence"
+          ],
+          "correct_index": 1,
+          "explanation": "When a small team cannot separate every duty, someone independent must review the result."
+        },
+        {
+          "question": "A control test finds 5 payments approved by their own requester. How should this be reported?",
+          "options": [
+            "As proof of fraud",
+            "As exceptions to check against the paperwork",
+            "Ignored",
+            "As a software bug"
+          ],
+          "correct_index": 1,
+          "explanation": "Exceptions are leads. Checking the files may show an approval that is simply not in the system."
+        },
+        {
+          "question": "Why does a blank 'entered by' field matter?",
+          "options": [
+            "It looks untidy",
+            "The entry cannot be traced to anyone, so the audit trail is broken",
+            "It speeds up the system",
+            "It saves space"
+          ],
+          "correct_index": 1,
+          "explanation": "An audit trail is only useful if each entry says who did it and when."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-py-risk1",
+          "title": "Find Duty Conflicts",
+          "prompt": "A dict `duties` is loaded, mapping each person to a set of duties from 'request', 'approve', 'pay', 'record', 'reconcile'. A person is in conflict for each of these pairs they hold completely: (request, approve), (approve, pay), (pay, reconcile), (record, pay). Write `conflicts(duties)` returning a sorted list of (person, 'a+b') strings, one for each conflict, written as person + ': ' + first + '+' + second using the pair order above, sorted A to Z. Return [] if none.",
+          "hint_1": "Keep the four dangerous pairs in a list in the given order and test each pair with a set subset check.",
+          "hint_2": "Build strings like 'Wanjiru: request+approve' and sort the final list.",
+          "hint_3": "PAIRS = [(\"request\", \"approve\"), (\"approve\", \"pay\"), (\"pay\", \"reconcile\"), (\"record\", \"pay\")]\n\ndef conflicts(duties):\n    out = []\n    for person, held in duties.items():\n        for a, b in PAIRS:\n            if a in held and b in held:\n                out.append(person + \": \" + a + \"+\" + b)\n    return sorted(out)",
+          "solution": "PAIRS = [(\"request\", \"approve\"), (\"approve\", \"pay\"), (\"pay\", \"reconcile\"), (\"record\", \"pay\")]\n\ndef conflicts(duties):\n    out = []\n    for person, held in duties.items():\n        for a, b in PAIRS:\n            if a in held and b in held:\n                out.append(person + \": \" + a + \"+\" + b)\n    return sorted(out)",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "duties = {\n    \"Wanjiru\": {\"request\", \"approve\", \"pay\"},\n    \"Otieno\": {\"record\", \"reconcile\"},\n    \"Halima\": {\"request\"},\n    \"Baraka\": {\"pay\", \"record\", \"reconcile\"},\n}",
+            "check": "print(conflicts(duties))\nprint(conflicts({\"A\": {\"request\"}}))\nprint(conflicts({}))",
+            "starter": "# duties is already defined. Write conflicts(duties) below.",
+            "output": "['Baraka: pay+reconcile', 'Baraka: record+pay', 'Wanjiru: approve+pay', 'Wanjiru: request+approve']\n[]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-risk2",
+          "title": "Payments Without Independent Approval",
+          "prompt": "A list `payments` of dicts is loaded; each has `id`, `requested_by` and `approved_by` (None or blank when there is no approval). Write `exceptions(payments)` returning a dict with `no_approval` (sorted list of ids with a missing or blank approver) and `self_approved` (sorted list of ids where approved_by equals requested_by, ignoring case and spaces).",
+          "hint_1": "A missing approval is None or a string with only spaces.",
+          "hint_2": "Compare .strip().lower() of the two names for self-approval; do not count a missing approval as self-approved.",
+          "hint_3": "def exceptions(payments):\n    none, own = [], []\n    for p in payments:\n        a = p.get(\"approved_by\")\n        if a is None or not str(a).strip():\n            none.append(p[\"id\"])\n        elif str(a).strip().lower() == str(p[\"requested_by\"]).strip().lower():\n            own.append(p[\"id\"])\n    return {\"no_approval\": sorted(none), \"self_approved\": sorted(own)}",
+          "solution": "def exceptions(payments):\n    none, own = [], []\n    for p in payments:\n        a = p.get(\"approved_by\")\n        if a is None or not str(a).strip():\n            none.append(p[\"id\"])\n        elif str(a).strip().lower() == str(p[\"requested_by\"]).strip().lower():\n            own.append(p[\"id\"])\n    return {\"no_approval\": sorted(none), \"self_approved\": sorted(own)}",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "payments = [\n    {\"id\": 1, \"requested_by\": \"Wanjiru\", \"approved_by\": \"Otieno\"},\n    {\"id\": 2, \"requested_by\": \"Wanjiru\", \"approved_by\": \"wanjiru \"},\n    {\"id\": 3, \"requested_by\": \"Halima\", \"approved_by\": None},\n    {\"id\": 4, \"requested_by\": \"Halima\", \"approved_by\": \"  \"},\n    {\"id\": 5, \"requested_by\": \"Otieno\", \"approved_by\": \"Otieno\"},\n]",
+            "check": "print(exceptions(payments))\nprint(exceptions([]))",
+            "starter": "# payments is already defined. Write exceptions(payments) below.",
+            "output": "{'no_approval': [3, 4], 'self_approved': [2, 5]}\n{'no_approval': [], 'self_approved': []}",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-risk3",
+          "title": "Find Broken Audit-Trail Entries",
+          "prompt": "A list `entries` of dicts is loaded; each should have `who`, `when` and `what`. Write `broken(entries)` returning the list of positions (starting at 0) of entries where any of the three is missing, None or blank (spaces only).",
+          "hint_1": "Check the three keys for every entry and note the position.",
+          "hint_2": "Use e.get(k) and str(v).strip(); stop checking an entry once one field is bad.",
+          "hint_3": "def broken(entries):\n    out = []\n    for i, e in enumerate(entries):\n        for k in (\"who\", \"when\", \"what\"):\n            v = e.get(k)\n            if v is None or not str(v).strip():\n                out.append(i)\n                break\n    return out",
+          "solution": "def broken(entries):\n    out = []\n    for i, e in enumerate(entries):\n        for k in (\"who\", \"when\", \"what\"):\n            v = e.get(k)\n            if v is None or not str(v).strip():\n                out.append(i)\n                break\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "entries = [\n    {\"who\": \"Otieno\", \"when\": \"2027-01-04\", \"what\": \"Entered invoice 12\"},\n    {\"who\": \"\", \"when\": \"2027-01-05\", \"what\": \"Changed amount\"},\n    {\"who\": \"Halima\", \"when\": None, \"what\": \"Paid\"},\n    {\"who\": \"Wanjiru\", \"when\": \"2027-01-06\"},\n]",
+            "check": "print(broken(entries))\nprint(broken(entries[:1]))",
+            "starter": "# entries is already defined. Write broken(entries) below.",
+            "output": "[1, 2, 3]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "com-executive-writing",
+      "title": "Write the One-Page Memo",
+      "description": "Lead with the answer: a one-page memo with the decision needed, three reasons with one number each, the main risk and next steps.",
+      "level": "intermediate",
+      "prerequisites": [
+        "risk-controls-audit"
+      ],
+      "estimated_min": 40,
+      "sort_order": 21,
+      "theory_md": "## Hook\nYour audit report has twenty pages and the owner of Mwangi Trading has ten minutes before she leaves for the bank. If page one says \"Background and methodology\", she may never reach page nine, where the money is. The one-page memo exists for her: it leads with the answer.\n\n## Predict\nImagine you must tell the owner three things from the audit: pay no supplier invoice twice, call Highland Agrovet about late deliveries, and review Town branch's refunds. In what order would you write the page, and what would you put in the first two lines?\n\n## Plain words\nAn **executive memo** is a one-page note that helps a busy person decide. Its rule is the **pyramid principle**: put the conclusion first, then the reasons, then the detail. A good memo has five parts.\n\n1. **The answer.** What you recommend, in one or two sentences, in the first lines. Not the history and not the method.\n2. **The decision needed.** What you need from the reader, and by when: \"Please approve a call to the supplier this week.\"\n3. **Why, in three points.** The strongest reasons, each with one number. Everything else goes in an appendix.\n4. **The risk or what could be wrong.** One honest line on the main uncertainty and what you did to test it.\n5. **Next steps.** Who does what, by when.\n\nHabits that make a memo easy to read:\n\n- **Round the numbers.** 1,502,755 becomes \"about 1.5 million\". The reader needs the size, not the last digit. Keep the exact figure in the appendix.\n- **Say what the number means.** \"Four invoices appear twice: if both were paid, about 1.5 million would be paid twice\" is better than \"four duplicates\".\n- **Use plain words** and short sentences, one idea each.\n- **Show uncertainty plainly.** Say \"if both rows were paid\" when you do not yet know. Do not claim more than the data shows.\n- **One chart at most.** And if you use one, its title is the conclusion: \"Town refunds more of its sales than the other branches\".\n- **No nested bullets for technical ideas.** They hide how facts relate; write short paragraphs.\n- **One page.** If you cannot, the answer is not clear to you yet.\n\nRead it aloud to a colleague. If they cannot say what you want the reader to do, rewrite the first two lines.\n\n## Diagram\n```diagram\n{\"title\":\"The one-page memo, top down\",\"nodes\":[{\"id\":\"ans\",\"label\":\"Answer: what you recommend\",\"side\":\"business\"},{\"id\":\"dec\",\"label\":\"Decision needed and date\",\"side\":\"business\"},{\"id\":\"why\",\"label\":\"Three reasons, one number each\",\"side\":\"bridge\"},{\"id\":\"risk\",\"label\":\"Main risk or uncertainty\",\"side\":\"bridge\"},{\"id\":\"next\",\"label\":\"Next steps: who, what, when\",\"side\":\"business\"},{\"id\":\"app\",\"label\":\"Appendix: methods and detail\",\"side\":\"tech\"},{\"id\":\"read\",\"label\":\"Reader decides in minutes\",\"side\":\"business\"}],\"edges\":[[\"ans\",\"dec\"],[\"dec\",\"why\"],[\"why\",\"risk\"],[\"risk\",\"next\"],[\"next\",\"app\"],[\"ans\",\"read\"]]}\n```\n\n## Worked example\nThe figures are from queries on Mwangi Trading's 2025 data, rounded for the memo.\n\n**Weak opening.** \"We examined supplier invoices, refund records, purchase lines and stock counts for the period January to December 2025 using SQL and found several issues of varying importance.\"\n\n**Strong opening.** \"Recommendation: confirm with four suppliers before paying any invoice that appears twice, call Highland Agrovet about late deliveries, and ask the Town branch manager for refund slips. Please decide by Friday.\"\n\n**Three reasons, one number each.**\n1. Four supplier invoice numbers appear twice with the same amount; if both rows were paid, about 1.5 million would be paid twice.\n2. Highland Agrovet delivered all 43 of its received purchase lines late.\n3. Town refunded 2.25% of its sales, against 1.67% at Market and 1.54% at Main.\n\n**Risk.** The duplicate invoices may be listing errors on the statements, and the Town rate may have an innocent reason such as the goods it sells; the checks above will tell.\n\n**Next steps.** Purchasing calls the four suppliers by Wednesday; the owner asks Town for the refund slips by the end of the week. The exact figures and the queries go in the appendix.\n\nThe memo names no one as guilty and does not hide the word \"may\".\n\n## Case\n```evidence\ncase-biz-caib-slides-2003\n```\nThe key fact was on the slide but low down, under headings and bullets that suggested the opposite. If the reader must dig for your finding, assume they will not.\n\n## Bridge\n**Technology side:** keep the exact figures, queries and checks in an appendix, round for the memo, and make the title of any chart the conclusion. **Business side:** write the decision first, in the owner's words, with one number per reason, one honest risk line, and a date.\n\n## Try it\nThe practicals below are written in Python. One rounds a figure the way a memo does, one builds a memo from its parts and refuses an incomplete one, and one checks a draft against a few simple rules: the answer first, one page, and no more than three reasons.\n\n## Say it back\nIn two or three sentences, explain why the memo opens with the recommendation and not the method, and say how you would test that a reader can find it in ten seconds.\n\n## Use it\nThis week, take a report you wrote or read. Write its memo: a two-line answer, a decision and date, three reasons with one rounded number each, one risk. Read it to someone and ask them what you want them to do.\n",
+      "quiz": [
+        {
+          "question": "In a one-page memo, what comes first?",
+          "options": [
+            "Background and methodology",
+            "The answer: what you recommend and the decision needed",
+            "The data tables",
+            "Acknowledgements"
+          ],
+          "correct_index": 1,
+          "explanation": "The pyramid principle leads with the conclusion so a busy reader sees it at once."
+        },
+        {
+          "question": "How should 1,502,755 appear in the body of an executive memo?",
+          "options": [
+            "1,502,755.00",
+            "About 1.5 million, with the exact figure in the appendix",
+            "Over a million, maybe",
+            "As a percentage"
+          ],
+          "correct_index": 1,
+          "explanation": "Round to the size the reader needs and keep the exact figure for the appendix."
+        },
+        {
+          "question": "Why limit the reasons to about three?",
+          "options": [
+            "Printing costs",
+            "People remember about three, and the strongest reasons persuade more than a long list",
+            "It is a legal rule",
+            "Queries return three rows"
+          ],
+          "correct_index": 1,
+          "explanation": "Three strong reasons, each with a number, are remembered and acted on; the rest go in the appendix."
+        },
+        {
+          "question": "A chart in the memo should have a title that...",
+          "options": [
+            "Names the table",
+            "States the conclusion, such as 'Town refunds more of its sales than the other branches'",
+            "Is as short as possible",
+            "Is in capital letters"
+          ],
+          "correct_index": 1,
+          "explanation": "A conclusion title tells the reader what to see in the chart."
+        },
+        {
+          "question": "The Columbia investigators criticised a slide because...",
+          "options": [
+            "It had too many colours",
+            "Its key fact sat low on the slide beneath headings and bullets, where readers could miss it",
+            "It was too short",
+            "It had no title"
+          ],
+          "correct_index": 1,
+          "explanation": "The structure hid the key finding, which is what the memo format is meant to prevent."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-py-memo1",
+          "title": "Round a Figure for a Memo",
+          "prompt": "Write `memo_number(x)` for a whole number x of 0 or more. Return the text: for 1,000,000 or more, the value in millions rounded to 1 decimal followed by ' million' (for example '1.5 million'); for 1,000 to 999,999, the value rounded to the nearest thousand followed by ' thousand' (for example '249 thousand'); below 1,000, the number as plain text.",
+          "hint_1": "Divide by 1_000_000 and round(…, 1) for millions; round(x / 1000) for thousands.",
+          "hint_2": "Use str(round(...)) carefully: for thousands use an int so it prints '249' and not '249.0'. Note: use Python's round().",
+          "hint_3": "def memo_number(x):\n    if x >= 1000000:\n        return str(round(x / 1000000, 1)) + \" million\"\n    if x >= 1000:\n        return str(int(round(x / 1000))) + \" thousand\"\n    return str(x)",
+          "solution": "def memo_number(x):\n    if x >= 1000000:\n        return str(round(x / 1000000, 1)) + \" million\"\n    if x >= 1000:\n        return str(int(round(x / 1000))) + \" thousand\"\n    return str(x)",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(memo_number(1502755))\nprint(memo_number(249094))\nprint(memo_number(999))\nprint(memo_number(31524349))\nprint(memo_number(2000000))",
+            "starter": "# Write memo_number(x) below.",
+            "output": "1.5 million\n249 thousand\n999\n31.5 million\n2.0 million",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-memo2",
+          "title": "Build the Memo",
+          "prompt": "Write `build_memo(answer, ask, reasons, risk)` returning the memo as text with these lines in order: 'Answer: ' + answer, 'Decision: ' + ask, then 'Why 1: ' + reasons[0] and so on numbered from 1, then 'Risk: ' + risk, joined by newlines. Raise ValueError('answer first') when answer is blank, ValueError('no decision') when ask is blank, ValueError('too many reasons') when there are more than 3 reasons, and ValueError('no reasons') when there are none. Check in that order.",
+          "hint_1": "Test the four error conditions in the order given before building anything.",
+          "hint_2": "Build the list of lines with a loop over enumerate(reasons, 1), then '\\n'.join.",
+          "hint_3": "def build_memo(answer, ask, reasons, risk):\n    if not answer.strip():\n        raise ValueError(\"answer first\")\n    if not ask.strip():\n        raise ValueError(\"no decision\")\n    if len(reasons) > 3:\n        raise ValueError(\"too many reasons\")\n    if not reasons:\n        raise ValueError(\"no reasons\")\n    lines = [\"Answer: \" + answer, \"Decision: \" + ask]\n    for i, r in enumerate(reasons, 1):\n        lines.append(\"Why \" + str(i) + \": \" + r)\n    lines.append(\"Risk: \" + risk)\n    return \"\\n\".join(lines)",
+          "solution": "def build_memo(answer, ask, reasons, risk):\n    if not answer.strip():\n        raise ValueError(\"answer first\")\n    if not ask.strip():\n        raise ValueError(\"no decision\")\n    if len(reasons) > 3:\n        raise ValueError(\"too many reasons\")\n    if not reasons:\n        raise ValueError(\"no reasons\")\n    lines = [\"Answer: \" + answer, \"Decision: \" + ask]\n    for i, r in enumerate(reasons, 1):\n        lines.append(\"Why \" + str(i) + \": \" + r)\n    lines.append(\"Risk: \" + risk)\n    return \"\\n\".join(lines)",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(build_memo(\"Confirm duplicate invoices first\", \"Decide by Friday\", [\"About 1.5 million at risk\", \"All 43 lines late\"], \"May be listing errors\"))\nfor args in [(\" \", \"x\", [\"a\"], \"r\"), (\"a\", \"\", [\"a\"], \"r\"), (\"a\", \"b\", [\"1\", \"2\", \"3\", \"4\"], \"r\"), (\"a\", \"b\", [], \"r\")]:\n    try:\n        build_memo(*args)\n    except ValueError as e:\n        print(\"ValueError\", e)",
+            "starter": "# Write build_memo(answer, ask, reasons, risk) below.",
+            "output": "Answer: Confirm duplicate invoices first\nDecision: Decide by Friday\nWhy 1: About 1.5 million at risk\nWhy 2: All 43 lines late\nRisk: May be listing errors\nValueError answer first\nValueError no decision\nValueError too many reasons\nValueError no reasons",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-memo3",
+          "title": "Check a Draft Memo",
+          "prompt": "A draft is a string `draft` of lines. Write `review(draft)` returning a list of problems found, in this order. 'answer not first' when the first line (after stripping) does not start with 'Answer:' (case-sensitive). 'too long' when the whole draft has more than 250 words (split on whitespace). 'too many reasons' when more than 3 lines start with 'Why'. Return [] if there are none.",
+          "hint_1": "Split the draft with .splitlines(); the first line is draft.strip().splitlines()[0] when there is text.",
+          "hint_2": "Count the Why lines with a generator expression; words are len(draft.split()).",
+          "hint_3": "def review(draft):\n    problems = []\n    lines = draft.strip().splitlines()\n    if not lines or not lines[0].strip().startswith(\"Answer:\"):\n        problems.append(\"answer not first\")\n    if len(draft.split()) > 250:\n        problems.append(\"too long\")\n    if sum(1 for l in lines if l.strip().startswith(\"Why\")) > 3:\n        problems.append(\"too many reasons\")\n    return problems",
+          "solution": "def review(draft):\n    problems = []\n    lines = draft.strip().splitlines()\n    if not lines or not lines[0].strip().startswith(\"Answer:\"):\n        problems.append(\"answer not first\")\n    if len(draft.split()) > 250:\n        problems.append(\"too long\")\n    if sum(1 for l in lines if l.strip().startswith(\"Why\")) > 3:\n        problems.append(\"too many reasons\")\n    return problems",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "good = \"Answer: Call the supplier\\nWhy 1: late\\nWhy 2: dear\"\nprint(review(good))\nprint(review(\"Background: we looked at data\\nAnswer: call\"))\nprint(review(good + \"\\nWhy 3: a\\nWhy 4: b\"))\nprint(review(\"Answer: x \" + \"word \" * 260))\nprint(review(\"\"))",
+            "starter": "# Write review(draft) below.",
+            "output": "[]\n['answer not first']\n['too many reasons']\n['too long']\n['answer not first']",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "con-scoping-delivery",
+      "title": "Scope and Deliver an Engagement",
+      "description": "Agree a statement of work, price it, handle change requests and hand over what you built.",
+      "level": "advanced",
+      "prerequisites": [
+        "bp-sacco"
+      ],
+      "estimated_min": 45,
+      "sort_order": 22,
+      "theory_md": "## Hook\nA school bursar in Nyeri asks you to \"sort out the fee reports\". You say yes. In week two she wants parents' SMS contacts on the reports; in week four the principal wants a board version; in week six you are unfinished and unpaid, and both of you feel the other is unreasonable. Nobody wrote down what \"sort out\" meant. Scoping prevents this.\n\n## Predict\nYou are about to agree to a fee-report project for a school. Which matters most to write down before you start: the price, the deliverables, what is not included, or how changes are handled?\n\n## Plain words\n**Scoping** is agreeing, in writing, what you will deliver, for whom, by when and for how much. The document is a **statement of work** (SOW). A good one has:\n\n- **Objective.** The decision or problem the work serves, in one or two sentences.\n- **Deliverables.** The things you will hand over: \"a monthly fee report, a data dictionary, a one-hour handover session\".\n- **Out of scope.** What you are not doing: \"no changes to the school's accounting software; no SMS contact reports\". This line prevents most arguments.\n- **Assumptions and client duties.** What you rely on: \"the school provides a fee export by the 5th of each month; one named person answers questions within two working days\".\n- **Timeline.** Milestone dates, which depend on the client's duties being met.\n- **Price and payment.** A fixed fee for fixed deliverables, or hours at a rate with a cap. Payments tied to milestones, not only to the end.\n- **Acceptance.** How the client confirms a deliverable is done, and how many days they have to raise problems.\n- **Change requests.** The rule for anything new: written down, priced, and agreed before work begins.\n- **Handover and support.** What you give so the client can run it, and how long you answer questions afterwards at no charge.\n\n**Scope creep** is the slow growth of a project through small requests that each seem harmless. The cure is not refusing; it is the change request: \"Yes, we can add SMS contacts. It is 6 more hours, so 12,000 at our rate, and it moves the end date by three days. Shall I go ahead?\"\n\n**Pricing.** Estimate the hours for each deliverable, add a margin for what you do not know (**contingency**), and multiply by your rate. Set it from your own record of past projects. Quote a fixed fee only when the scope is clear; otherwise start with a small paid discovery phase.\n\n## Diagram\n```diagram\n{\"title\":\"From request to handover\",\"nodes\":[{\"id\":\"req\",\"label\":\"Client request\",\"side\":\"business\"},{\"id\":\"disc\",\"label\":\"Discovery: what is really needed\",\"side\":\"bridge\"},{\"id\":\"sow\",\"label\":\"Statement of work\",\"side\":\"bridge\"},{\"id\":\"out\",\"label\":\"In scope and out of scope\",\"side\":\"business\"},{\"id\":\"price\",\"label\":\"Hours, rate, contingency, price\",\"side\":\"tech\"},{\"id\":\"build\",\"label\":\"Build to the milestones\",\"side\":\"tech\"},{\"id\":\"chg\",\"label\":\"Change request: written and priced\",\"side\":\"bridge\"},{\"id\":\"hand\",\"label\":\"Acceptance and handover\",\"side\":\"business\"}],\"edges\":[[\"req\",\"disc\"],[\"disc\",\"sow\"],[\"sow\",\"out\"],[\"sow\",\"price\"],[\"price\",\"build\"],[\"build\",\"chg\"],[\"chg\",\"build\"],[\"build\",\"hand\"]]}\n```\n\n## Worked example\nThe figures are hypothetical, to show the arithmetic.\n\nSuppose you agree to build monthly fee reports for the school. Your estimate is: data cleaning 12 hours, report build 16 hours, data dictionary and handover 8 hours. That is 36 hours. With 15% contingency, the hours to quote are 36 x 1.15 = 41.4, rounded to 41. At a rate of 2,000 an hour the fee is 82,000.\n\nThe SOW lists three deliverables, names \"SMS contacts\" and \"changes to the accounting software\" as out of scope, and splits payment 40% on signing, 40% on delivery of the first report and 20% on acceptance: 32,800, 32,800 and 16,400.\n\nIn week two the bursar asks for the SMS contacts. You reply with a change request: 6 hours at 2,000 is 12,000, and the date moves by three days. She agrees. The fee becomes 94,000, and nobody is surprised, because the way to add work was written down at the start.\n\nAt handover the school has the report, the data dictionary, a one-hour session and 30 days of answers to questions.\n\n## Case\n```evidence\ncase-bizsolver-nao-npfit-2011\n```\nThat programme promised full coverage by one date and was cut back: fewer acute trusts and GP practices than contracted. Scope that is too wide is cut later, at a price. Decide early what is in, what is out and who decides changes.\n\n## Bridge\n**Technology side:** break each deliverable into tasks you can estimate in hours, keep a log of estimate against actual to set your contingency, and note every assumption about the data. **Business side:** write the SOW in the client's words, list what is out of scope, agree payment milestones and the change-request rule, and tell the client early when a request is outside the agreement.\n\n## Try it\nThe practicals below are written in Python. One prices a quote from hours, a rate and contingency, one splits a fee across payment milestones, and one decides whether a request is in scope or needs a change request.\n\n## Say it back\nIn two or three sentences, explain why a change request protects both you and the client, and what the \"out of scope\" list prevents.\n\n## Use it\nThis week, take a piece of work you have agreed to do, formally or not. Write a half-page SOW: objective, three deliverables, two out-of-scope items, a date, a price and how changes are handled. Send it to the client and ask them to correct it.\n",
+      "quiz": [
+        {
+          "question": "What does the 'out of scope' section of a statement of work do?",
+          "options": [
+            "Lists the staff",
+            "Prevents arguments by saying what you are not doing",
+            "Sets the price",
+            "Describes the software"
+          ],
+          "correct_index": 1,
+          "explanation": "Writing what is excluded stops small extra requests from turning into unpaid work."
+        },
+        {
+          "question": "What is scope creep?",
+          "options": [
+            "A fast delivery",
+            "The slow growth of a project through small requests that each seem harmless",
+            "A pricing method",
+            "A type of contract"
+          ],
+          "correct_index": 1,
+          "explanation": "Each extra feels small, but together they change the cost and the date."
+        },
+        {
+          "question": "36 hours estimated, 15% contingency, rate 2,000 an hour. What hours are quoted, rounded to a whole number, and what is the fee?",
+          "options": [
+            "36 hours, 72,000",
+            "41 hours, 82,000",
+            "45 hours, 90,000",
+            "41 hours, 74,000"
+          ],
+          "correct_index": 1,
+          "explanation": "36 x 1.15 = 41.4, rounded to 41 hours; 41 x 2,000 = 82,000."
+        },
+        {
+          "question": "A client asks for an extra report mid-project. The best response is...",
+          "options": [
+            "Do it quietly",
+            "Refuse",
+            "Write a change request with the hours, cost and new date and ask for agreement",
+            "Raise the price at the end"
+          ],
+          "correct_index": 1,
+          "explanation": "A priced, written change request keeps the work visible and the client in control."
+        },
+        {
+          "question": "Why tie payments to milestones?",
+          "options": [
+            "It is a legal rule",
+            "It shares risk: you are paid as you deliver and the client sees progress before paying everything",
+            "It makes the quote look bigger",
+            "It removes the need for a SOW"
+          ],
+          "correct_index": 1,
+          "explanation": "Milestone payments give both sides evidence of progress and keep cash flowing."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-py-scope1",
+          "title": "Price a Quote",
+          "prompt": "Write `quote(hours, rate, contingency_pct)` where `hours` is a list of estimated hours per deliverable. Return a dict with `base_hours` (the sum), `quoted_hours` (base_hours times 1 + contingency_pct/100, rounded to a whole number with Python's round) and `fee` (quoted_hours times rate). Raise ValueError('no hours') if the list is empty.",
+          "hint_1": "Sum the list, multiply by (1 + pct / 100), round, then multiply by the rate.",
+          "hint_2": "Check for the empty list first.",
+          "hint_3": "def quote(hours, rate, contingency_pct):\n    if not hours:\n        raise ValueError(\"no hours\")\n    base = sum(hours)\n    quoted = round(base * (1 + contingency_pct / 100))\n    return {\"base_hours\": base, \"quoted_hours\": quoted, \"fee\": quoted * rate}",
+          "solution": "def quote(hours, rate, contingency_pct):\n    if not hours:\n        raise ValueError(\"no hours\")\n    base = sum(hours)\n    quoted = round(base * (1 + contingency_pct / 100))\n    return {\"base_hours\": base, \"quoted_hours\": quoted, \"fee\": quoted * rate}",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(quote([12, 16, 8], 2000, 15))\nprint(quote([10], 1500, 0))\nprint(quote([20, 20], 2500, 10))\ntry:\n    quote([], 1000, 10)\nexcept ValueError as e:\n    print(\"ValueError\", e)",
+            "starter": "# Write quote(hours, rate, contingency_pct) below.",
+            "output": "{'base_hours': 36, 'quoted_hours': 41, 'fee': 82000}\n{'base_hours': 10, 'quoted_hours': 10, 'fee': 15000}\n{'base_hours': 40, 'quoted_hours': 44, 'fee': 110000}\nValueError no hours",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-scope2",
+          "title": "Split the Fee by Milestone",
+          "prompt": "Write `schedule(total, percents)` returning the list of payment amounts for a total (a whole number) and a list of percents. Each amount is total times percent divided by 100, rounded down to a whole number, except the last amount, which is whatever remains so that the amounts add up exactly to the total. Raise ValueError('must total 100') when the percents do not add up to 100.",
+          "hint_1": "Check sum(percents) first. Use integer arithmetic: total * p // 100.",
+          "hint_2": "Compute all but the last amount, then make the last one total minus their sum.",
+          "hint_3": "def schedule(total, percents):\n    if sum(percents) != 100:\n        raise ValueError(\"must total 100\")\n    amounts = [total * p // 100 for p in percents[:-1]]\n    amounts.append(total - sum(amounts))\n    return amounts",
+          "solution": "def schedule(total, percents):\n    if sum(percents) != 100:\n        raise ValueError(\"must total 100\")\n    amounts = [total * p // 100 for p in percents[:-1]]\n    amounts.append(total - sum(amounts))\n    return amounts",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(schedule(82000, [40, 40, 20]))\nprint(schedule(100001, [33, 33, 34]))\nprint(schedule(5000, [100]))\ntry:\n    schedule(1000, [50, 40])\nexcept ValueError as e:\n    print(\"ValueError\", e)",
+            "starter": "# Write schedule(total, percents) below.",
+            "output": "[32800, 32800, 16400]\n[33000, 33000, 34001]\n[5000]\nValueError must total 100",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-scope3",
+          "title": "In Scope or Change Request",
+          "prompt": "Write `classify(request, in_scope, out_of_scope)` where `in_scope` and `out_of_scope` are lists of deliverable names. Compare after lower-casing and trimming spaces. Return 'in scope' if the request is in the in_scope list, 'out of scope' if it is in the out_of_scope list, and 'change request' otherwise (new work not listed anywhere). If it is in both lists, 'out of scope' wins.",
+          "hint_1": "Normalise all three with .strip().lower().",
+          "hint_2": "Check out_of_scope first so that it wins.",
+          "hint_3": "def classify(request, in_scope, out_of_scope):\n    r = request.strip().lower()\n    if r in [x.strip().lower() for x in out_of_scope]:\n        return \"out of scope\"\n    if r in [x.strip().lower() for x in in_scope]:\n        return \"in scope\"\n    return \"change request\"",
+          "solution": "def classify(request, in_scope, out_of_scope):\n    r = request.strip().lower()\n    if r in [x.strip().lower() for x in out_of_scope]:\n        return \"out of scope\"\n    if r in [x.strip().lower() for x in in_scope]:\n        return \"in scope\"\n    return \"change request\"",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "in_scope = [\"Monthly fee report\", \"Data dictionary\"]\nout_of_scope = [\"SMS contacts\", \"Accounting software changes\"]",
+            "check": "print(classify(\"monthly fee report \", in_scope, out_of_scope))\nprint(classify(\"SMS contacts\", in_scope, out_of_scope))\nprint(classify(\"Board version\", in_scope, out_of_scope))\nprint(classify(\"Data dictionary\", in_scope, [\"data dictionary\"]))",
+            "starter": "# in_scope and out_of_scope are already defined. Write classify(request, in_scope, out_of_scope) below.",
+            "output": "in scope\nout of scope\nchange request\nout of scope",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "con-documentation-runbooks",
+      "title": "Document So the Client Can Run It",
+      "description": "Write a data dictionary, KPI definitions, a runbook and a handover pack so a client can run what you built.",
+      "level": "advanced",
+      "prerequisites": [
+        "con-scoping-delivery"
+      ],
+      "estimated_min": 40,
+      "sort_order": 23,
+      "theory_md": "## Hook\nYou built a monthly sales report and it works well. Eight months later the person who knew the process has left and the report breaks on the 5th. Nobody knows which file feeds it, what \"net sales\" means, or what to do when the export is late. Documentation lets a client run what you built without you.\n\n## Predict\nYou are handing a report system to a school office that will not read long documents. Which short documents would you leave so a new staff member can keep it running, and what question does each answer?\n\n## Plain words\nFour short documents cover most handovers. Each answers a different question.\n\n1. **Data dictionary: what does each column mean?** One line per column in each table: the name, a plain-words meaning, the type, an example and where it comes from. \"net_sales: sales after refunds and discounts, in KES, from the till export.\"\n2. **KPI definitions: how is each number calculated?** One card per measure: the name, the exact formula, the source tables, the period, the owner and how often it is refreshed. \"Refund rate = refund amount / sales amount, by month of the sale, owned by the finance clerk, refreshed monthly.\" Without it, two reports with the same name will show two different numbers.\n3. **Runbook: what do I do when X happens?** A numbered procedure for a routine or a failure. Each step has an **action** and a **check** that shows it worked. \"Step 3: run the refresh. Check: the row count is within 5% of last month's.\" Write it for a tired person at 5 pm, not for the author.\n4. **Handover pack: where is everything?** A one-page index: where the files and logins live (not the passwords themselves), who owns what, the schedule, the contact for support and a list of known issues.\n\nRules that keep documentation alive:\n- **Write it while you build,** not after. After is never.\n- **One place**, a shared folder the client controls, with a date and owner on every page.\n- **Test it.** Ask someone who did not build the system to follow the runbook on a quiet day. Every place they get stuck is a gap to fix.\n- **Change it when the system changes:** an out-of-date runbook is believed.\n- **Keep secrets out.** Passwords and keys go in a password manager; the document says where to find them.\n\n## Diagram\n```diagram\n{\"title\":\"What the client needs to run it alone\",\"nodes\":[{\"id\":\"sys\",\"label\":\"The system you built\",\"side\":\"tech\"},{\"id\":\"dd\",\"label\":\"Data dictionary: columns\",\"side\":\"tech\"},{\"id\":\"kpi\",\"label\":\"KPI cards: formulas\",\"side\":\"bridge\"},{\"id\":\"run\",\"label\":\"Runbook: action and check\",\"side\":\"bridge\"},{\"id\":\"pack\",\"label\":\"Handover pack: where, who\",\"side\":\"business\"},{\"id\":\"test\",\"label\":\"Dry run by a new person\",\"side\":\"business\"},{\"id\":\"own\",\"label\":\"Client owns and updates it\",\"side\":\"business\"}],\"edges\":[[\"sys\",\"dd\"],[\"sys\",\"kpi\"],[\"sys\",\"run\"],[\"dd\",\"pack\"],[\"kpi\",\"pack\"],[\"run\",\"pack\"],[\"pack\",\"test\"],[\"test\",\"own\"]]}\n```\n\n## Worked example\nThis example is hypothetical, to show the form of each document.\n\n**Data dictionary line.** Table `sales`, column `net_sales`. Meaning: sales after refunds and discounts. Type: number, KES. Example: 18,450. Source: the daily till export, column \"Net\".\n\n**KPI card.** Name: refund rate. Formula: total refunds divided by total sales for the same month, as a percent. Source: refunds table and sales table. Period: by month of the sale. Owner: finance clerk. Refresh: first working day of the month.\n\n**Runbook: monthly refresh.**\n1. Save the till export to the shared folder as sales_YYYY_MM.csv. Check: the file opens and has a header row.\n2. Run the refresh in the report file. Check: the sales row count is within 5% of last month's.\n3. Compare total sales with the cash book. Check: the difference is under the agreed tolerance, or it is written in the notes.\n4. Send the report. Check: the owner replies \"received\".\nIf step 2 fails, compare the header with the data dictionary before asking for help.\n\n**Handover pack.** Where files live, who owns each report, the schedule, a support contact and known issues.\n\n**Dry run.** A new assistant follows the runbook alone and gets stuck at step 2: the button has its old name. You fix the wording.\n\n## Case\n```evidence\ncase-tf-gitlab-2017\n```\nSeveral backup routes existed, and the one that failed had gone unnoticed because its alert emails were rejected. A procedure that is never tested, with no named owner, is a hope. Test your runbook the same way: run it for real before the day it is needed.\n\n## Bridge\n**Technology side:** generate the data dictionary from the tables where you can, store definitions next to the code, and add a check to every runbook step so that the result is visible. **Business side:** keep the documents short, in the client's words, in a place the client controls, with an owner and a date, and watch someone new follow them once.\n\n## Try it\nThe practicals below are written in Python. One finds columns that are missing from a data dictionary or have blank fields, one checks that KPI cards are complete, and one turns a list of steps into a numbered runbook and rejects any step that has no check.\n\n## Say it back\nIn two or three sentences, explain why every runbook step needs a check, and why a runbook should be tested by someone who did not build the system.\n\n## Use it\nThis week, write one KPI card for a number you report: name, formula, source, period, owner and refresh time. Show it to a colleague and ask them to compute the number from the card alone. Fix every point where they hesitate.\n",
+      "quiz": [
+        {
+          "question": "What question does a data dictionary answer?",
+          "options": [
+            "Who pays for the system",
+            "What each column means, its type and where it comes from",
+            "How fast the query is",
+            "Who built the report"
+          ],
+          "correct_index": 1,
+          "explanation": "A data dictionary describes every column so everyone reads it the same way."
+        },
+        {
+          "question": "Two reports both show 'refund rate' with different values. Which document would have prevented this?",
+          "options": [
+            "A handover pack",
+            "A KPI definition card with the exact formula, source and period",
+            "A data dictionary",
+            "A timetable"
+          ],
+          "correct_index": 1,
+          "explanation": "A KPI card fixes the formula, period and source so the name always means the same calculation."
+        },
+        {
+          "question": "Why does each runbook step have a check?",
+          "options": [
+            "To make it longer",
+            "So the person can see whether the step worked before moving on",
+            "To satisfy auditors",
+            "To record who did it"
+          ],
+          "correct_index": 1,
+          "explanation": "A check turns a vague instruction into something the reader can confirm, which catches failure early."
+        },
+        {
+          "question": "How should passwords be handled in a handover pack?",
+          "options": [
+            "Written in the pack",
+            "Kept in a password manager; the pack says where to find them",
+            "Sent by SMS",
+            "Left out entirely"
+          ],
+          "correct_index": 1,
+          "explanation": "Secrets should not sit in documents. The pack names where they are kept and who controls access."
+        },
+        {
+          "question": "Why test a runbook with someone who did not build the system?",
+          "options": [
+            "Builders cannot read",
+            "They fill in gaps from memory, so only a newcomer shows where the steps are unclear",
+            "It is cheaper",
+            "It is required by law"
+          ],
+          "correct_index": 1,
+          "explanation": "The author skips steps without noticing; a newcomer gets stuck at exactly those points."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-py-doc1",
+          "title": "Gaps in the Data Dictionary",
+          "prompt": "Write `dictionary_gaps(columns, dictionary)` where `columns` is a list of column names and `dictionary` maps a column name to a dict with `meaning`, `type` and `source`. Return the sorted list of columns that have no entry, or an entry where any of the three fields is missing, None or blank (spaces only).",
+          "hint_1": "Look up each column with dictionary.get(col).",
+          "hint_2": "Treat a missing entry as a gap; otherwise check the three fields with str(v).strip().",
+          "hint_3": "def dictionary_gaps(columns, dictionary):\n    gaps = []\n    for c in columns:\n        e = dictionary.get(c)\n        if not e:\n            gaps.append(c)\n            continue\n        for f in (\"meaning\", \"type\", \"source\"):\n            v = e.get(f)\n            if v is None or not str(v).strip():\n                gaps.append(c)\n                break\n    return sorted(gaps)",
+          "solution": "def dictionary_gaps(columns, dictionary):\n    gaps = []\n    for c in columns:\n        e = dictionary.get(c)\n        if not e:\n            gaps.append(c)\n            continue\n        for f in (\"meaning\", \"type\", \"source\"):\n            v = e.get(f)\n            if v is None or not str(v).strip():\n                gaps.append(c)\n                break\n    return sorted(gaps)",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "columns = [\"net_sales\", \"branch\", \"refund_amount\", \"sale_date\"]\ndictionary = {\n    \"net_sales\": {\"meaning\": \"Sales after refunds\", \"type\": \"KES\", \"source\": \"till export\"},\n    \"branch\": {\"meaning\": \"Branch name\", \"type\": \"text\", \"source\": \" \"},\n    \"sale_date\": {\"meaning\": \"Date of sale\", \"type\": \"date\"},\n}",
+            "check": "print(dictionary_gaps(columns, dictionary))\nprint(dictionary_gaps([\"net_sales\"], dictionary))\nprint(dictionary_gaps([], dictionary))",
+            "starter": "# columns and dictionary are already defined. Write dictionary_gaps(columns, dictionary) below.",
+            "output": "['branch', 'refund_amount', 'sale_date']\n[]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-doc2",
+          "title": "Is the KPI Card Complete",
+          "prompt": "Write `card_gaps(card)` for a dict `card` with the keys `name`, `formula`, `source`, `period`, `owner` and `refresh`. Return the list of missing keys in that order; a key is missing when absent, None or blank (spaces only). Return [] when the card is complete.",
+          "hint_1": "Loop over the six keys in the given order.",
+          "hint_2": "Use card.get(k) and str(v).strip().",
+          "hint_3": "def card_gaps(card):\n    gaps = []\n    for k in (\"name\", \"formula\", \"source\", \"period\", \"owner\", \"refresh\"):\n        v = card.get(k)\n        if v is None or not str(v).strip():\n            gaps.append(k)\n    return gaps",
+          "solution": "def card_gaps(card):\n    gaps = []\n    for k in (\"name\", \"formula\", \"source\", \"period\", \"owner\", \"refresh\"):\n        v = card.get(k)\n        if v is None or not str(v).strip():\n            gaps.append(k)\n    return gaps",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "good = {\"name\": \"Refund rate\", \"formula\": \"refunds / sales\", \"source\": \"refunds, sales\", \"period\": \"month of sale\", \"owner\": \"Finance clerk\", \"refresh\": \"monthly\"}",
+            "check": "print(card_gaps(good))\nprint(card_gaps({\"name\": \"Margin\", \"formula\": \" \", \"owner\": \"Owner\"}))\nprint(card_gaps(dict(good, refresh=None)))",
+            "starter": "# good is already defined. Write card_gaps(card) below.",
+            "output": "[]\n['formula', 'source', 'period', 'refresh']\n['refresh']",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-doc3",
+          "title": "Write the Runbook",
+          "prompt": "Write `runbook(steps)` where `steps` is a list of dicts with `action` and `check`. Return the runbook as text: one line per step in the form '1. action [check: check]', numbered from 1 and joined with newlines. Raise ValueError('step N has no check') for the first step N (counting from 1) whose check is missing, None or blank, and ValueError('step N has no action') the same way for a missing action. Test the action before the check within a step.",
+          "hint_1": "Loop with enumerate(steps, 1) and validate before building the line.",
+          "hint_2": "Raise inside the loop so that the first bad step is reported.",
+          "hint_3": "def runbook(steps):\n    lines = []\n    for n, s in enumerate(steps, 1):\n        a, c = s.get(\"action\"), s.get(\"check\")\n        if a is None or not str(a).strip():\n            raise ValueError(\"step \" + str(n) + \" has no action\")\n        if c is None or not str(c).strip():\n            raise ValueError(\"step \" + str(n) + \" has no check\")\n        lines.append(str(n) + \". \" + a.strip() + \" [check: \" + c.strip() + \"]\")\n    return \"\\n\".join(lines)",
+          "solution": "def runbook(steps):\n    lines = []\n    for n, s in enumerate(steps, 1):\n        a, c = s.get(\"action\"), s.get(\"check\")\n        if a is None or not str(a).strip():\n            raise ValueError(\"step \" + str(n) + \" has no action\")\n        if c is None or not str(c).strip():\n            raise ValueError(\"step \" + str(n) + \" has no check\")\n        lines.append(str(n) + \". \" + a.strip() + \" [check: \" + c.strip() + \"]\")\n    return \"\\n\".join(lines)",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(runbook([{\"action\": \"Save the export\", \"check\": \"file opens\"}, {\"action\": \"Run the refresh\", \"check\": \"row count within 5%\"}]))\nfor bad in ([{\"action\": \"Save\", \"check\": \"ok\"}, {\"action\": \"Run\", \"check\": \" \"}], [{\"action\": \"\", \"check\": \"x\"}]):\n    try:\n        runbook(bad)\n    except ValueError as e:\n        print(\"ValueError\", e)",
+            "starter": "# Write runbook(steps) below.",
+            "output": "1. Save the export [check: file opens]\n2. Run the refresh [check: row count within 5%]\nValueError step 2 has no check\nValueError step 1 has no action",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "con-portfolio-casestudies",
+      "title": "Turn Projects into Case Studies",
+      "description": "Write case studies with measured results, kept separate from expected ones, anonymised and built from the app's portfolio export.",
+      "level": "intermediate",
+      "prerequisites": [
+        "bp-capstone"
+      ],
+      "estimated_min": 40,
+      "sort_order": 24,
+      "theory_md": "## Hook\nA hiring manager has two minutes. Your CV says \"skilled in SQL, Power BI and Python\", like everyone else's. A case study saying \"found 1.5 million of possible double payments, and the owner called the four suppliers within a week\" says what no skills list can. A portfolio is proof that your work changed a decision. This lesson is about writing that proof honestly.\n\n## Predict\nYou finished a shop project: a clean dataset, a dashboard and five findings. Which part will a reader care about most: the tools, the dashboard, the findings, or what changed afterwards? And what must you do before showing a client's work to a stranger?\n\n## Plain words\nA **case study** is a short story of one piece of work, written for a reader who was not there. A good one has six parts.\n\n1. **The problem.** Who the client was, in a phrase, and the decision they faced. \"A three-branch trading business wanted to know where cash was leaking.\"\n2. **What you did.** Your method in plain words and your role. \"I audited the data, wrote checks for refunds, duplicates and late deliveries, and ranked the findings by money.\"\n3. **What you found.** Two or three findings with a number each.\n4. **What changed.** The action taken and the result **measured** afterwards. This is the part that matters most.\n5. **What you learned or would do differently.** One or two honest lines.\n6. **The evidence.** A chart or a table, and a short note on the data and the checks.\n\nThree rules protect your credibility.\n\n- **Measured versus expected.** Write \"measured\" only for what data after the action confirmed. If the result is not in yet, write \"expected\" and say so. Do not turn a forecast into an achievement.\n- **Anonymise.** Remove names of people, customers and the client unless you have written permission. Replace them with \"the client\", \"Supplier A\". Round or mask figures that would reveal the business.\n- **Be exact about your part.** Say what you did and what the team or client did.\n\nLead with the result in one sentence, as in a memo, use one chart whose title is the conclusion, and keep it to a page or two.\n\nThe app's portfolio export can take a project, with its problem statement, method, findings and recommendations, and write it out as a PDF, a Word document or a slide deck. Use it for a first draft, then shorten, anonymise and add the measured result.\n\n## Diagram\n```diagram\n{\"title\":\"From project to case study\",\"nodes\":[{\"id\":\"proj\",\"label\":\"Finished project\",\"side\":\"tech\"},{\"id\":\"prob\",\"label\":\"Problem and decision\",\"side\":\"business\"},{\"id\":\"meth\",\"label\":\"What you did, your role\",\"side\":\"tech\"},{\"id\":\"find\",\"label\":\"Findings with numbers\",\"side\":\"tech\"},{\"id\":\"res\",\"label\":\"Action and measured result\",\"side\":\"business\"},{\"id\":\"anon\",\"label\":\"Anonymise and check consent\",\"side\":\"bridge\"},{\"id\":\"honest\",\"label\":\"Measured versus expected\",\"side\":\"bridge\"},{\"id\":\"cs\",\"label\":\"One-page case study\",\"side\":\"business\"}],\"edges\":[[\"proj\",\"prob\"],[\"proj\",\"meth\"],[\"meth\",\"find\"],[\"find\",\"res\"],[\"res\",\"honest\"],[\"prob\",\"anon\"],[\"honest\",\"cs\"],[\"anon\",\"cs\"]]}\n```\n\n## Worked example\nThis example is hypothetical; the figures show how to word a case study, not results from a real client.\n\n**Weak version.** \"Used SQL and Power BI to analyse data for a retail client and found several insights.\"\n\n**Strong version.**\n- **Result first.** \"Helped a three-branch trading business find about 1.5 million of possible duplicate supplier payments and cut late deliveries from every order to 3 in 10.\"\n- **Problem.** The owner suspected money was leaking but could not say where.\n- **What I did.** Audited the data, wrote checks for refunds, repeated invoices and late deliveries, and ranked the findings by money and effort.\n- **Findings.** Four invoice numbers listed twice; one supplier late on every order; one branch refunding more of its sales than the others.\n- **What changed.** The owner confirmed the four invoices with suppliers and agreed a delivery penalty. **Measured:** late deliveries fell from 100% to 30% of lines over the next quarter. **Expected, not yet measured:** the recovered payments.\n- **Lesson.** Ask for refund slips at the start; they were slow to arrive.\n- **Evidence.** A one-line chart titled \"Late lines by supplier\" and a note listing the checks.\n\nThe rewrite names no one, rounds the money and separates measured from expected.\n\n## Case\n```evidence\nhistory-excel-nightingale-rose\n```\nNightingale did not send a table. She chose a chart that made the largest cause of death obvious to people who would not read pages of figures. A portfolio chart should do the same: show the one point that made the decision.\n\n## Bridge\n**Technology side:** keep the queries, the checks and a short data note with each project so you can reproduce the numbers, and use the export to produce a draft quickly. **Business side:** get written permission, anonymise, put the result in the first line, and keep measured and expected results apart.\n\n## Try it\nThe practicals below are written in Python. One computes a before-and-after change for the result line, one replaces real names with labels such as \"Client A\", and one builds a case-study record that keeps a measured result separate from an expected one.\n\n## Say it back\nIn two or three sentences, explain why a case study leads with the result, and why you must write \"expected\" for any result that data after the action has not yet confirmed.\n\n## Use it\nThis week, pick one project and write its case study in six lines: problem, what you did, findings with numbers, what changed, what you learned, evidence. Remove every name, mark each result as measured or expected, and ask someone outside the field what they understood.\n",
+      "quiz": [
+        {
+          "question": "Which part of a case study matters most to a reader?",
+          "options": [
+            "The list of tools",
+            "What changed afterwards, measured",
+            "The length of the project",
+            "The software logo"
+          ],
+          "correct_index": 1,
+          "explanation": "Readers want proof that your work changed a decision; the measured result is that proof."
+        },
+        {
+          "question": "A result has not yet been confirmed by data after the action. In the case study you write it as...",
+          "options": [
+            "Measured",
+            "Expected, clearly labelled",
+            "Achieved",
+            "Omitted without mention"
+          ],
+          "correct_index": 1,
+          "explanation": "Never present a forecast as an achievement. Label it as expected until it is measured."
+        },
+        {
+          "question": "Before you publish a client's project as a case study you should...",
+          "options": [
+            "Add the client's logo",
+            "Anonymise it and get written permission",
+            "Post it at once",
+            "Add more charts"
+          ],
+          "correct_index": 1,
+          "explanation": "Names, personal data and identifying figures need permission or removal."
+        },
+        {
+          "question": "Late deliveries fell from 100% to 30% of lines. How do you describe the change?",
+          "options": [
+            "Down 30%",
+            "Down 70 percentage points, from 100% to 30%",
+            "Up 70%",
+            "Unchanged"
+          ],
+          "correct_index": 1,
+          "explanation": "The difference between 100% and 30% is 70 percentage points."
+        },
+        {
+          "question": "Which opening is better?",
+          "options": [
+            "Used SQL and Power BI to analyse retail data",
+            "Helped a trading business find about 1.5 million of possible duplicate payments and cut late deliveries to 30% of lines",
+            "A project in three phases",
+            "I enjoy data"
+          ],
+          "correct_index": 1,
+          "explanation": "The strong opening gives the result with numbers and a scale the reader can judge."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "bp-py-port1",
+          "title": "Before and After for the Result Line",
+          "prompt": "Write `change_line(before, after, unit)` returning a sentence. If before is 0 return 'no baseline'. Otherwise let diff = after - before: return 'unit fell from before to after (down N points)' when after is lower, 'unit rose from before to after (up N points)' when higher, and 'unit stayed at before' when equal, where N is abs(diff) written without trailing .0 (so 70 not 70.0, but 2.5 stays 2.5) and before and after are printed the same way. Example: change_line(100, 30, 'late lines %') gives 'late lines % fell from 100 to 30 (down 70 points)'.",
+          "hint_1": "Write a small helper that prints 70.0 as '70' and keeps 2.5 as '2.5'.",
+          "hint_2": "Use f'{x:g}' for the number format, and compare after with before.",
+          "hint_3": "def change_line(before, after, unit):\n    if before == 0:\n        return \"no baseline\"\n    f = lambda x: format(x, \"g\")\n    diff = after - before\n    if diff < 0:\n        return unit + \" fell from \" + f(before) + \" to \" + f(after) + \" (down \" + f(abs(diff)) + \" points)\"\n    if diff > 0:\n        return unit + \" rose from \" + f(before) + \" to \" + f(after) + \" (up \" + f(abs(diff)) + \" points)\"\n    return unit + \" stayed at \" + f(before)",
+          "solution": "def change_line(before, after, unit):\n    if before == 0:\n        return \"no baseline\"\n    f = lambda x: format(x, \"g\")\n    diff = after - before\n    if diff < 0:\n        return unit + \" fell from \" + f(before) + \" to \" + f(after) + \" (down \" + f(abs(diff)) + \" points)\"\n    if diff > 0:\n        return unit + \" rose from \" + f(before) + \" to \" + f(after) + \" (up \" + f(abs(diff)) + \" points)\"\n    return unit + \" stayed at \" + f(before)",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(change_line(100, 30, \"late lines %\"))\nprint(change_line(1.5, 4, \"margin %\"))\nprint(change_line(20, 20, \"refund rate %\"))\nprint(change_line(0, 5, \"x\"))",
+            "starter": "# Write change_line(before, after, unit) below.",
+            "output": "late lines % fell from 100 to 30 (down 70 points)\nmargin % rose from 1.5 to 4 (up 2.5 points)\nrefund rate % stayed at 20\nno baseline",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-port2",
+          "title": "Anonymise the Story",
+          "prompt": "Write `anonymise(text, names)` replacing each name in `names` with 'Client A', 'Client B' and so on, in the order the names are listed (the first name becomes Client A). Replace every occurrence of the exact text, case-sensitive. If a name is a part of a longer name that is also in the list, handle the longer names first so that they are replaced whole. Use letters A to Z only (at most 26 names).",
+          "hint_1": "Assign the labels by position in the original list first.",
+          "hint_2": "Then replace in order of name length, longest first, using str.replace.",
+          "hint_3": "def anonymise(text, names):\n    label = {n: \"Client \" + chr(65 + i) for i, n in enumerate(names)}\n    for n in sorted(names, key=len, reverse=True):\n        text = text.replace(n, label[n])\n    return text",
+          "solution": "def anonymise(text, names):\n    label = {n: \"Client \" + chr(65 + i) for i, n in enumerate(names)}\n    for n in sorted(names, key=len, reverse=True):\n        text = text.replace(n, label[n])\n    return text",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(anonymise(\"Kamau Distributors and Kamau Distributors Ltd met Mercy School.\", [\"Kamau Distributors\", \"Mercy School\"]))\nprint(anonymise(\"Kamau Distributors Ltd paid Kamau Distributors.\", [\"Kamau Distributors\", \"Kamau Distributors Ltd\"]))\nprint(anonymise(\"No names here.\", []))",
+            "starter": "# Write anonymise(text, names) below.",
+            "output": "Client A and Client A Ltd met Client B.\nClient B paid Client A.\nNo names here.",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "bp-py-port3",
+          "title": "Build the Case-Study Record",
+          "prompt": "Write `case_study(problem, did, findings, measured, expected)` returning a dict with those five keys plus `status`: 'measured' when `measured` is not blank, otherwise 'expected only' when `expected` is not blank, otherwise 'no result'. Raise ValueError('problem') when problem is blank, ValueError('findings') when findings is not a list of 1 to 3 items. Never copy expected into measured. Blank means None or only spaces; measured and expected are text or None.",
+          "hint_1": "Check problem first, then the findings length, then work out the status.",
+          "hint_2": "Keep measured exactly as given; the status depends on which of the two is non-blank.",
+          "hint_3": "def case_study(problem, did, findings, measured, expected):\n    blank = lambda v: v is None or not str(v).strip()\n    if blank(problem):\n        raise ValueError(\"problem\")\n    if not isinstance(findings, list) or not 1 <= len(findings) <= 3:\n        raise ValueError(\"findings\")\n    if not blank(measured):\n        status = \"measured\"\n    elif not blank(expected):\n        status = \"expected only\"\n    else:\n        status = \"no result\"\n    return {\"problem\": problem, \"did\": did, \"findings\": findings, \"measured\": measured, \"expected\": expected, \"status\": status}",
+          "solution": "def case_study(problem, did, findings, measured, expected):\n    blank = lambda v: v is None or not str(v).strip()\n    if blank(problem):\n        raise ValueError(\"problem\")\n    if not isinstance(findings, list) or not 1 <= len(findings) <= 3:\n        raise ValueError(\"findings\")\n    if not blank(measured):\n        status = \"measured\"\n    elif not blank(expected):\n        status = \"expected only\"\n    else:\n        status = \"no result\"\n    return {\"problem\": problem, \"did\": did, \"findings\": findings, \"measured\": measured, \"expected\": expected, \"status\": status}",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "a = case_study(\"Where is cash leaking\", \"Audited data\", [\"f1\", \"f2\"], \"Late lines 100% to 30%\", \"Recover 1.5 million\")\nprint(a[\"status\"], a[\"measured\"])\nb = case_study(\"p\", \"d\", [\"f1\"], None, \"Recover 1.5 million\")\nprint(b[\"status\"], b[\"measured\"])\nprint(case_study(\"p\", \"d\", [\"f1\"], \"  \", \" \")[\"status\"])\nfor args in [(\" \", \"d\", [\"f\"], None, None), (\"p\", \"d\", [], None, None), (\"p\", \"d\", [\"1\", \"2\", \"3\", \"4\"], None, None)]:\n    try:\n        case_study(*args)\n    except ValueError as e:\n        print(\"ValueError\", e)",
+            "starter": "# Write case_study(problem, did, findings, measured, expected) below.",
+            "output": "measured Late lines 100% to 30%\nexpected only None\nno result\nValueError problem\nValueError findings\nValueError findings",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
     }
   ]
 }

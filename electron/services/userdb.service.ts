@@ -1,3 +1,4 @@
+import { queryRows } from '../db/query-rows'
 import path from 'path'
 import fs from 'fs'
 import { v4 as uuidv4 } from 'uuid'
@@ -45,8 +46,8 @@ function writeFileAtomic(file: string, bytes: Uint8Array): void {
 
 /** Changes whenever rows OR structure change (CREATE/DROP do not move total_changes alone). */
 export function changeSignature(sandbox: any): string {
-  const a = sandbox.exec('SELECT total_changes()')[0]?.values[0]?.[0]
-  const b = sandbox.exec('PRAGMA schema_version')[0]?.values[0]?.[0]
+  const a = queryRows(sandbox, 'SELECT total_changes()')[0]?.values[0]?.[0]
+  const b = queryRows(sandbox, 'PRAGMA schema_version')[0]?.values[0]?.[0]
   return `${a}:${b}`
 }
 

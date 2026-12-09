@@ -61,9 +61,7 @@
           "lesson": "tf-tables"
         },
         {
-          "planned": "econ-decisions",
-          "side": "business",
-          "summary": "Opportunity cost, marginal thinking and incentives: how decisions are really made."
+          "lesson": "econ-decisions"
         }
       ]
     },
@@ -209,9 +207,7 @@
           "lesson": "tf-messy"
         },
         {
-          "planned": "acc-double-entry",
-          "side": "business",
-          "summary": "Ledgers, debits and credits, the trial balance: the business twin of transactions."
+          "lesson": "acc-double-entry"
         }
       ]
     },
@@ -259,14 +255,10 @@
           "summary": "cron or Task Scheduler, logging, failure alerts."
         },
         {
-          "planned": "mkt-segments-funnel",
-          "side": "business",
-          "summary": "Segmentation, funnels and channels."
+          "lesson": "mkt-segments-funnel"
         },
         {
-          "planned": "ind-retail-pharmacy",
-          "side": "business",
-          "summary": "How retail and pharmacy businesses make money."
+          "lesson": "ind-retail-pharmacy"
         }
       ]
     },
@@ -376,14 +368,10 @@
           "lesson": "bp-unify"
         },
         {
-          "planned": "ops-supply-chain",
-          "side": "business",
-          "summary": "Flow, lead time and bottlenecks."
+          "lesson": "ops-supply-chain"
         },
         {
-          "planned": "proc-supplier-mgmt",
-          "side": "business",
-          "summary": "Buying, supplier terms and negotiation."
+          "lesson": "proc-supplier-mgmt"
         }
       ]
     },
@@ -473,9 +461,7 @@
           "summary": "a dashboard that answers four questions in order: what happened, why, where, what should management do."
         },
         {
-          "planned": "acc-costing",
-          "side": "business",
-          "summary": "Fixed and variable cost, marginal and absorption costing, job costing."
+          "lesson": "acc-costing"
         }
       ]
     },
@@ -549,9 +535,7 @@
           "summary": "driver trees, five whys, Pareto, cohort analysis, variance bridges."
         },
         {
-          "planned": "fin-statements",
-          "side": "business",
-          "summary": "profit and loss, balance sheet, cash flow statement, working capital, cash conversion cycle."
+          "lesson": "fin-statements"
         },
         {
           "lesson": "excel-financial"
@@ -566,42 +550,28 @@
           "lesson": "business-market-analysis"
         },
         {
-          "planned": "fin-inventory-math",
-          "side": "business",
-          "summary": "turnover, reorder point, safety stock, ABC classification, the cost of holding stock."
+          "lesson": "fin-inventory-math"
         },
         {
-          "planned": "fin-clv-cac-cohort",
-          "side": "business",
-          "summary": "customer lifetime value, acquisition cost, retention cohorts."
+          "lesson": "fin-clv-cac-cohort"
         },
         {
-          "planned": "fin-pricing-elasticity",
-          "side": "business",
-          "summary": "pricing strategy, discount effects, price elasticity from your own sales data."
+          "lesson": "fin-pricing-elasticity"
         },
         {
-          "planned": "fin-budget-forecast-variance",
-          "side": "business",
-          "summary": "budgeting, rolling forecasts, variance analysis."
+          "lesson": "fin-budget-forecast-variance"
         },
         {
           "lesson": "business-kpi"
         },
         {
-          "planned": "biz-kenya-data",
-          "side": "business",
-          "summary": "M-Pesa statements, till and paybill data, KRA eTIMS invoices, VAT, and cash-heavy informal retail records."
+          "lesson": "biz-kenya-data"
         },
         {
-          "planned": "hr-workforce-costs",
-          "side": "business",
-          "summary": "Payroll cost and productivity; Kenyan statutory items are checked against current sources."
+          "lesson": "hr-workforce-costs"
         },
         {
-          "planned": "strat-competition",
-          "side": "business",
-          "summary": "Five forces and positioning."
+          "lesson": "strat-competition"
         }
       ]
     },
@@ -614,19 +584,13 @@
       "gate": "the owner could run each measurement without you, and you defend every number and recommendation out loud without notes.",
       "items": [
         {
-          "planned": "biz-problem-framing",
-          "side": "business",
-          "summary": "turn \"sales are down\" into a testable question: the decision at stake, who is affected, hypotheses, what would settle it, and the data needed."
+          "lesson": "biz-problem-framing"
         },
         {
-          "planned": "biz-requirements-interviews",
-          "side": "business",
-          "summary": "interviewing business owners, separating symptoms from causes, and writing a data request list."
+          "lesson": "biz-requirements-interviews"
         },
         {
-          "planned": "an-issue-library",
-          "side": "bridge",
-          "summary": "a checklist of potential issues by business function (sales, pricing, margin, stock, purchasing, suppliers, cash, receivables, expenses, staff, customers, controls, data quality), each with the data needed, the test to run, and the typical fix. This is how you find every issue, not only the obvious one."
+          "lesson": "an-issue-library"
         },
         {
           "lesson": "bp-stock"
@@ -638,9 +602,7 @@
           "lesson": "bp-cash"
         },
         {
-          "planned": "an-leakage-fraud",
-          "side": "bridge",
-          "summary": "refunds, voids, discount abuse, stock shrinkage, duplicate payments, segregation of duties. Findings are leads to investigate, never accusations."
+          "lesson": "an-leakage-fraud"
         },
         {
           "lesson": "bp-investigate"
@@ -652,14 +614,10 @@
           "lesson": "business-presentations"
         },
         {
-          "planned": "sol-smart-design",
-          "side": "bridge",
-          "summary": "turn each finding into an action that is Specific, Measurable, Achievable, Relevant and Time-bound, with an owner, a cost, an expected gain, a risk, and a priority by value and effort."
+          "lesson": "sol-smart-design"
         },
         {
-          "planned": "sol-impact-measurement",
-          "side": "bridge",
-          "summary": "baseline, target, leading and lagging indicators, before-and-after or comparison-group design, a tracking sheet, a review at 30, 60 and 90 days, and return on investment."
+          "lesson": "sol-impact-measurement"
         },
         {
           "lesson": "business-project-analytics"
@@ -668,24 +626,16 @@
           "lesson": "business-change-management"
         },
         {
-          "planned": "risk-controls-audit",
-          "side": "business",
-          "summary": "Internal controls, segregation of duties and the audit trail."
+          "lesson": "risk-controls-audit"
         },
         {
-          "planned": "ind-manufacturing",
-          "side": "business",
-          "summary": "How manufacturing businesses make money."
+          "lesson": "ind-manufacturing"
         },
         {
-          "planned": "ind-health-services",
-          "side": "business",
-          "summary": "How health services make money."
+          "lesson": "ind-health-services"
         },
         {
-          "planned": "com-executive-writing",
-          "side": "business",
-          "summary": "The one-page memo that leads with the answer."
+          "lesson": "com-executive-writing"
         }
       ]
     },
@@ -754,14 +704,10 @@
           "lesson": "de-scale"
         },
         {
-          "planned": "con-scoping-delivery",
-          "side": "business",
-          "summary": "scoping an engagement, a statement of work, pricing, change requests, handover and support."
+          "lesson": "con-scoping-delivery"
         },
         {
-          "planned": "con-documentation-runbooks",
-          "side": "business",
-          "summary": "data dictionary, KPI definitions, runbook and handover pack, so a client can run what you built."
+          "lesson": "con-documentation-runbooks"
         },
         {
           "lesson": "bp-capstone"
@@ -770,9 +716,7 @@
           "lesson": "de-capstone"
         },
         {
-          "planned": "con-portfolio-casestudies",
-          "side": "business",
-          "summary": "case studies with measured results, built with the app's portfolio export."
+          "lesson": "con-portfolio-casestudies"
         },
         {
           "lesson": "fo-problem"
@@ -811,9 +755,7 @@
           "lesson": "fo-iterate"
         },
         {
-          "planned": "ind-agribusiness-services",
-          "side": "business",
-          "summary": "How agribusiness and services make money."
+          "lesson": "ind-agribusiness-services"
         }
       ]
     }

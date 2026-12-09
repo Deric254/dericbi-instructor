@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "note": "Cases and history for the second batch of Business academy lessons (marketing, retail, operations, procurement, workforce, strategy, manufacturing, health services, agribusiness). Every entry was written from a page opened and read on the checked date.",
+  "entries": [
+    {
+      "id": "case-biz3-mpesa-segment-2007",
+      "kind": "case",
+      "title": "M-PESA, 2007: one segment, one message, one channel",
+      "text": "The IFC case study on M-PESA in Kenya says Vodafone decided from the start that M-PESA would target the unbanked: before launch 38 percent of Kenyans used no financial service and 19 percent had access to formal ones. Pilot research (11 October 2005 to 1 May 2006, 8 agent stores, nearly 500 participants in three locations) found urban migrant workers sending money to family in villages, and national transfer became the main use. The marketing was built on a 'send money home' message, with early TV and radio ads showing a working son sending money to his parents. Retail agents registered customers and handled cash in and out, supported by about 300 master agents and over 11,000 active cash points by March 2009. A 2008 FSD Kenya study found 20 percent of users could not withdraw from an agent, and 70 percent of those cases were because the agent lacked cash.",
+      "takeaway": "A clear segment (who), a message built for their need (what) and a channel that reaches them (how) worked together. The channel also had its own failure point: an agent without cash loses the customer at the last step of the funnel.",
+      "concepts": [
+        "conversion",
+        "compare-groups"
+      ],
+      "source": {
+        "publisher": "International Finance Corporation (World Bank Group), IFC Mobile Money Toolkit",
+        "title": "M-PESA Kenya: case study (Series, Tool 6.7)",
+        "url": "https://documents1.worldbank.org/curated/en/832831500443778267/pdf/117403-WP-KE-Tool-6-7-Case-Study-M-PESA-Kenya-Series-IFC-mobile-money-toolkit-PUBLIC.pdf"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "case-biz3-nakumatt-stock-debt",
+      "kind": "case",
+      "title": "Nakumatt, 2017: shrinkage, dead stock and mounting debt",
+      "text": "A Nation Media report on the troubles of the Nakumatt supermarket chain says it had debts of upwards of Sh15 billion and 66 branches across Kenya, Uganda and Rwanda. Among the causes it lists weak management in a tightly held family business, and losses inside the stores: shrinkage from employees colluding with suppliers, payment for goods that were never delivered, and dead stock that is not selling. It also records a 20-year lease on a building where sub-tenants later closed while Nakumatt still paid the rent. The article draws on letters dated May 2017 and gives no figure for what the chain owed its suppliers.",
+      "takeaway": "A retailer can look big and busy while cash leaks out through stock that does not sell, goods paid for but not received, and fixed commitments. Counting stock, matching deliveries to payments and watching dead stock are basic controls, not extras.",
+      "concepts": [
+        "stock",
+        "investigate"
+      ],
+      "source": {
+        "publisher": "Nation Media Group (Daily Nation)",
+        "title": "Reasons behind slow death of supermarket chain Nakumatt",
+        "url": "https://nation.africa/kenya/news/reasons-behind-slow-death-of-supermarket-chain-nakumatt-415476"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "case-biz3-bullwhip-pampers",
+      "kind": "case",
+      "title": "Diapers at P&G: small changes in shop sales, big swings upstream",
+      "text": "An article in MIT Sloan Management Review on the bullwhip effect describes what Procter & Gamble executives found when they studied the supply chain of Pampers diapers. Sales of the product at retail stores were fluctuating, but the variability was certainly not excessive. When they examined the orders from distributors, they were surprised by the degree of variability. And when they looked at P&G's orders of materials to its own suppliers, such as 3M, they found that the swings were even greater. The page names this growing variability as it moves up the supply chain the bullwhip effect.",
+      "takeaway": "Each step up the chain sees the orders of the step below, not the real sales, and reacts to them. Sharing actual sales data and shortening lead times calms the swings; ordering by guesswork amplifies them.",
+      "concepts": [
+        "stock",
+        "trend"
+      ],
+      "source": {
+        "publisher": "MIT Sloan Management Review",
+        "title": "The Bullwhip Effect in Supply Chains",
+        "url": "https://sloanreview.mit.edu/article/the-bullwhip-effect-in-supply-chains"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "case-biz3-aisin-fire-1997",
+      "kind": "case",
+      "title": "Toyota, 1997: a fire at the one supplier of a small brake part",
+      "text": "MIT Sloan Management Review describes a fire on 1 February 1997 at a plant of Aisin Seiki, which made proportioning valves, a small but crucial brake-related part used in all Toyota vehicles, and was the sole source for it. A shutdown of Toyota's assembly lines seemed unavoidable and the losses in sales and profit could have been huge and irretrievable. The article says the assembly plants were reopened after only two days of shutdown, and credits the collaborative response of the Toyota group, in which the relationships among suppliers were equally important.",
+      "takeaway": "One supplier for one critical item is a risk that hides until something goes wrong. What helped Toyota was a supplier network that could share the work, which is built through relationships before the emergency, not during it.",
+      "concepts": [
+        "stock",
+        "investigate"
+      ],
+      "source": {
+        "publisher": "MIT Sloan Management Review",
+        "title": "The Toyota Group and the Aisin Fire",
+        "url": "https://sloanreview.mit.edu/article/the-toyota-group-and-the-aisin-fire"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "case-biz3-ford-five-dollar-day",
+      "kind": "case",
+      "title": "Ford, 1914: the five-dollar day and a 370 percent turnover rate",
+      "text": "The Henry Ford museum says that on 5 January 1914 Henry Ford and his vice president James Couzens announced that the company would double its workers' wages to five dollars a day. Before the change, it says, Ford found itself with a crippling labor turnover rate of 370 percent. The five dollars was conditional: workers who met the company's requirements received a bonus of 2.70 dollars on top of their old wage, so a worker on 2.30 dollars a day would reach five.",
+      "takeaway": "Pay is not only a cost line: leavers have to be replaced and trained, which costs money. A company can decide that paying more is cheaper than constant turnover, but it must measure turnover to know.",
+      "concepts": [
+        "hiring",
+        "unit-economics"
+      ],
+      "source": {
+        "publisher": "The Henry Ford (museum)",
+        "title": "Ford's Five-Dollar Day",
+        "url": "https://www.thehenryford.org/explore/blog/fords-five-dollar-day/"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "history-biz3-porter-five-forces",
+      "kind": "history",
+      "title": "Porter's five forces: from a 1979 article to a 2008 update",
+      "text": "Michael Porter's first Harvard Business Review article on competitive forces appeared in 1979. An update, published in 2008 and reproduced by CBS MoneyWatch on 12 February 2008, names five forces: established rivals, customers, suppliers, potential entrants and substitutes. It says commercial aviation is one of the least profitable industries because all five forces are strong. It gives the heavy-truck maker Paccar as a contrast: customers pay it a 10 percent premium, it earned a long-run return on equity above 20 percent, and it has been profitable for 68 straight years.",
+      "takeaway": "Industry structure decides how much of the profit a firm can keep. The strategic question is where in the industry the five forces are weaker and whether you can stand there, not only how to beat the rival next door.",
+      "concepts": [
+        "offer",
+        "compare-groups"
+      ],
+      "source": {
+        "publisher": "CBS MoneyWatch (reproducing Harvard Business Review, 2008, copyright Harvard Business School Publishing)",
+        "title": "The Five Competitive Forces That Shape Strategy",
+        "url": "https://www.cbsnews.com/news/the-five-competitive-forces-that-shape-strategy"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "history-biz3-toyota-jit",
+      "kind": "history",
+      "title": "Toyota: just-in-time and jidoka, tried out over two decades",
+      "text": "Toyota's own history pages say just-in-time came from a remark by the founder Kiichiro Toyoda that the best way to gather automotive parts is just in time, and jidoka, loosely translated as automation with a human wisdom, came from Sakichi Toyoda's work on automatic looms. Taiichi Ohno combined the two for automobile manufacturing. The foundations were laid by trial and error from the late 1940s to the early 1950s at the Honsha Machinery Plant, the method spread to the whole plant in the late 1950s, was implemented at all Toyota plants from 1960 and was introduced at Toyota Group suppliers in the late 1960s.",
+      "takeaway": "A production system is a set of habits tested in one plant, then spread. Making only what is needed, when it is needed, and stopping when something is wrong exposes problems (stock, scrap, waiting) instead of hiding them.",
+      "concepts": [
+        "stock",
+        "iterate"
+      ],
+      "source": {
+        "publisher": "Toyota Motor Corporation (75 years of Toyota)",
+        "title": "Toyota Production System",
+        "url": "https://www.toyota-global.com/company/history_of_toyota/75years/data/automotive_business/production/system/change.html"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "case-biz3-sha-claims-2025",
+      "kind": "case",
+      "title": "Kenya, 2025: private hospitals and unpaid insurance claims",
+      "text": "The Star reported on 5 September 2025 that the Rural and Urban Private Hospitals Association of Kenya (RHUPHA-Kenya) gave the Social Health Authority and the Ministry of Health a 14-day go-slow notice. The association said it was owed Sh76 billion in total, Sh33 billion under the defunct NHIF and Sh43 billion under SHA, that inpatient and surgical claims had stalled with hospitals reporting payout ratios of 10 to 20 per cent, and that blanket rejections of Sh10.6 billion of SHA claims left hospitals no way to submit clarifications. As of the end of August 2025, providers had submitted Sh96.2 billion in claims and SHA had paid Sh53 billion. These are the association's figures as reported.",
+      "takeaway": "For a health provider, a visit is not income until the claim is paid. Rejection, delay and a payer's rules turn revenue into a receivable with a risk attached, so the claims data has to be tracked as closely as the clinic's own fees.",
+      "concepts": [
+        "cash",
+        "reconcile"
+      ],
+      "source": {
+        "publisher": "The Star (Kenya)",
+        "title": "Private hospitals issue 14-day notice to SHA over unpaid claims",
+        "url": "https://www.the-star.co.ke/news/2025-09-05-private-hospitals-issue-14-day-notice-to-sha-over-unpaid-claims"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "history-biz3-ktda-1964",
+      "kind": "history",
+      "title": "Kenya, 1957 to 1964: how smallholder tea became a farmer-grown crop with its own authority",
+      "text": "KTDA's history page says smallholder tea growing in Kenya began in the 1950s, and that the first smallholder tea factory was set up in Ragati, Nyeri, in 1957 under a management agreement with multinational tea companies. In 1960 the Special Crops Development Authority was established under the Ministry of Agriculture. In 1964 the Kenya Tea Development Authority was established under the Agriculture Act, replacing it, and took over management of smallholder tea from the multinationals.",
+      "takeaway": "Small farmers can rarely build a factory, a transport system and a market alone. Pooling them in one organisation that processes and sells for many members is an old model in Kenyan agribusiness, and the same logic sits behind farmers' SACCOs and cooperatives.",
+      "concepts": [
+        "funding",
+        "scale-cost"
+      ],
+      "source": {
+        "publisher": "KTDA (Kenya Tea Development Agency)",
+        "title": "Who we are: our history",
+        "url": "https://ktdateas.com/our-history/"
+      },
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "case-biz3-kemsa-expiry-2026",
+      "kind": "case",
+      "title": "Kemsa, 2026: nearly Sh1 billion of essential medicines expired in warehouses",
+      "text": "Business Daily (Nation Media Group), 24 May 2026, updated 16 June 2026, reports that essential cancer, HIV/AIDS and malaria medicines worth nearly Sh1 billion expired in the warehouses of the Kenya Medical Supplies Authority (Kemsa). It attributes the figures to the Auditor-General: Sh547 million recorded as losses, plus a further Sh367.4 million that Kemsa kept off its books. The article also says Kemsa delivered 41 percent of health facilities' orders against a 90 percent target, and that public hospitals and clinics faced severe shortages. The page gives no reasons for the expiries.",
+      "takeaway": "Stock that is bought but not used before its expiry date is a plain money loss, and it can sit next to shortages of the same kind of goods. Track stock by batch and expiry date, and make sure the loss shows in your books.",
+      "concepts": [
+        "stock",
+        "cash"
+      ],
+      "source": {
+        "publisher": "Business Daily (Nation Media Group)",
+        "title": "Essential drugs worth Sh1bn expire at Kemsa stores",
+        "url": "https://www.businessdailyafrica.com/bd/corporate/health/essential-drugs-worth-sh1bn-expire-at-kemsa-stores-5471882"
+      },
+      "checked": "2026-12-08"
+    },
+    {
+      "id": "case-biz3-cak-supplier-terms-2020",
+      "kind": "case",
+      "title": "Kenya, 2020: suppliers complain of late payment and unfair terms from big buyers",
+      "text": "The Star (Kenya), 25 June 2020, reports findings of the Competition Authority of Kenya (CAK) on buyer power. As of April 2020, delayed payment made up 66 percent of supplier complaints and unilateral contract termination 15 percent. Other abuses named include unjust returns of goods, delisting and shifting risk and costs to suppliers. The article says Nakumatt collapsed owing over Sh30 billion, including Sh18 billion to suppliers, and that Tuskys was under investigation over Sh1.29 billion owed to suppliers. In April 2020 CAK asked 25 major retailers to report debts unpaid for over 90 days; four had such delays. CAK's buyer-power manager said most retailers and suppliers lack detailed contracts.",
+      "takeaway": "Late payment and unwritten terms are the most common friction between buyers and suppliers. Agree price, delivery and payment days in writing, and pay on the agreed day: a supplier who is not paid will not keep serving you.",
+      "concepts": [
+        "cash",
+        "compliance"
+      ],
+      "source": {
+        "publisher": "The Star (Kenya)",
+        "title": "Suppliers duped into bad contracts by buyers - CAK",
+        "url": "https://www.the-star.co.ke/news/africa/2020-06-25-suppliers-duped-into-bad-contracts-by-buyers-cak"
+      },
+      "checked": "2026-12-08"
+    },
+    {
+      "id": "case-biz3-rupha-cash-crunch-2025",
+      "kind": "case",
+      "title": "Kenya, 2025: 82 percent of surveyed private health facilities scaled down",
+      "text": "Business Daily (Nation Media Group), 27 March 2025 (page updated 3 June 2026), reports a survey by the Rural and Urban Private Hospitals Association of Kenya (Rupha), run on 2 and 3 March 2025 across 157 private and faith-based facilities in 30 counties at Kenya Essential Package for Health levels two to five. It says about 82 percent of private health facilities had scaled down operations in the past year, and that one in four private providers was considering selling or closing, with level two and three hospitals most at risk. It names financial pressures, staff shortages and rising regulatory costs as causes, and reports fewer treatment options and longer waiting times for patients. Only the start of the article could be read, and it gave no amounts owed.",
+      "takeaway": "Health providers can be busy and still be squeezed on cash. Knowing what you are owed, by whom and for how long, and keeping costs in line with collected income, is part of staying open.",
+      "concepts": [
+        "cash",
+        "stock"
+      ],
+      "source": {
+        "publisher": "Business Daily (Nation Media Group)",
+        "title": "82pc of private hospitals downsize on cash crunch",
+        "url": "https://www.businessdailyafrica.com/bd/corporate/health/82pc-of-private-hospitals-downsize-on-cash-crunch-4981408"
+      },
+      "checked": "2026-12-09"
+    },
+    {
+      "id": "case-biz3-agrics-input-credit-2023",
+      "kind": "case",
+      "title": "Western Kenya, 2023: who buys farm inputs on credit and who repays",
+      "text": "A 2023 paper in the journal Food Security (Jindo, Andersson, Quist-Wessel, Onyango and Langeveld) studies the client database of Agrics, a social agricultural enterprise in western Kenya that sells farm products on credit. Products on loan include maize seeds, fertilisers, post-harvest items such as drying sheets and storage bags, chicken feed packages and solar panels. The authors report that female farmers usually made smaller investments but had higher repayment rates, bought more post-harvest products and cheaper products, while male farmers bought more fertiliser and expensive solar panels. Households without mobile phones had low repayment capability, with a repayment rate of 80.4 percent.",
+      "takeaway": "Input credit is a business with data behind it: who buys what, and who repays. Records of each credit sale and repayment let a seller learn which customers and products are safe to extend credit to, instead of guessing.",
+      "concepts": [
+        "cash",
+        "funding"
+      ],
+      "source": {
+        "publisher": "Food Security (Springer Nature, open access)",
+        "title": "Gendered investment differences among smallholder farmers: evidence from a microcredit programme in western Kenya",
+        "url": "https://link.springer.com/article/10.1007/s12571-023-01394-0"
+      },
+      "checked": "2026-12-09"
+    }
+  ]
+}

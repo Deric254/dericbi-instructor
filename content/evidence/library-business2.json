@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "note": "Cases for the new Business academy lessons (accounting, finance, economics, Kenya data). Every entry was written from a page opened and read on the checked date. Entries marked secondary in their source line are textbooks, biographies or study glossaries; the others are primary or direct publications.",
+  "entries": [
+    {
+      "id": "history-biz2-pacioli-summa-1494",
+      "kind": "history",
+      "title": "Venice, 1494: double-entry bookkeeping in a printed textbook",
+      "text": "Luca Pacioli, a Franciscan friar born in Sansepolcro in 1445, travelled to Venice in 1494 to publish his Summa de arithmetica, geometria, proportioni et proportionalita. The MacTutor biography describes it as an encyclopaedic work of about 600 folio pages written in Italian, covering arithmetic, algebra and geometry, with a table of moneys, weights and measures used in the Italian states and a treatise on double-entry bookkeeping. It describes the book as a summary of the mathematics known at the time rather than an original work, and notes Pacioli admitted borrowing freely from earlier authors.",
+      "takeaway": "Double entry was already a working method when it was printed. It was written down for general use, which is why the same two-sided check is still how books are kept five centuries later.",
+      "concepts": [
+        "reconcile",
+        "cash"
+      ],
+      "source": {
+        "publisher": "MacTutor History of Mathematics, University of St Andrews (secondary: a biography)",
+        "title": "Luca Pacioli (1445 - 1517)",
+        "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Pacioli/"
+      },
+      "checked": "2026-12-05"
+    },
+    {
+      "id": "case-biz2-dhb-inventory-2006",
+      "kind": "case",
+      "title": "DHB Industries, 2006: inventory costs under the SEC's microscope",
+      "text": "On 17 August 2006 the US Securities and Exchange Commission filed a civil complaint against two former executives of DHB Industries, a supplier of body armor to the US military and law enforcement (Litigation Release 19806). The SEC alleged that they regularly overstated the value of inventory by inflating quantities, labor costs, overhead costs and raw materials, and moved millions of dollars of expenses out of cost of goods sold into research and development, which raised gross profit. The release reports allegations only; it states that the SEC's investigation was continuing and gives no final judgment.",
+      "takeaway": "Costs held in inventory are not yet in profit. Overhead and labour put into inventory, or expenses moved out of cost of sales, raise reported profit, which is why costing rules need a documented basis and checks.",
+      "concepts": [
+        "profit",
+        "margin"
+      ],
+      "source": {
+        "publisher": "U.S. Securities and Exchange Commission",
+        "title": "Litigation Release No. 19806, 17 August 2006 (SEC v. Schlegel and Hatfield)",
+        "url": "https://www.sec.gov/litigation/litreleases/lr-19806"
+      },
+      "checked": "2026-12-05"
+    },
+    {
+      "id": "case-biz2-cisco-inventory-2001",
+      "kind": "case",
+      "title": "Cisco, fiscal 2001: a 2.25 billion dollar inventory charge",
+      "text": "Cisco's fiscal 2001 annual report (year ended 28 July 2001) says the excess inventory charge recorded in the third quarter was 2.25 billion dollars, reduced by a 187 million dollar benefit in the fourth quarter; the total inventory provision including purchase commitments was 2.77 billion dollars. It attributes the charge to a sudden and significant decrease in demand, after the company had built inventory and entered commitments to address earlier component shortages. Inventories on the balance sheet were 1,684 million dollars at 28 July 2001 against 1,232 million at 29 July 2000.",
+      "takeaway": "Stock and supplier commitments are bets on future demand. When demand falls fast, the cost of holding and committing appears in profit in one lump.",
+      "concepts": [
+        "stock",
+        "cash"
+      ],
+      "source": {
+        "publisher": "Cisco Systems, Inc. (Form 10-K, annual report exhibit, filed with the SEC)",
+        "title": "Cisco Systems fiscal 2001 annual report to shareholders (Exhibit 13)",
+        "url": "https://www.sec.gov/Archives/edgar/data/858877/000109581101505065/f75710ex13.txt"
+      },
+      "checked": "2026-12-05"
+    },
+    {
+      "id": "case-biz2-amazon-1997-repeat",
+      "kind": "case",
+      "title": "Amazon, 1997: tracking repeat customers from the start",
+      "text": "Amazon's 1997 letter to shareholders, signed by Jeff Bezos and reprinted as an exhibit to its 2013 filing, reports fiscal 1997 revenue of 147.8 million dollars, an 838 percent increase. Under the heading Obsess Over Customers it says that the percentage of orders from repeat customers grew from over 46 percent in the fourth quarter of 1996 to over 58 percent in the same period in 1997, and that cumulative customer accounts grew from 180,000 to 1,510,000, a 738 percent increase. It adds that word of mouth remains the most powerful customer acquisition tool the company has.",
+      "takeaway": "A growing share of repeat orders is a retention measure. Alongside new-customer counts, it shows whether the customers you pay to win come back.",
+      "concepts": [
+        "unit-economics",
+        "trend"
+      ],
+      "source": {
+        "publisher": "Amazon.com, Inc. (shareowner letter, Exhibit 99.1 to a 2013 SEC filing, reprinting the 1997 letter)",
+        "title": "Letter to shareholders, 1997 (reprinted)",
+        "url": "https://www.sec.gov/Archives/edgar/data/1018724/000119312513151836/d511111dex991.htm"
+      },
+      "checked": "2026-12-05"
+    },
+    {
+      "id": "case-biz2-netflix-pricing-2011",
+      "kind": "case",
+      "title": "Netflix, 2011: a price change and its effect on members",
+      "text": "Netflix's quarterly report for the period ended 30 September 2011 says that in July 2011 it introduced DVD-only plans and separated unlimited DVDs by mail and unlimited streaming into separate plans. It describes the consumer reaction to the price change, and to a lesser degree the branding announcement, as very negative, leading to significant customer cancellations and a decline in gross subscriber additions. Total subscribers were 25,561 thousand at the end of the second quarter and 25,269 thousand at the end of the third, a net loss of 292 thousand. Domestic churn was 6.3 percent in the third quarter against 4.2 percent in the second and 3.8 percent in the third quarter of 2010. The company says it retracted its plan to rebrand the DVD service and split the websites.",
+      "takeaway": "After a price change, watch gross additions, cancellations and churn. Because the offer changed as well as the price, the result is not a clean elasticity, which is why you isolate what you change.",
+      "concepts": [
+        "pricing",
+        "percent"
+      ],
+      "source": {
+        "publisher": "Netflix, Inc. (Form 10-Q filed with the SEC)",
+        "title": "Form 10-Q for the quarter ended September 30, 2011",
+        "url": "https://www.sec.gov/Archives/edgar/data/0001065280/000119312511284366/d222257d10q.htm"
+      },
+      "checked": "2026-12-05"
+    },
+    {
+      "id": "case-biz2-sydney-opera-house-budget",
+      "kind": "case",
+      "title": "Sydney Opera House: a 7 million estimate, a 102 million result",
+      "text": "The Sydney Opera House's own facts page says the original cost estimate to build the Opera House was 7 million dollars and the final cost was 102 million dollars. Construction was expected to take four years; the page says it took 14, with work beginning in 1959 and the building opened by Queen Elizabeth II on 20 October 1973. It says the project was largely paid for by a State Lottery.",
+      "takeaway": "Budgets for novel work can miss by an order of magnitude. When actuals depart far from plan early, the useful response is a re-forecast and a decision, not another year of reporting against the original number.",
+      "concepts": [
+        "trend",
+        "kpi"
+      ],
+      "source": {
+        "publisher": "Sydney Opera House",
+        "title": "Sydney Opera House facts",
+        "url": "https://sydneyoperahouse.com/our-story/sydney-opera-house-facts.html"
+      },
+      "checked": "2026-12-05"
+    },
+    {
+      "id": "case-biz2-daycare-fine-1998",
+      "kind": "case",
+      "title": "Haifa day-care centres: a fine that was a price",
+      "text": "Uri Gneezy and Aldo Rustichini studied 10 private day-care centres in Haifa, Israel, over 20 weeks from January to June 1998. At the beginning of week 5 a fine was introduced in six randomly selected centres, with the other four as controls: NIS 10 per child when a child was collected 10 minutes or more late. The fine was removed at the beginning of week 17 without explanation. The authors report that the number of late arrivals seemed to remain stable after the fine was removed, and conclude that after the fine was removed no reduction occurred, contradicting the prediction that a penalty simply deters.",
+      "takeaway": "An incentive can change how people read a situation. A small fine can turn a rule about being on time into a price that parents are willing to pay. Test how a reward or penalty will be understood before relying on it.",
+      "concepts": [
+        "pricing",
+        "value"
+      ],
+      "source": {
+        "publisher": "Journal of Legal Studies (author copy hosted by UC San Diego)",
+        "title": "A Fine Is a Price (Gneezy and Rustichini, 2000)",
+        "url": "https://Rady.ucsd.edu/_files/faculty-research/uri-gneezy/fine.pdf"
+      },
+      "checked": "2026-12-05"
+    },
+    {
+      "id": "case-biz2-carillion-nao-2018",
+      "kind": "case",
+      "title": "Carillion, 2018: profit on paper, cash under strain",
+      "text": "The UK National Audit Office, investigating the government's handling of the collapse of Carillion, reports that Carillion's accounts before its 2017 warnings showed a going concern and profitable company: in 2016 it reported 147 million pounds profit before tax, 73 million pounds cash from operations and 730 million pounds net assets. Its half-year 2017 results showed a 1,153 million pound pre-tax loss and negative 290 million pounds cash from operations. A review cited practices that enhanced reported performance, including short-term management of working capital to reduce net debt at the year end. Carillion reported paying suppliers on average 45 days after the invoice date in early 2017. It declared insolvency on 15 January 2018.",
+      "takeaway": "A profit line alone is not enough. Cash from operations, working capital and the days taken to pay suppliers show whether profit is turning into cash.",
+      "concepts": [
+        "cash",
+        "profit"
+      ],
+      "source": {
+        "publisher": "National Audit Office (UK)",
+        "title": "Investigation into the government's handling of the collapse of Carillion",
+        "url": "https://www.nao.org.uk/wp-content/uploads/2018/06/Investigation-into-the-governments-handling-of-the-collapse-of-Carillion.pdf"
+      },
+      "checked": "2026-12-05"
+    },
+    {
+      "id": "history-biz2-kra-etims-2023",
+      "kind": "history",
+      "title": "Kenya, 2023: all businesses to issue eTIMS invoices",
+      "text": "A public notice from the Kenya Revenue Authority, signed by the Commissioner for Domestic Taxes and dated 17 November 2023, says that under the Finance Act 2023, effective 1 September 2023, all persons carrying on business, including those not registered for VAT, must electronically generate and transmit their invoices to KRA through eTIMS, the electronic Tax Invoice Management System. It states that from 1 January 2024 any business expenditure not supported by an eTIMS generated tax invoice shall not be deductible for tax purposes. KRA says it will continue to support taxpayers to comply.",
+      "takeaway": "Invoicing data now flows to the tax authority, and a missing invoice can cost a business its tax deduction. Good records are a financial control as well as a compliance task.",
+      "concepts": [
+        "compliance",
+        "reconcile"
+      ],
+      "source": {
+        "publisher": "Kenya Revenue Authority",
+        "title": "On Boarding of Non-VAT Taxpayers on eTIMS (public notice)",
+        "url": "https://www.kra.go.ke/news-center/public-notices/2071-on-boarding-of-non-vat-taxpayers-on-etims"
+      },
+      "checked": "2026-12-05"
+    }
+  ]
+}

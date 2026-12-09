@@ -5,6 +5,7 @@ import { getDb, getDatasetsPath } from '../db/database'
 import { ensureDatasetFiles } from './setup.service'
 import { DATAENG_DATASETS } from './dataeng.datasets'
 import { companyForSandbox } from './universe'
+import { queryRows } from '../db/query-rows'
 import type { Company } from './company-kit'
 import { friendlySqlError, describeSchema } from './sql.friendly'
 import { runIsolated, IsolateTimeout, IsolateMemory, IsolateUnavailable } from './sql.isolate'
@@ -133,7 +134,7 @@ export async function runBounded(sandboxId: string, sql: string, opts: { maxRows
   const sandbox = await getSandbox(sandboxId)
   const inProcess = () => {
     const sets = execBounded(sandbox, sql, opts)
-    const changes = Number(sandbox.exec('SELECT changes()')[0]?.values[0]?.[0] ?? 0)
+    const changes = Number(queryRows(sandbox, 'SELECT changes()')[0]?.values[0]?.[0] ?? 0)
     return { sets, changes, replaced: false }
   }
   if (/\btemp(orary)?\b/i.test(sql)) tempSandboxes.add(sandboxId)

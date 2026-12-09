@@ -4,6 +4,7 @@
  * No Visual Studio. No node-gyp. Works on any Node version.
  */
 
+import { queryRows } from './query-rows'
 import path from 'path'
 import fs from 'fs'
 import { app } from 'electron'
@@ -118,14 +119,14 @@ class Stmt {
     const params = flatten(args).map(norm)
     _db.run(this.sql, params)
     _flush()
-    const c = _db.exec('SELECT changes()')[0]?.values[0]?.[0] ?? 0
-    const r = _db.exec('SELECT last_insert_rowid()')[0]?.values[0]?.[0] ?? 0
+    const c = queryRows(_db, 'SELECT changes()')[0]?.values[0]?.[0] ?? 0
+    const r = queryRows(_db, 'SELECT last_insert_rowid()')[0]?.values[0]?.[0] ?? 0
     return { changes: c as number, lastInsertRowid: r as number }
   }
 
   get(...args: any[]): Record<string, any> | undefined {
     const params = flatten(args).map(norm)
-    const res = _db.exec(this.sql, params)
+    const res = queryRows(_db, this.sql, params)
     if (!res?.length || !res[0].values?.length) return undefined
     const { columns, values } = res[0]
     return toObj(columns, values[0])
@@ -133,7 +134,7 @@ class Stmt {
 
   all(...args: any[]): Record<string, any>[] {
     const params = flatten(args).map(norm)
-    const res = _db.exec(this.sql, params)
+    const res = queryRows(_db, this.sql, params)
     if (!res?.length) return []
     const { columns, values } = res[0]
     return values.map((row: any[]) => toObj(columns, row))
@@ -163,7 +164,7 @@ function toObj(cols: string[], vals: any[]): Record<string, any> {
 function runMigrations(): void {
   let cur = 0
   try {
-    const r = _db.exec('SELECT MAX(version) as v FROM schema_migrations')
+    const r = queryRows(_db, 'SELECT MAX(version) as v FROM schema_migrations')
     cur = r[0]?.values[0]?.[0] ?? 0
   } catch { cur = 0 }
 
@@ -206,7 +207,7 @@ function runMigrations(): void {
       if (!String(e.message).includes('duplicate column')) throw e
     }
     try {
-      const r = _db.exec("SELECT id FROM users ORDER BY created_at ASC LIMIT 1")
+      const r = queryRows(_db, "SELECT id FROM users ORDER BY created_at ASC LIMIT 1")
       const firstUserId = r[0]?.values[0]?.[0]
       if (firstUserId) {
         _db.run("UPDATE users SET is_admin = 1 WHERE id = ?", [firstUserId])

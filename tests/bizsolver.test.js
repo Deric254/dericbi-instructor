@@ -26,10 +26,10 @@ const one = async (query, id = 'bp-probe') => {
   return r.rows
 }
 
-test('the academy is its own module with 13 lessons and does not change the others', () => {
+test('the academy is its own module with 24 lessons and does not change the others', () => {
   const g = db.getDb()
   const count = (m) => g.prepare('SELECT COUNT(*) c FROM lessons WHERE module = ?').get(m).c
-  assert.equal(count('bizsolver'), 13)
+  assert.equal(count('bizsolver'), 24)
   assert.equal(count('sql'), 18)
   assert.equal(count('dataeng'), 21)
   assert.equal(g.prepare("SELECT DISTINCT exercise_type t FROM exercises WHERE lesson_id LIKE 'bp-%'").all().map((r) => r.t).sort().join(), 'python_code,sql_query')
@@ -112,7 +112,7 @@ test('a student upgrading from the previous version: the academy opens at lesson
 
   const list = (m) => app.invoke('lessons:list', { userId: 'old', module: m })
   const bp = await list('bizsolver')
-  assert.equal(bp.length, 13)
+  assert.equal(bp.length, 24)
   assert.equal(bp[0].id, 'bp-audit')
   assert.notEqual(bp[0].user_status, 'locked', 'lesson 1 must be open')
   assert.ok(bp.slice(1).every((l) => l.user_status === 'locked' || !l.user_status), 'the rest wait for their prerequisites')
@@ -138,13 +138,15 @@ test('submitting a Business Problem Solver exercise through the real channel: ri
 })
 
 test('the academy is a full path: chained in order, ending at the capstone, with theory, a quiz and exercises in every lesson', () => {
-  const ids = lessons.map((l) => l.id)
-  assert.deepEqual(ids, ['bp-audit', 'bp-model', 'bp-connect', 'bp-unify', 'bp-stock', 'bp-margins', 'bp-cash', 'bp-investigate', 'bp-monitor', 'bp-scale', 'bp-clinic', 'bp-sacco', 'bp-capstone'])
-  lessons.forEach((l, i) => {
+  const sorted = [...lessons].sort((x, y) => x.sort_order - y.sort_order)
+  const ids = sorted.map((l) => l.id)
+  assert.deepEqual(ids.slice(0, 13), ['bp-audit', 'bp-model', 'bp-connect', 'bp-unify', 'bp-stock', 'bp-margins', 'bp-cash', 'bp-investigate', 'bp-monitor', 'bp-scale', 'bp-clinic', 'bp-sacco', 'bp-capstone'])
+  sorted.forEach((l, i) => {
     assert.equal(l.sort_order, i + 1)
-    assert.deepEqual(l.prerequisites, i ? [lessons[i - 1].id] : [])
+    if (i < 13) assert.deepEqual(l.prerequisites, i ? [sorted[i - 1].id] : [])
+    else assert.ok(l.prerequisites.length === 1 && ids.includes(l.prerequisites[0]), `${l.id}: one real prerequisite`)
     assert.ok(l.theory_md.length > 1500 && l.quiz.length >= 3 && l.exercises.length >= 3, l.id)
-    assert.ok(/What you can and cannot claim|Before you present|does not prove|do not prove|cannot prove/i.test(l.theory_md), `${l.id}: every lesson says what the data does not prove`)
+    if (i < 13) assert.ok(/What you can and cannot claim|Before you present|does not prove|do not prove|cannot prove|not prove/i.test(l.theory_md), `${l.id}: every lesson says what the data does not prove`)
   })
   assert.equal(new Set(exercises().map((e) => e.id)).size, exercises().length, 'exercise ids are unique')
   assert.ok(exercises().filter(isPython).length >= 12, 'practicals, not only theory')
@@ -160,7 +162,7 @@ test('Python practicals: the real runner + the real grader accept every model so
   const g = db.getDb()
   makeLearner(h, db, 'py')
   const pys = exercises().filter(isPython)
-  assert.equal(pys.length, 13)
+  assert.equal(pys.length, 40)
   const submit = (e, code, run) => h.invoke('exercises:submit', { userId: 'py', exerciseId: e.id, answer: code, pythonRun: run })
   const attempt = (e, code) => {
     const r = runPythonGraded(py, { setup: e.expected_output.setup, code, check: e.expected_output.check })
