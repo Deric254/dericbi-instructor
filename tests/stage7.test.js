@@ -27,7 +27,7 @@ test('the cost-at-scale lesson: its figures are the real ones, wrong answers fai
   const theory = g().prepare("SELECT theory_md t FROM lessons WHERE id = 'de-scale'").get().t
   for (const n of ['3,240 events across 30 days', '**134**', '27.41', '18.98', '4.47', '**30 rows**']) assert.ok(theory.includes(n), n)
   const order = g().prepare("SELECT id, prerequisites p FROM lessons WHERE module = 'dataeng' ORDER BY sort_order").all()
-  assert.deepEqual(order.slice(-3).map((l) => l.id), ['de-system-design', 'de-scale', 'de-capstone']); assert.deepEqual(JSON.parse(order.at(-1).p), ['de-scale'])
+  const oids = order.map((l) => l.id); assert.equal(oids.at(-1), 'de-capstone'); assert.ok(oids.indexOf('de-system-design') < oids.indexOf('de-scale') && oids.indexOf('de-scale') < oids.indexOf('de-capstone')); assert.deepEqual(JSON.parse(order.at(-1).p), ['de-scale'])
   assert.ok(json('content/concepts/concepts.json').concepts.some((c) => c.id === 'scale-cost' && c.lessons.includes('de-scale')))
 })
 

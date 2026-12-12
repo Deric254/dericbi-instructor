@@ -2365,6 +2365,1262 @@
       ]
     },
     {
+      "id": "de-postgres-pipeline-lab",
+      "title": "Lab: A Three-Layer PostgreSQL Pipeline",
+      "description": "Plan staging, clean and mart layers for files and an API, and practise each idea in SQL and Python",
+      "level": "intermediate",
+      "prerequisites": [
+        "de-python-pipelines"
+      ],
+      "estimated_min": 45,
+      "sort_order": 21,
+      "theory_md": "## Hook\nImagine a Nairobi distributor that gets a sales CSV from each of three branches every morning, plus a daily exchange-rate feed from an API. The finance lead opens one workbook that mixes it all and sees a total that is too high. Nobody can tell which file doubled which rows, because cleaned data overwrote the raw. The fix is not a cleverer query. It is keeping raw, cleaned and reporting tables in separate places.\n\n## Predict\n`raw_events` has 3,240 rows. Before you run anything, guess: after keeping only the newest delivery of each event, how many rows survive, and how many of those have no country?\n\n## Plain words\n**PostgreSQL** is a database server that you can run on your laptop. It holds **schemas**, named folders for tables. A pipeline lab uses three, each a **layer**:\n\n- **staging** (`stg`): the data exactly as it arrived. All columns text, plus a load time. No fixing, so you can always see what the source really sent.\n- **clean**: types fixed, duplicates removed, bad rows set aside. One row per real-world thing.\n- **mart**: small tables for one question each, such as sales per month. Reports read only these.\n\nEach layer reads only the one before it. A mart that reads staging skips the cleaning, and that is how a duplicate-inflated number reaches a report.\n\n**Getting files in.** From `psql` (the Postgres command line) the usual way is the client-side copy, which reads a file on your own machine:\n```sql\nCREATE SCHEMA stg;\nCREATE TABLE stg.orders (order_id text, customer_id text, order_date text, amount text, currency text, status text, loaded_at timestamptz DEFAULT now());\n\\copy stg.orders (order_id, customer_id, order_date, amount, currency, status) FROM 'orders.csv' CSV HEADER\n```\nServer-side `COPY` reads a file on the database server and needs extra privileges; on a laptop use `\\copy`.\n\n**Getting an API in.** Call it from a Python script, keep the answer as it came (text or `jsonb`, plus the fetch time) and flatten it into staging rows.\n\n**Cleaning.** In Postgres, `DISTINCT ON` keeps one row per key:\n```sql\nCREATE SCHEMA clean;\nCREATE TABLE clean.events AS\nSELECT DISTINCT ON (event_id) *\nFROM stg.raw_events\nORDER BY event_id, ingested_at DESC;\n```\nSQLite, which the SQL practicals use, has no `DISTINCT ON`, so they number the rows with `ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingested_at DESC)` and keep row 1. The answer is the same.\n\n**Marts and reruns.** A mart is `CREATE TABLE mart.x AS SELECT ...` over the clean layer. To refresh without duplicates, load with `INSERT ... ON CONFLICT (key) DO UPDATE SET ...`, so a second run leaves one row per key.\n\n**Honest note.** This app cannot run a PostgreSQL server. The SQL practicals run in SQLite and the Python ones work on text (SQL scripts, API answers). Running real PostgreSQL is your \"Use it\" step.\n\n## Diagram\n```diagram\n{\"title\":\"Three layers, each reads the one before\",\"nodes\":[{\"id\":\"f\",\"label\":\"Branch CSV files\",\"side\":\"business\"},{\"id\":\"a\",\"label\":\"Rates API (JSON)\",\"side\":\"business\"},{\"id\":\"s\",\"label\":\"stg: as received, text\",\"side\":\"tech\"},{\"id\":\"c\",\"label\":\"clean: typed, one row per key\",\"side\":\"tech\"},{\"id\":\"r\",\"label\":\"Rejects: bad rows kept aside\",\"side\":\"tech\"},{\"id\":\"m\",\"label\":\"mart: one table per question\",\"side\":\"bridge\"},{\"id\":\"rep\",\"label\":\"Reports and dashboards\",\"side\":\"business\"}],\"edges\":[[\"f\",\"s\"],[\"a\",\"s\"],[\"s\",\"c\"],[\"c\",\"r\"],[\"c\",\"m\"],[\"m\",\"rep\"]]}\n```\n\n## Worked example\nThe practice tables are the pretend source; every figure below comes from a query.\n\n1. **Staging** is `raw_events` as loaded: 3,240 rows.\n2. **Clean** keeps the newest delivery of each `event_id`. There are 240 repeated rows (3,240 minus 3,000 distinct events), so the clean layer has 3,000 events. 150 of them have no country and are set aside as rejects, not deleted.\n3. **Mart** `daily_events` counts clean events per day. The busiest days are 2025-01-15 (126 events), 2025-01-05 (121) and 2025-01-08 (116).\n\nFor orders, a mart of paid revenue per month and currency has 15 rows. July 2025 shows EUR 10,933.78 from 22 orders, KES 10,107.15 from 24 and USD 27,850.24 from 64. Currencies stay in separate rows because adding them as one would be wrong.\n\n## Case\nHow do other teams order their layers?\n```evidence\ncase-de-dbt-layers\n```\nYour layers have the same shape: small steps from the source, then the entities people ask about.\n\n## Bridge\n**Technology side:** staging keeps the source as received, clean types and de-duplicates, marts answer one question each, and each layer reads only the one before. **Business side:** when two numbers disagree, you open staging and show the finance lead what each branch actually sent.\n\n## Try it\nFive practicals follow. Three are SQL on the practice data: a reconciliation strip, the busiest days in the clean layer and a revenue mart by currency. Two are Python on text: checking that marts read only clean, and flattening an API answer.\n\n## Say it back\nIn two or three sentences, in your own words: why keep a staging layer nobody reports from, and what goes wrong when a mart reads it?\n\n## Use it\nOn your own laptop, install PostgreSQL, create the three schemas and `\\copy` one real CSV you receive into an all-text staging table. Build one clean table with `DISTINCT ON` and one mart from it, then write down the difference between the staging and clean row counts.\n",
+      "quiz": [
+        {
+          "question": "Why are the columns in a staging table usually all text?",
+          "options": [
+            "Text is faster to query",
+            "So the load never fails on a bad value and you keep exactly what the source sent",
+            "Postgres cannot store numbers in staging",
+            "To save disk space"
+          ],
+          "correct_index": 1,
+          "explanation": "Staging is for keeping the source as received. Typing and fixing belong to the clean layer."
+        },
+        {
+          "question": "What should a mart table read from?",
+          "options": [
+            "The raw files directly",
+            "The staging layer",
+            "The clean layer",
+            "Any layer that is convenient"
+          ],
+          "correct_index": 2,
+          "explanation": "Reports built on staging would skip de-duplication and type fixing."
+        },
+        {
+          "question": "What does `\\copy` in psql do differently from the server-side COPY?",
+          "options": [
+            "It reads a file on your own machine instead of on the database server",
+            "It deletes the file after loading",
+            "It only works for JSON",
+            "It removes duplicates"
+          ],
+          "correct_index": 0,
+          "explanation": "The client-side \\copy reads local files, so it needs no special server privileges."
+        },
+        {
+          "question": "Postgres has DISTINCT ON but SQLite does not. What gives the same result in SQLite?",
+          "options": [
+            "GROUP BY *",
+            "ROW_NUMBER() OVER (PARTITION BY key ORDER BY newest DESC) and keep row 1",
+            "LIMIT 1",
+            "ORDER BY key"
+          ],
+          "correct_index": 1,
+          "explanation": "Number the rows per key, newest first, and keep the first."
+        },
+        {
+          "question": "Why keep revenue in separate rows for KES, USD and EUR in a mart?",
+          "options": [
+            "SQL cannot add different currencies",
+            "Adding amounts in different currencies as if they were one gives a meaningless total",
+            "Currencies must be sorted",
+            "It makes the table longer"
+          ],
+          "correct_index": 1,
+          "explanation": "A total only means something when the amounts share a unit."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "de-22-e1",
+          "title": "Layer Reconciliation Strip",
+          "prompt": "Return ONE row with four columns: staged_rows (rows in raw_events), duplicate_rows (rows minus distinct event_id values), distinct_events, and no_country (events whose NEWEST delivery has no country).",
+          "hint_1": "Use four scalar subqueries in one SELECT, as in the capstone.",
+          "hint_2": "For no_country, number the deliveries per event_id with ROW_NUMBER() newest first in a subquery, then count rn = 1 with country IS NULL.",
+          "hint_3": "SELECT (SELECT COUNT(*) FROM raw_events) AS staged_rows, (SELECT COUNT(*) - COUNT(DISTINCT event_id) FROM raw_events) AS duplicate_rows, (SELECT COUNT(DISTINCT event_id) FROM raw_events) AS distinct_events, (SELECT COUNT(*) FROM (SELECT event_id, country, ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingested_at DESC) AS rn FROM raw_events) WHERE rn = 1 AND country IS NULL) AS no_country",
+          "solution": "SELECT (SELECT COUNT(*) FROM raw_events) AS staged_rows, (SELECT COUNT(*) - COUNT(DISTINCT event_id) FROM raw_events) AS duplicate_rows, (SELECT COUNT(DISTINCT event_id) FROM raw_events) AS distinct_events, (SELECT COUNT(*) FROM (SELECT event_id, country, ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingested_at DESC) AS rn FROM raw_events) WHERE rn = 1 AND country IS NULL) AS no_country",
+          "evaluation_mode": "exact",
+          "points": 60
+        },
+        {
+          "id": "de-22-e2",
+          "title": "Busiest Days in the Clean Layer",
+          "prompt": "Build the clean layer on the fly (newest delivery of each event_id) and return the five busiest days: event_date (the first 10 characters of event_ts) and events, sorted by events descending, then event_date.",
+          "hint_1": "Deduplicate in a CTE with ROW_NUMBER() first, then group the rows where rn = 1.",
+          "hint_2": "SUBSTR(event_ts, 1, 10) gives the day. Finish with ORDER BY events DESC, event_date LIMIT 5.",
+          "hint_3": "WITH clean AS (SELECT event_ts, ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingested_at DESC) AS rn FROM raw_events) SELECT SUBSTR(event_ts, 1, 10) AS event_date, COUNT(*) AS events FROM clean WHERE rn = 1 GROUP BY event_date ORDER BY events DESC, event_date LIMIT 5",
+          "solution": "WITH clean AS (SELECT event_ts, ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingested_at DESC) AS rn FROM raw_events) SELECT SUBSTR(event_ts, 1, 10) AS event_date, COUNT(*) AS events FROM clean WHERE rn = 1 GROUP BY event_date ORDER BY events DESC, event_date LIMIT 5",
+          "evaluation_mode": "exact",
+          "points": 60
+        },
+        {
+          "id": "de-22-e3",
+          "title": "Revenue Mart by Month and Currency",
+          "prompt": "Build the mart: for paid orders only, return month (first 7 characters of order_date), currency, orders (count) and revenue (sum of amount rounded to 2 decimals). Keep currencies in separate rows. Sort by month, then currency.",
+          "hint_1": "Filter WHERE status = 'paid' and group by both month and currency.",
+          "hint_2": "SUBSTR(order_date, 1, 7) gives the month. COUNT(*) and ROUND(SUM(amount), 2) give orders and revenue.",
+          "hint_3": "SELECT SUBSTR(order_date, 1, 7) AS month, currency, COUNT(*) AS orders, ROUND(SUM(amount), 2) AS revenue FROM orders WHERE status = 'paid' GROUP BY month, currency ORDER BY month, currency",
+          "solution": "SELECT SUBSTR(order_date, 1, 7) AS month, currency, COUNT(*) AS orders, ROUND(SUM(amount), 2) AS revenue FROM orders WHERE status = 'paid' GROUP BY month, currency ORDER BY month, currency",
+          "evaluation_mode": "exact",
+          "points": 60
+        },
+        {
+          "id": "de-22-p1",
+          "title": "Do Marts Read Only the Clean Layer?",
+          "prompt": "`script` is a text of SQL statements separated by semicolons. Write `layer_check(script)` returning a list of the mart tables (as `mart.name`, in the order they are created) whose `CREATE TABLE schema.name AS ...` statement reads from any schema other than `clean` or `mart` in a FROM or JOIN. Ignore keyword case. Statements that create tables outside the mart schema are ignored.",
+          "hint_1": "Split the text on semicolons and use a regular expression to find `CREATE TABLE schema.name AS body`, ignoring case and letting `.` match newlines.",
+          "hint_2": "re.findall(r\"(?:FROM|JOIN)\\s+(\\w+)\\.\\w+\", body, re.I) gives the schema of every table the statement reads.",
+          "hint_3": "import re\n\ndef layer_check(script):\n    bad = []\n    for stmt in script.split(\";\"):\n        m = re.search(r\"CREATE\\s+TABLE\\s+(\\w+)\\.(\\w+)\\s+AS\\s+(.*)\", stmt, re.I | re.S)\n        if not m or m.group(1).lower() != \"mart\":\n            continue\n        sources = re.findall(r\"(?:FROM|JOIN)\\s+(\\w+)\\.\\w+\", m.group(3), re.I)\n        if any(s.lower() not in (\"clean\", \"mart\") for s in sources):\n            bad.append(m.group(1) + \".\" + m.group(2))\n    return bad",
+          "solution": "import re\n\ndef layer_check(script):\n    bad = []\n    for stmt in script.split(\";\"):\n        m = re.search(r\"CREATE\\s+TABLE\\s+(\\w+)\\.(\\w+)\\s+AS\\s+(.*)\", stmt, re.I | re.S)\n        if not m or m.group(1).lower() != \"mart\":\n            continue\n        sources = re.findall(r\"(?:FROM|JOIN)\\s+(\\w+)\\.\\w+\", m.group(3), re.I)\n        if any(s.lower() not in (\"clean\", \"mart\") for s in sources):\n            bad.append(m.group(1) + \".\" + m.group(2))\n    return bad",
+          "evaluation_mode": "python_output",
+          "points": 70,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "script = \"\"\"\nCREATE TABLE stg.events AS SELECT * FROM raw.events;\nCREATE TABLE clean.events AS SELECT DISTINCT ON (event_id) * FROM stg.events ORDER BY event_id, ingested_at DESC;\nCREATE TABLE mart.daily AS SELECT event_date, COUNT(*) FROM clean.events GROUP BY 1;\nCREATE TABLE mart.by_source AS SELECT source_system, COUNT(*) FROM stg.events GROUP BY 1;\ncreate table mart.joined as select * from clean.events e join stg.users u on u.id = e.user_id;\n\"\"\"",
+            "check": "print(layer_check(script))\nprint(layer_check(\"CREATE TABLE mart.a AS SELECT 1 FROM clean.x; CREATE TABLE mart.b AS SELECT * FROM mart.a\"))\nprint(layer_check(\"CREATE TABLE stg.x AS SELECT * FROM raw.x\"))",
+            "starter": "# script is already defined. Write layer_check(script) below.\nimport re\n",
+            "output": "['mart.by_source', 'mart.joined']\n[]\n[]",
+            "must_have": [
+              "def ",
+              "re."
+            ]
+          }
+        },
+        {
+          "id": "de-22-p2",
+          "title": "Flatten an API Answer into Staging Rows",
+          "prompt": "`payload` is the answer of a rates API: a dict whose `data` list holds items like {\"id\": 1, \"attributes\": {\"currency\": \"USD\", \"rate\": 129.5}}. Write `to_staging_rows(payload, fetched_at)` returning a list of dicts with keys id, currency, rate and fetched_at. Staging keeps text: id and rate become strings (a missing rate stays None, a missing currency stays None). Items with no `id` are skipped. A payload with no `data` gives an empty list.",
+          "hint_1": "Loop over payload.get('data', []) and skip items without 'id'. Read the inner values with item.get('attributes', {}).",
+          "hint_2": "Convert id with str(). For rate, keep None when it is missing, otherwise str(rate). Do not round or convert to float: staging keeps what arrived.",
+          "hint_3": "def to_staging_rows(payload, fetched_at):\n    rows = []\n    for item in payload.get(\"data\", []):\n        if \"id\" not in item:\n            continue\n        attrs = item.get(\"attributes\", {})\n        rows.append({\"id\": str(item[\"id\"]), \"currency\": attrs.get(\"currency\"), \"rate\": None if attrs.get(\"rate\") is None else str(attrs[\"rate\"]), \"fetched_at\": fetched_at})\n    return rows",
+          "solution": "def to_staging_rows(payload, fetched_at):\n    rows = []\n    for item in payload.get(\"data\", []):\n        if \"id\" not in item:\n            continue\n        attrs = item.get(\"attributes\", {})\n        rows.append({\"id\": str(item[\"id\"]), \"currency\": attrs.get(\"currency\"), \"rate\": None if attrs.get(\"rate\") is None else str(attrs[\"rate\"]), \"fetched_at\": fetched_at})\n    return rows",
+          "evaluation_mode": "python_output",
+          "points": 70,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "payload = {\"data\": [\n    {\"id\": 1, \"attributes\": {\"currency\": \"USD\", \"rate\": 129.5}},\n    {\"id\": 2, \"attributes\": {\"currency\": \"EUR\", \"rate\": \"140.25\"}},\n    {\"attributes\": {\"currency\": \"GBP\", \"rate\": 165.0}},\n    {\"id\": 4, \"attributes\": {\"currency\": \"UGX\"}},\n], \"meta\": {\"source\": \"demo\"}}",
+            "check": "for r in to_staging_rows(payload, \"2026-12-09T06:00:00\"):\n    print(r)\nprint(to_staging_rows({}, \"t\"))",
+            "starter": "# payload is already defined. Write to_staging_rows(payload, fetched_at) below.\n",
+            "output": "{'id': '1', 'currency': 'USD', 'rate': '129.5', 'fetched_at': '2026-12-09T06:00:00'}\n{'id': '2', 'currency': 'EUR', 'rate': '140.25', 'fetched_at': '2026-12-09T06:00:00'}\n{'id': '4', 'currency': 'UGX', 'rate': None, 'fetched_at': '2026-12-09T06:00:00'}\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "de-formats",
+      "title": "Lab: Parquet, Excel, XML, Fixed-Width and PDF Tables",
+      "description": "Read the awkward file formats partners really send, and prove what you loaded",
+      "level": "intermediate",
+      "prerequisites": [
+        "de-postgres-pipeline-lab"
+      ],
+      "estimated_min": 45,
+      "sort_order": 22,
+      "theory_md": "## Hook\nImagine a county health NGO that sends monthly figures. January is an Excel workbook with four sheets and a title in row 1. February is an XML export from a clinic system. March is a text report from an old billing program where every column starts at a fixed position. A donor adds a PDF table. None is a clean CSV, yet you must produce one trustworthy table.\n\n## Predict\nThis lesson covers Parquet, multi-sheet Excel, XML, fixed-width text and tables inside PDFs. The pandas library has a one-line reader for four of them. Which has none?\n\n## Plain words\nA **file format** is the agreement about how bytes map to a table. Each one below has a trap.\n\n**Parquet** is a binary, column-oriented format. It stores each column together, keeps data types and compresses well. A query that needs one column can skip the rest. Read it with `pd.read_parquet(\"events.parquet\", columns=[\"event_type\"])`, which needs the `pyarrow` or `fastparquet` package. Trap: you cannot eyeball it, so check the schema.\n\n**Excel with several sheets.** `pd.read_excel(\"report.xlsx\", sheet_name=None)` returns a dictionary of sheet name to table (needs `openpyxl` for `.xlsx`). Traps: title rows above the header (`skiprows`, `header`), merged cells, total rows inside the data, numbers stored as text, and values Excel quietly turned into dates.\n\n**XML** nests data in tags: `<order id=\"7\"><total currency=\"KES\">250.50</total></order>`. Python's `xml.etree.ElementTree` walks it; `pd.read_xml` flattens simple files. Trap: a value can sit in an attribute (`id`) or in the text of a tag (`total`), and they are read differently.\n\n**Fixed-width text** has no separators; a layout document says \"characters 1-6 are the account, 7-20 the name\". Read it with `pd.read_fwf(path, colspecs=[(0, 6), (6, 20)])` or slice each line yourself. Trap: one wrong width shifts every field after it.\n\n**Tables in PDFs.** A PDF stores where text sits on the page, not rows and columns. A library such as `pdfplumber` can recover cells from a text-based PDF; a scanned one is a picture needing OCR, which makes mistakes. Trap: non-row lines such as page numbers and repeated headers.\n\n**The routine for any format.**\n1. Keep the file as received.\n2. Write down the layout (sheet names, widths, header rows).\n3. Convert to a typed staging table.\n4. Reconcile: row count and one total must match what the sender says.\n\n**Honest note.** The app does not open Parquet, Excel, XML or PDF files. The practicals work on text that a parser would produce. Reading real files with pandas is your \"Use it\" step.\n\n## Diagram\n```diagram\n{\"title\":\"Any format in, one typed table out\",\"nodes\":[{\"id\":\"x\",\"label\":\"Excel, several sheets\",\"side\":\"business\"},{\"id\":\"m\",\"label\":\"XML export\",\"side\":\"business\"},{\"id\":\"f\",\"label\":\"Fixed-width report\",\"side\":\"business\"},{\"id\":\"p\",\"label\":\"PDF table\",\"side\":\"business\"},{\"id\":\"r\",\"label\":\"Reader per format\",\"side\":\"tech\"},{\"id\":\"t\",\"label\":\"Typed staging table\",\"side\":\"tech\"},{\"id\":\"c\",\"label\":\"Reconcile count and total\",\"side\":\"bridge\"},{\"id\":\"q\",\"label\":\"Parquet for storage\",\"side\":\"tech\"}],\"edges\":[[\"x\",\"r\"],[\"m\",\"r\"],[\"f\",\"r\"],[\"p\",\"r\"],[\"r\",\"t\"],[\"t\",\"c\"],[\"c\",\"q\"]]}\n```\n\n## Worked example\nTake the practice file `raw_events`. As a CSV it has 3,240 data rows, 8 columns and 249,098 bytes. The sum of `payload_kb` over all rows is 643,504. In a row-oriented file such as CSV, a program reads every line, all 8 columns, to get that one. A column file such as Parquet keeps `payload_kb` together, so the same sum reads one column of eight. (Figures from reading the generated file; no Parquet file was written.)\n\nA fixed-width line, as a hypothetical example, with widths 6, 14 and 8:\n\n`000123Wanjiku Moi   00012500`\n\nSlicing 0-6 gives account `000123`, 6-20 gives the name (`Wanjiku Moi` once the padding is stripped) and 20-28 gives the amount `00012500`, which is 12,500 as a number. If the name width were mistakenly 10, the name would read `Wanjiku Mo` and the amount would start inside the name's padding and read `i   0001`. Test a line by hand.\n\nFor Excel, a symbol such as `SEPT2` can be turned into the date 2 September and shown as `2-Sep`. A check for values shaped like `day-Mon` finds these early.\n\n## Case\nCan a spreadsheet damage research data?\n```evidence\ncase-de-excel-gene-names-2016\n```\nGene lists in supplementary Excel files are a delivery format like your NGO's workbook, and the damage was found by scanning files with a script, as a pipeline check does.\n\n## Bridge\n**Technology side:** read each format with the right reader, convert to a typed table, reconcile the count and a total, and store the long-term copy in a column format such as Parquet. **Business side:** partners will not all change formats, so a pipeline that accepts what they send and proves what it loaded protects the report and the relationship.\n\n## Try it\nFive Python practicals work on text: slicing fixed-width lines, summing XML totals, turning rows into columns, flagging Excel-made dates, and parsing PDF table text.\n\n## Say it back\nIn two or three sentences, in your own words: why is a column-oriented format suited to analysis, and what would you check after reading a partner's workbook?\n\n## Use it\nPick one non-CSV file you receive. Open it with the matching pandas reader on your laptop, note the layout, and compare the row count and one total with what the sender reports. Write down any value that did not survive the read.\n",
+      "quiz": [
+        {
+          "question": "Why can a program that needs one column read a Parquet file faster than a CSV?",
+          "options": [
+            "Parquet is always smaller than one byte per value",
+            "Parquet stores each column together, so the other columns can be skipped",
+            "Parquet has no data types",
+            "Parquet files are text"
+          ],
+          "correct_index": 1,
+          "explanation": "Column-oriented storage keeps a column's values together, so a query that needs one column does not have to read the others."
+        },
+        {
+          "question": "What does pd.read_excel(path, sheet_name=None) return?",
+          "options": [
+            "Only the first sheet",
+            "A dictionary from sheet name to table",
+            "A single merged table",
+            "The file's formulas"
+          ],
+          "correct_index": 1,
+          "explanation": "With sheet_name=None, every sheet is read and returned by name."
+        },
+        {
+          "question": "In an XML line like <order id=\"7\"><total currency=\"KES\">250.50</total></order>, where is the currency stored?",
+          "options": [
+            "In the text of the total tag",
+            "In an attribute of the total tag",
+            "In the order tag's text",
+            "It is not stored"
+          ],
+          "correct_index": 1,
+          "explanation": "currency=\"KES\" is an attribute of the total tag. The amount 250.50 is that tag's text."
+        },
+        {
+          "question": "A fixed-width field was given width 13 instead of 14. What is the usual result?",
+          "options": [
+            "Nothing changes",
+            "Every field after it is shifted by one character",
+            "The file becomes Parquet",
+            "Only the last row breaks"
+          ],
+          "correct_index": 1,
+          "explanation": "There are no separators, so one wrong width moves the start of all following fields."
+        },
+        {
+          "question": "After reading a partner's file in any format, which check comes before you trust it?",
+          "options": [
+            "Rename the columns",
+            "Compare the row count and one total with what the sender reports",
+            "Convert it to PDF",
+            "Sort it by name"
+          ],
+          "correct_index": 1,
+          "explanation": "Reconciling a count and a total shows quickly whether rows or values were lost in the read."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "de-23-p1",
+          "title": "Slice Fixed-Width Lines",
+          "prompt": "`lines` is a list of fixed-width text lines. Write `parse_fixed(lines, widths, names)` returning a list of dicts: each field is the next `width` characters of the line with surrounding spaces removed, stored under the matching name. Blank lines (empty or only spaces) are skipped. Values stay as text.",
+          "hint_1": "Keep a position counter that starts at 0 and moves forward by each width.",
+          "hint_2": "line[pos:pos + w].strip() gives one field. Loop over zip(widths, names).",
+          "hint_3": "def parse_fixed(lines, widths, names):\n    rows = []\n    for line in lines:\n        if not line.strip():\n            continue\n        pos = 0\n        row = {}\n        for w, n in zip(widths, names):\n            row[n] = line[pos:pos + w].strip()\n            pos += w\n        rows.append(row)\n    return rows",
+          "solution": "def parse_fixed(lines, widths, names):\n    rows = []\n    for line in lines:\n        if not line.strip():\n            continue\n        pos = 0\n        row = {}\n        for w, n in zip(widths, names):\n            row[n] = line[pos:pos + w].strip()\n            pos += w\n        rows.append(row)\n    return rows",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "lines = [\n    \"000123Wanjiku Moi   00012500\",\n    \"000124Otieno Ouma   00004075\",\n    \"\",\n    \"000125Amina Hassan  00000900\",\n]",
+            "check": "for r in parse_fixed(lines, [6, 14, 8], [\"account\", \"name\", \"amount\"]):\n    print(r)\nprint(parse_fixed([\"AB12\"], [2, 2], [\"x\", \"y\"]))",
+            "starter": "# lines is already defined. Write parse_fixed(lines, widths, names) below.\n",
+            "output": "{'account': '000123', 'name': 'Wanjiku Moi', 'amount': '00012500'}\n{'account': '000124', 'name': 'Otieno Ouma', 'amount': '00004075'}\n{'account': '000125', 'name': 'Amina Hassan', 'amount': '00000900'}\n[{'x': 'AB', 'y': '12'}]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "de-23-p2",
+          "title": "Totals From an XML Export",
+          "prompt": "`xml_text` is an XML export with `<order>` elements, each holding a `<total currency=\"...\">amount</total>`. Write `totals_by_currency(xml_text)` returning a dict currency -> sum of totals rounded to 2 decimals, with keys in alphabetical order. An order with no `<total>` is skipped.",
+          "hint_1": "Use xml.etree.ElementTree: ET.fromstring(text).iter('order') walks every order.",
+          "hint_2": "order.find('total') gives the tag (or None). Its attribute is .get('currency') and its text is .text.",
+          "hint_3": "import xml.etree.ElementTree as ET\n\ndef totals_by_currency(xml_text):\n    totals = {}\n    for order in ET.fromstring(xml_text).iter(\"order\"):\n        t = order.find(\"total\")\n        if t is None or not (t.text or \"\").strip():\n            continue\n        cur = t.get(\"currency\")\n        totals[cur] = round(totals.get(cur, 0) + float(t.text), 2)\n    return dict(sorted(totals.items()))",
+          "solution": "import xml.etree.ElementTree as ET\n\ndef totals_by_currency(xml_text):\n    totals = {}\n    for order in ET.fromstring(xml_text).iter(\"order\"):\n        t = order.find(\"total\")\n        if t is None or not (t.text or \"\").strip():\n            continue\n        cur = t.get(\"currency\")\n        totals[cur] = round(totals.get(cur, 0) + float(t.text), 2)\n    return dict(sorted(totals.items()))",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "xml_text = \"\"\"<orders>\n  <order id=\"1\"><total currency=\"KES\">250.50</total></order>\n  <order id=\"2\"><total currency=\"USD\">12.00</total></order>\n  <order id=\"3\"><total currency=\"KES\">100.25</total></order>\n  <order id=\"4\"></order>\n  <order id=\"5\"><total currency=\"USD\">8.50</total></order>\n</orders>\"\"\"",
+            "check": "print(totals_by_currency(xml_text))\nprint(totals_by_currency(\"<orders/>\"))",
+            "starter": "# xml_text is already defined. Write totals_by_currency(xml_text) below.\nimport xml.etree.ElementTree as ET\n",
+            "output": "{'KES': 350.75, 'USD': 20.5}\n{}",
+            "must_have": [
+              "def ",
+              "ET."
+            ]
+          }
+        },
+        {
+          "id": "de-23-p3",
+          "title": "Rows to Columns",
+          "prompt": "`rows` is a list of dicts that all have the same keys, like lines of a CSV. Write `to_columns(rows)` returning a dict from each key to the list of its values in row order, the way a column-oriented file stores them. An empty list gives an empty dict.",
+          "hint_1": "Start with an empty dict. For each row, append each value to the list under its key.",
+          "hint_2": "cols.setdefault(k, []).append(v) creates the list the first time a key is seen.",
+          "hint_3": "def to_columns(rows):\n    cols = {}\n    for r in rows:\n        for k, v in r.items():\n            cols.setdefault(k, []).append(v)\n    return cols",
+          "solution": "def to_columns(rows):\n    cols = {}\n    for r in rows:\n        for k, v in r.items():\n            cols.setdefault(k, []).append(v)\n    return cols",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "rows = [\n    {\"event_id\": 1, \"type\": \"click\", \"payload_kb\": 120},\n    {\"event_id\": 2, \"type\": \"view\", \"payload_kb\": 80},\n    {\"event_id\": 3, \"type\": \"click\", \"payload_kb\": 200},\n]",
+            "check": "cols = to_columns(rows)\nprint(cols)\nprint(sum(cols[\"payload_kb\"]))\nprint(to_columns([]))",
+            "starter": "# rows is already defined. Write to_columns(rows) below.\n",
+            "output": "{'event_id': [1, 2, 3], 'type': ['click', 'view', 'click'], 'payload_kb': [120, 80, 200]}\n400\n{}",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "de-23-p4",
+          "title": "Flag Values Excel Turned Into Dates",
+          "prompt": "A spreadsheet can read a gene symbol such as SEPT2 as a date and show `2-Sep`. Write `find_mangled(values)` returning, in order, the values that have exactly the shape day-month: one or two digits, a hyphen, then a three-letter English month abbreviation (Jan, Feb, ... Dec, capital first letter). Values like `Mar-1`, `10-Sept` or `SEPT2` do not match.",
+          "hint_1": "A regular expression with anchors ^ and $ checks the whole value.",
+          "hint_2": "Build the month part as (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) and the day part as \\d{1,2}.",
+          "hint_3": "import re\n\ndef find_mangled(values):\n    pattern = re.compile(r\"^\\d{1,2}-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$\")\n    return [v for v in values if pattern.match(v)]",
+          "solution": "import re\n\ndef find_mangled(values):\n    pattern = re.compile(r\"^\\d{1,2}-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$\")\n    return [v for v in values if pattern.match(v)]",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "values = [\"TP53\", \"2-Sep\", \"BRCA1\", \"1-Mar\", \"12-Dec\", \"Mar-1\", \"10-Sept\", \"SEPT2\", \"31-Oct\"]",
+            "check": "print(find_mangled(values))\nprint(find_mangled([]))",
+            "starter": "# values is already defined. Write find_mangled(values) below.\nimport re\n",
+            "output": "['2-Sep', '1-Mar', '12-Dec', '31-Oct']\n[]",
+            "must_have": [
+              "def ",
+              "re."
+            ]
+          }
+        },
+        {
+          "id": "de-23-p5",
+          "title": "Parse a Table From PDF Text",
+          "prompt": "`text` is what a PDF library extracted from a report: lines whose cells are separated by two or more spaces. The first non-blank line that is not a page marker is the header. Write `parse_pdf_table(text)` returning a list of dicts (header -> cell). Skip blank lines, lines starting with `Page ` followed by a number, repeated header lines, and any line whose number of cells differs from the header (such as a total line that leaves cells empty).",
+          "hint_1": "Split with re.split(r'\\s{2,}', line.strip()) so single spaces inside a cell survive.",
+          "hint_2": "Keep the first good line as the header. For later lines, skip if it equals the header or has a different cell count.",
+          "hint_3": "import re\n\ndef parse_pdf_table(text):\n    rows = []\n    header = None\n    for line in text.splitlines():\n        line = line.strip()\n        if not line or re.match(r\"^Page \\d+\", line):\n            continue\n        cells = re.split(r\"\\s{2,}\", line)\n        if header is None:\n            header = cells\n        elif cells != header and len(cells) == len(header):\n            rows.append(dict(zip(header, cells)))\n    return rows",
+          "solution": "import re\n\ndef parse_pdf_table(text):\n    rows = []\n    header = None\n    for line in text.splitlines():\n        line = line.strip()\n        if not line or re.match(r\"^Page \\d+\", line):\n            continue\n        cells = re.split(r\"\\s{2,}\", line)\n        if header is None:\n            header = cells\n        elif cells != header and len(cells) == len(header):\n            rows.append(dict(zip(header, cells)))\n    return rows",
+          "evaluation_mode": "python_output",
+          "points": 70,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "text = \"\"\"\nWard              Clinic            Visits\nPage 1 of 2\nKibera            Soweto East       412\nMathare           Huruma            388\n\nWard              Clinic            Visits\nPage 2 of 2\nKorogocho         Ngomongo          301\nTotal                               1101\n\"\"\"",
+            "check": "for r in parse_pdf_table(text):\n    print(r)",
+            "starter": "# text is already defined. Write parse_pdf_table(text) below.\nimport re\n",
+            "output": "{'Ward': 'Kibera', 'Clinic': 'Soweto East', 'Visits': '412'}\n{'Ward': 'Mathare', 'Clinic': 'Huruma', 'Visits': '388'}\n{'Ward': 'Korogocho', 'Clinic': 'Ngomongo', 'Visits': '301'}",
+            "must_have": [
+              "def ",
+              "re."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "de-docker-basics",
+      "title": "Lab: Docker Basics for Repeatable Pipelines",
+      "description": "Containers, images, volumes and compose files: how to make PostgreSQL and a pipeline run the same everywhere",
+      "level": "intermediate",
+      "prerequisites": [
+        "de-formats"
+      ],
+      "estimated_min": 45,
+      "sort_order": 23,
+      "theory_md": "## Hook\nImagine two analysts at a Nairobi NGO following the same setup notes for PostgreSQL. One installed version 14 last year, the other version 16 this week. A query runs on one laptop and fails on the other, and the nightly script that worked on the office desktop fails on the new server. Hours go into asking what differs. Containers make the answer \"nothing\", because every machine runs the same packaged setup.\n\n## Predict\nYour pipeline runs on your laptop and fails on the server with a missing Python package error. What differs between the machines, and what could make them identical?\n\n## Plain words\n**Docker** runs programs in **containers**: isolated processes that carry their own files and libraries but share the machine's kernel. These are the words you need.\n\n- **Image:** a read-only package with a program and everything it needs. Named `name:tag`, such as `postgres:16` or `python:3.12-slim`. Give a version tag: `latest` means \"newest today\", which is not repeatable.\n- **Container:** a running copy of an image. Delete it and anything written inside is gone.\n- **Volume:** storage outside the container, so a database keeps its files when the container is replaced. In the PostgreSQL 16 image the data folder is `/var/lib/postgresql/data`.\n- **Port mapping:** `\"5432:5432\"` means host port 5432 forwards to container port 5432. Two containers cannot use the same host port.\n- **Environment variable:** settings passed in. The official `postgres` image needs `POSTGRES_PASSWORD`. Keep real passwords in an uncommitted `.env` file, not the compose file.\n\n**A Dockerfile** is the recipe for an image. Each line is an instruction in capitals:\n```\nFROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY pipeline.py .\nCMD [\"python\", \"pipeline.py\"]\n```\nInstalling requirements before copying your code lets Docker reuse that layer when only the code changes. A trailing `\\` continues an instruction on the next line.\n\n**Docker Compose** describes several containers in one file and starts them with `docker compose up -d`:\n```\nservices:\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_PASSWORD: change-me\n    ports:\n      - \"5432:5432\"\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n  pipeline:\n    build: .\n    depends_on:\n      - db\nvolumes:\n  pgdata:\n```\nInside the compose network the pipeline reaches the database at the host name `db`, the service name, not `localhost`. `depends_on` only orders the start; the database may not be ready, so make the pipeline retry or add a `pg_isready` health check.\n\n**Honest note.** This app cannot run Docker. The practicals read and write text. Running `docker compose up` is your \"Use it\" step.\n\n## Diagram\n```diagram\n{\"title\":\"From recipe to repeatable pipeline\",\"nodes\":[{\"id\":\"d\",\"label\":\"Dockerfile: the recipe\",\"side\":\"tech\"},{\"id\":\"i\",\"label\":\"Image: postgres:16, python:3.12\",\"side\":\"tech\"},{\"id\":\"c\",\"label\":\"Compose file: services, ports\",\"side\":\"tech\"},{\"id\":\"db\",\"label\":\"Container: PostgreSQL\",\"side\":\"tech\"},{\"id\":\"p\",\"label\":\"Container: pipeline\",\"side\":\"tech\"},{\"id\":\"v\",\"label\":\"Volume: data survives\",\"side\":\"bridge\"},{\"id\":\"t\",\"label\":\"Same setup on every laptop\",\"side\":\"business\"}],\"edges\":[[\"d\",\"i\"],[\"i\",\"c\"],[\"c\",\"db\"],[\"c\",\"p\"],[\"db\",\"v\"],[\"p\",\"db\"],[\"v\",\"t\"]]}\n```\n\n## Worked example\nThe practice table `pipeline_runs` has 360 runs: six pipelines over 60 days. Of them, 27 failed and 333 succeeded. The failures by type are 9 `timeout`, 8 `source_unavailable`, 7 `out_of_memory` and 3 `schema_change`.\n\nA container would not prevent these on its own: a source outage or a schema change happens outside your setup. What it removes is a failure class that this table does not show, where the same code behaves differently on two machines because packages or database versions differ. Docker can also cap a container's memory, so an out-of-memory failure appears on your laptop first.\n\nThe lint practical uses a hypothetical team rule set. On the Dockerfile above, `python:3.12-slim` has a tag and passes, while `FROM python` or `python:latest` would be flagged as unpinned. The file has no `USER` instruction, so it would run as root, and the rule flags that.\n\n## Case\nWhy do engineers insist on matching environments?\n```evidence\nhistory-de-12factor-parity\n```\nThe advice is the same as the lab's: run the same type and version of each service everywhere, and let tools such as Docker do the work of matching them.\n\n## Bridge\n**Technology side:** an image pins versions, a compose file wires services, ports and volumes, and the whole setup is text that lives in version control. **Business side:** a new analyst or a replacement server gets a working data stack in minutes instead of days, and \"it works on my machine\" stops being an acceptable answer.\n\n## Try it\nFive practicals follow: SQL on `pipeline_runs` (failed runs by error type), then Python on text: parsing a Dockerfile, linting it, generating a PostgreSQL compose file and finding host-port clashes.\n\n## Say it back\nIn two or three sentences, in your own words: what is the difference between an image and a container, and why do you need a volume for a database?\n\n## Use it\nInstall Docker, save the compose file above with only `db`, and run `docker compose up -d`. Connect with `psql`, create a table, run `docker compose down`, start again and check the table survived thanks to the volume. Write down the image tag you used.\n",
+      "quiz": [
+        {
+          "question": "Why should you write postgres:16 and not postgres:latest in a compose file?",
+          "options": [
+            "latest does not exist",
+            "A fixed tag gives the same version on every machine and every rebuild",
+            "Tags make the image smaller",
+            "latest cannot be used with volumes"
+          ],
+          "correct_index": 1,
+          "explanation": "latest changes over time, so two people can get different versions. A tag keeps the setup repeatable."
+        },
+        {
+          "question": "What happens to data written inside a container if you delete the container and have no volume?",
+          "options": [
+            "It is kept in the image",
+            "It is lost",
+            "It moves to the host automatically",
+            "It is uploaded to a registry"
+          ],
+          "correct_index": 1,
+          "explanation": "A container's own file system is thrown away with it. A volume keeps data outside the container."
+        },
+        {
+          "question": "In a compose file, how does the pipeline container usually reach a database service named db?",
+          "options": [
+            "localhost",
+            "Using the host name db",
+            "Using 127.0.0.1:db",
+            "It cannot"
+          ],
+          "correct_index": 1,
+          "explanation": "Compose puts the services on one network where each service name works as a host name."
+        },
+        {
+          "question": "What does the port mapping \"5433:5432\" mean?",
+          "options": [
+            "Container port 5433 forwards to host port 5432",
+            "Host port 5433 forwards to container port 5432",
+            "Both sides use 5433",
+            "The database listens on two ports"
+          ],
+          "correct_index": 1,
+          "explanation": "The format is host:container. You would use it to avoid a clash with a PostgreSQL already using host port 5432."
+        },
+        {
+          "question": "Why copy requirements.txt and install before copying the pipeline code in a Dockerfile?",
+          "options": [
+            "Docker requires that order",
+            "Docker can reuse the installed layer when only the code changes",
+            "It makes the image run as a different user",
+            "It encrypts the packages"
+          ],
+          "correct_index": 1,
+          "explanation": "Layers are cached. Unchanged earlier layers are reused, so rebuilds after a code edit are fast."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "de-24-e1",
+          "title": "Failed Runs by Error Type",
+          "prompt": "In pipeline_runs, count failed runs (status = 'failed') per error_type. Return error_type and failed_runs, sorted by failed_runs descending, then error_type.",
+          "hint_1": "Filter WHERE status = 'failed' and GROUP BY error_type.",
+          "hint_2": "COUNT(*) gives failed_runs. Sort with ORDER BY failed_runs DESC, error_type.",
+          "hint_3": "SELECT error_type, COUNT(*) AS failed_runs FROM pipeline_runs WHERE status = 'failed' GROUP BY error_type ORDER BY failed_runs DESC, error_type",
+          "solution": "SELECT error_type, COUNT(*) AS failed_runs FROM pipeline_runs WHERE status = 'failed' GROUP BY error_type ORDER BY failed_runs DESC, error_type",
+          "evaluation_mode": "exact",
+          "points": 40
+        },
+        {
+          "id": "de-24-p1",
+          "title": "Parse a Dockerfile",
+          "prompt": "`text` is a Dockerfile. Write `parse_dockerfile(text)` returning a list of (INSTRUCTION, arguments) tuples. Skip blank lines and lines starting with `#`. The instruction word is upper-cased; the arguments are the rest of the line, trimmed. A line ending in a backslash continues on the next line: join the pieces with single spaces and drop the backslashes.",
+          "hint_1": "Read line by line. Keep a buffer: when a line ends with a backslash, add it (without the backslash) to the buffer and go on.",
+          "hint_2": "Once a line does not end with a backslash, the buffer holds the whole instruction. Use buf.split(None, 1) to separate the word from the arguments.",
+          "hint_3": "def parse_dockerfile(text):\n    out = []\n    buf = \"\"\n    for raw in text.splitlines():\n        line = raw.strip()\n        if not buf and (not line or line.startswith(\"#\")):\n            continue\n        if line.endswith(\"\\\\\"):\n            buf += line[:-1].rstrip() + \" \"\n            continue\n        buf += line\n        parts = buf.split(None, 1)\n        out.append((parts[0].upper(), parts[1].strip() if len(parts) > 1 else \"\"))\n        buf = \"\"\n    return out",
+          "solution": "def parse_dockerfile(text):\n    out = []\n    buf = \"\"\n    for raw in text.splitlines():\n        line = raw.strip()\n        if not buf and (not line or line.startswith(\"#\")):\n            continue\n        if line.endswith(\"\\\\\"):\n            buf += line[:-1].rstrip() + \" \"\n            continue\n        buf += line\n        parts = buf.split(None, 1)\n        out.append((parts[0].upper(), parts[1].strip() if len(parts) > 1 else \"\"))\n        buf = \"\"\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "text = \"\"\"# build the pipeline image\nFROM python:3.12-slim\n\nWORKDIR /app\nRUN pip install --no-cache-dir \\\\\n    pandas \\\\\n    psycopg2-binary\ncopy pipeline.py .\nCMD [\"python\", \"pipeline.py\"]\n\"\"\"",
+            "check": "for ins in parse_dockerfile(text):\n    print(ins)\nprint(parse_dockerfile(\"# only a comment\\n\\n\"))",
+            "starter": "# text is already defined. Write parse_dockerfile(text) below.\n",
+            "output": "('FROM', 'python:3.12-slim')\n('WORKDIR', '/app')\n('RUN', 'pip install --no-cache-dir pandas psycopg2-binary')\n('COPY', 'pipeline.py .')\n('CMD', '[\"python\", \"pipeline.py\"]')\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "de-24-p2",
+          "title": "Lint a Dockerfile",
+          "prompt": "Your team has two rules. (1) Every FROM must use a pinned image: a version tag that is not `latest`. A tag is the part after the last colon in the last path segment (so `registry.local:5000/team/base:2.1` has tag 2.1). `scratch` and images with `@` (a digest) are fine. Ignore FROM options starting with `--` and `AS name`. (2) The file must contain a USER instruction. Write `lint_dockerfile(text)` returning a list of warnings in order: `unpinned base image: IMAGE` for each offending FROM in file order, then `no USER instruction` if USER is missing. Skip blank and comment lines.",
+          "hint_1": "Split each line with line.split(). parts[0].upper() is the instruction; for FROM, the image is the first later part that does not start with '--'.",
+          "hint_2": "The tag check: last = image.split('/')[-1]; unpinned when ':' is not in last, or what follows the colon is 'latest'.",
+          "hint_3": "def lint_dockerfile(text):\n    warnings = []\n    has_user = False\n    for raw in text.splitlines():\n        line = raw.strip()\n        if not line or line.startswith(\"#\"):\n            continue\n        parts = line.split()\n        word = parts[0].upper()\n        if word == \"USER\":\n            has_user = True\n        if word == \"FROM\":\n            args = [p for p in parts[1:] if not p.startswith(\"--\")]\n            image = args[0]\n            if image.lower() == \"scratch\" or \"@\" in image:\n                continue\n            last = image.split(\"/\")[-1]\n            if \":\" not in last or last.split(\":\")[1] == \"latest\":\n                warnings.append(\"unpinned base image: \" + image)\n    if not has_user:\n        warnings.append(\"no USER instruction\")\n    return warnings",
+          "solution": "def lint_dockerfile(text):\n    warnings = []\n    has_user = False\n    for raw in text.splitlines():\n        line = raw.strip()\n        if not line or line.startswith(\"#\"):\n            continue\n        parts = line.split()\n        word = parts[0].upper()\n        if word == \"USER\":\n            has_user = True\n        if word == \"FROM\":\n            args = [p for p in parts[1:] if not p.startswith(\"--\")]\n            image = args[0]\n            if image.lower() == \"scratch\" or \"@\" in image:\n                continue\n            last = image.split(\"/\")[-1]\n            if \":\" not in last or last.split(\":\")[1] == \"latest\":\n                warnings.append(\"unpinned base image: \" + image)\n    if not has_user:\n        warnings.append(\"no USER instruction\")\n    return warnings",
+          "evaluation_mode": "python_output",
+          "points": 70,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "good = \"FROM python:3.12-slim\\nUSER app\\nCMD [\\\"python\\\", \\\"x.py\\\"]\"\nbad = \"# demo\\nFROM python\\nRUN echo hi\\nFROM --platform=linux/amd64 node:latest AS build\\nFROM registry.local:5000/team/base:2.1\\n\"\nother = \"FROM scratch\\nFROM python@sha256:abcd\\nUSER root\"",
+            "check": "print(lint_dockerfile(good))\nprint(lint_dockerfile(bad))\nprint(lint_dockerfile(other))",
+            "starter": "# good, bad and other are already defined (Dockerfile texts). Write lint_dockerfile(text) below.\n",
+            "output": "[]\n['unpinned base image: python', 'unpinned base image: node:latest', 'no USER instruction']\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "de-24-p3",
+          "title": "Generate a Compose File for PostgreSQL",
+          "prompt": "Write `make_compose(image, host_port, container_port, env, volume, mount)` returning the text of a compose file with one service named `db`, indented with two spaces per level, in this order: `image`, then `environment` (one `KEY: value` line per item of the dict env, in dict order; leave the whole `environment:` section out when env is empty), then `ports` with one quoted `\"host:container\"` entry, then `volumes` with `volume:mount`; finally a top-level `volumes:` section naming the volume. The text ends with a newline.",
+          "hint_1": "Build a list of lines and join them with newlines. Add the environment lines only if env is not empty.",
+          "hint_2": "The port entry needs literal double quotes: '      - \"' + str(host_port) + ':' + str(container_port) + '\"'.",
+          "hint_3": "def make_compose(image, host_port, container_port, env, volume, mount):\n    lines = [\"services:\", \"  db:\", \"    image: \" + image]\n    if env:\n        lines.append(\"    environment:\")\n        for k, v in env.items():\n            lines.append(\"      \" + k + \": \" + v)\n    lines += [\"    ports:\", \"      - \\\"\" + str(host_port) + \":\" + str(container_port) + \"\\\"\",\n              \"    volumes:\", \"      - \" + volume + \":\" + mount,\n              \"volumes:\", \"  \" + volume + \":\"]\n    return \"\\n\".join(lines) + \"\\n\"",
+          "solution": "def make_compose(image, host_port, container_port, env, volume, mount):\n    lines = [\"services:\", \"  db:\", \"    image: \" + image]\n    if env:\n        lines.append(\"    environment:\")\n        for k, v in env.items():\n            lines.append(\"      \" + k + \": \" + v)\n    lines += [\"    ports:\", \"      - \\\"\" + str(host_port) + \":\" + str(container_port) + \"\\\"\",\n              \"    volumes:\", \"      - \" + volume + \":\" + mount,\n              \"volumes:\", \"  \" + volume + \":\"]\n    return \"\\n\".join(lines) + \"\\n\"",
+          "evaluation_mode": "python_output",
+          "points": 70,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(make_compose(\"postgres:16\", 5432, 5432, {\"POSTGRES_PASSWORD\": \"change-me\", \"POSTGRES_DB\": \"lab\"}, \"pgdata\", \"/var/lib/postgresql/data\"), end=\"\")\nprint(\"---\")\nprint(make_compose(\"postgres:16\", 5433, 5432, {}, \"pg2\", \"/var/lib/postgresql/data\"), end=\"\")",
+            "starter": "# Write make_compose(image, host_port, container_port, env, volume, mount) below.\n",
+            "output": "services:\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_PASSWORD: change-me\n      POSTGRES_DB: lab\n    ports:\n      - \"5432:5432\"\n    volumes:\n      - pgdata:/var/lib/postgresql/data\nvolumes:\n  pgdata:\n---\nservices:\n  db:\n    image: postgres:16\n    ports:\n      - \"5433:5432\"\n    volumes:\n      - pg2:/var/lib/postgresql/data\nvolumes:\n  pg2:",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "de-24-p4",
+          "title": "Find Host Port Clashes",
+          "prompt": "`ports` is a list of port mappings from several compose services, written `host:container` or `ip:host:container`. A mapping with only one number (such as `9000`) has no fixed host port and is ignored. Write `host_port_clashes(ports)` returning a sorted list of host ports (as integers) that appear in more than one mapping.",
+          "hint_1": "Split each mapping on ':' . The host port is the second-to-last part.",
+          "hint_2": "Count the host ports in a dict and return the sorted ones with a count above 1.",
+          "hint_3": "def host_port_clashes(ports):\n    seen = {}\n    for p in ports:\n        parts = p.split(\":\")\n        if len(parts) < 2:\n            continue\n        host = int(parts[-2])\n        seen[host] = seen.get(host, 0) + 1\n    return sorted(h for h, n in seen.items() if n > 1)",
+          "solution": "def host_port_clashes(ports):\n    seen = {}\n    for p in ports:\n        parts = p.split(\":\")\n        if len(parts) < 2:\n            continue\n        host = int(parts[-2])\n        seen[host] = seen.get(host, 0) + 1\n    return sorted(h for h, n in seen.items() if n > 1)",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "ports = [\"5432:5432\", \"8080:80\", \"127.0.0.1:5432:5432\", \"9000\", \"8080:8081\", \"3000:3000\"]",
+            "check": "print(host_port_clashes(ports))\nprint(host_port_clashes([\"80:80\", \"443:443\"]))\nprint(host_port_clashes([]))",
+            "starter": "# ports is already defined. Write host_port_clashes(ports) below.\n",
+            "output": "[5432, 8080]\n[]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "de-scd-lab",
+      "title": "Lab: Slowly Changing Dimensions (Type 2)",
+      "description": "Keep history when customer attributes change, load it in PostgreSQL style, and test the result",
+      "level": "advanced",
+      "prerequisites": [
+        "de-warehouse"
+      ],
+      "estimated_min": 50,
+      "sort_order": 24,
+      "theory_md": "## Hook\nImagine a subscription business with free, pro and enterprise tiers. In October a customer moves from pro to free and the system overwrites the tier. When finance reruns the August report by tier, that customer's August orders now sit under free. August changed after it closed, and nobody touched its data. The system forgot the old tier.\n\n## Predict\nA customer was on pro until 1 October, then moved to free, and you overwrite the tier. Under which tier do their August orders appear in a rerun report, and was that true at the time?\n\n## Plain words\nA **dimension** is a table describing what you group by: customers, products, branches. Its attributes change slowly, so how do you store a change? Ralph Kimball's **slowly changing dimension (SCD)** types answer that.\n\n- **Type 1, overwrite.** Replace the value. Simple, but history is gone and old reports shift.\n- **Type 2, add a row.** Keep the old row, add a new one. Each fact can be matched to the version true at the time.\n- **Type 3, add a column.** A `previous_tier` column holds one earlier value only.\n\n**A Type 2 table** has a surrogate key (a meaningless sequential number), the business key (`customer_id`), the tracked attributes, `valid_from`, `valid_to` and `is_current`. The current row gets a far-future `valid_to` such as `9999-12-31`. Treat periods as half-open: true from `valid_from` up to but not including `valid_to`, and one row's `valid_to` equals the next row's `valid_from`, so no day falls in two rows or none.\n\n**Point-in-time join.** To report as it was, join facts to the row whose period contains the fact's date: `ON d.customer_id = o.customer_id AND o.order_date >= d.valid_from AND o.order_date < d.valid_to`.\n\n**Loading Type 2 in PostgreSQL** is two steps in one transaction: close the current row of each changed customer, then insert a current row for each customer who has none.\n```sql\nBEGIN;\nUPDATE dim_customer d SET valid_to = CURRENT_DATE, is_current = false\nFROM stg_customer s\nWHERE d.customer_id = s.customer_id AND d.is_current\n  AND d.tier IS DISTINCT FROM s.tier;\n\nINSERT INTO dim_customer (customer_id, tier, valid_from, valid_to, is_current)\nSELECT s.customer_id, s.tier, CURRENT_DATE, '9999-12-31', true\nFROM stg_customer s\nWHERE NOT EXISTS (SELECT 1 FROM dim_customer d WHERE d.customer_id = s.customer_id AND d.is_current);\nCOMMIT;\n```\n`IS DISTINCT FROM` treats NULL as a value, so a change from NULL is noticed. A second run on the same day changes nothing. Test for one current row per customer and no gaps or overlaps.\n\n**Honest note.** This app cannot run PostgreSQL. The SQL practicals use SQLite and an inline history; the Python ones work on plain rows. The real load is your \"Use it\" step.\n\n## Diagram\n```diagram\n{\"title\":\"Type 2: close the old row, add a new one\",\"nodes\":[{\"id\":\"s\",\"label\":\"Today's snapshot from source\",\"side\":\"business\"},{\"id\":\"cmp\",\"label\":\"Compare with current rows\",\"side\":\"tech\"},{\"id\":\"cl\",\"label\":\"Close changed: set valid_to\",\"side\":\"tech\"},{\"id\":\"in\",\"label\":\"Insert new current row\",\"side\":\"tech\"},{\"id\":\"dim\",\"label\":\"Dimension with full history\",\"side\":\"tech\"},{\"id\":\"pit\",\"label\":\"Join facts by date range\",\"side\":\"bridge\"},{\"id\":\"rep\",\"label\":\"Report as it was then\",\"side\":\"business\"}],\"edges\":[[\"s\",\"cmp\"],[\"cmp\",\"cl\"],[\"cl\",\"in\"],[\"in\",\"dim\"],[\"dim\",\"pit\"],[\"pit\",\"rep\"]]}\n```\n\n## Worked example\nHypothetical history: pretend a CRM logged these tier changes for the first three customers of the practice data. Customer 1: pro from 2025-05-24, free from 2025-10-01. Customer 2: free from 2025-04-25, pro from 2025-09-01, enterprise from 2025-11-01. Customer 3: free from 2025-07-10. Each last tier matches `customers` today; the orders are real practice rows.\n\nAs a Type 2 table built with `LEAD`, that is 6 rows, 3 of them current. Customer 1 gets pro from 2025-05-24 to 2025-10-01, then free to 9999-12-31.\n\nJoin their paid orders to the row valid on the order date and count by the tier at the time: enterprise 1, free 7, pro 3, which is 11 orders. Count by today's tier instead and 3 of the 11 land in another tier: two of customer 1's orders and one of customer 2's were placed while the customer was pro, yet would be reported as free and enterprise. Type 1 gives that second answer.\n\n## Case\nWhere does Type 2 come from?\n```evidence\nhistory-de-kimball-scd-2008\n```\nThis lesson follows that design: a new row per change, a surrogate key, and a far-future end date on the current row.\n\n## Bridge\n**Technology side:** Type 2 adds a row per change with valid_from, valid_to and is_current, and a point-in-time join matches each fact to the row true on its date. **Business side:** a closed month's report stays the same when a customer later changes tier, so last quarter's board pack does not move.\n\n## Try it\nFive practicals follow. SQL: build Type 2 rows with LEAD, count paid orders by the tier at the time, and count orders today's tier would misfile. Python: apply a daily snapshot to a Type 2 table, and test one for extra current rows, gaps and overlaps.\n\n## Say it back\nIn two or three sentences, in your own words: what does Type 2 keep that Type 1 throws away, and what should a test of a Type 2 table check?\n\n## Use it\nPick one attribute in your data that changes, such as a customer's tier, region or assigned officer. Would any report change if you overwrote it? If yes, sketch its Type 2 columns and the first test you would run, and load it in PostgreSQL with the two-step script above.\n",
+      "quiz": [
+        {
+          "question": "What does an SCD Type 2 dimension do when a tracked attribute changes?",
+          "options": [
+            "Overwrites the old value",
+            "Keeps the old row and adds a new row for the new value",
+            "Adds a column holding the previous value",
+            "Deletes the customer"
+          ],
+          "correct_index": 1,
+          "explanation": "Type 2 adds a row, so every version is kept and facts can be matched to the right one."
+        },
+        {
+          "question": "Why is a far-future valid_to such as 9999-12-31 used for the current row?",
+          "options": [
+            "It marks the row as deleted",
+            "So range joins and date comparisons work without NULL checks",
+            "SQL requires it",
+            "It saves space"
+          ],
+          "correct_index": 1,
+          "explanation": "The current row stays valid until further notice, so a date range test works for it like any other row."
+        },
+        {
+          "question": "With half-open periods, a row's valid_to equals the next row's valid_from. Why is that a good rule?",
+          "options": [
+            "It makes every row current",
+            "No date belongs to two rows and no date falls between rows",
+            "It speeds up INSERT",
+            "It removes the surrogate key"
+          ],
+          "correct_index": 1,
+          "explanation": "[valid_from, valid_to) tiles the timeline with no overlaps and no gaps."
+        },
+        {
+          "question": "Which join reports revenue by the tier a customer had when the order was placed?",
+          "options": [
+            "Join on customer_id only",
+            "Join on customer_id and order_date >= valid_from AND order_date < valid_to",
+            "Join on tier",
+            "A cross join"
+          ],
+          "correct_index": 1,
+          "explanation": "The date range picks the one dimension row that was valid at the time of the order."
+        },
+        {
+          "question": "What is a good test of a Type 2 table?",
+          "options": [
+            "Each customer has exactly one current row and no overlapping or gapped periods",
+            "The table has fewer rows than the source",
+            "Every tier name is capitalised",
+            "valid_from is always today"
+          ],
+          "correct_index": 0,
+          "explanation": "These two checks catch the typical load bugs: double current rows, missed closes and mismatched dates."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "de-25-e1",
+          "title": "Build the Type 2 Rows",
+          "prompt": "A change log is written inline (it is a hypothetical CRM log): WITH changes(customer_id, tier, changed_on) AS (VALUES (1,'pro','2025-05-24'),(1,'free','2025-10-01'),(2,'free','2025-04-25'),(2,'pro','2025-09-01'),(2,'enterprise','2025-11-01'),(3,'free','2025-07-10')). Turn it into a Type 2 table with columns customer_id, tier, valid_from (changed_on), valid_to (the next changed_on for that customer, or '9999-12-31' for the last) and is_current (1 for the last row of each customer, else 0). Sort by customer_id, valid_from.",
+          "hint_1": "Use LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on). COALESCE it to '9999-12-31'.",
+          "hint_2": "is_current is 1 exactly when LEAD(changed_on) is NULL. Put the VALUES list in a WITH clause called changes, and the LEAD query in a second CTE called dim.",
+          "hint_3": "WITH changes(customer_id, tier, changed_on) AS (VALUES (1,'pro','2025-05-24'),(1,'free','2025-10-01'),(2,'free','2025-04-25'),(2,'pro','2025-09-01'),(2,'enterprise','2025-11-01'),(3,'free','2025-07-10')), dim AS (SELECT customer_id, tier, changed_on AS valid_from, COALESCE(LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on), '9999-12-31') AS valid_to, CASE WHEN LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on) IS NULL THEN 1 ELSE 0 END AS is_current FROM changes) SELECT customer_id, tier, valid_from, valid_to, is_current FROM dim ORDER BY customer_id, valid_from",
+          "solution": "WITH changes(customer_id, tier, changed_on) AS (VALUES (1,'pro','2025-05-24'),(1,'free','2025-10-01'),(2,'free','2025-04-25'),(2,'pro','2025-09-01'),(2,'enterprise','2025-11-01'),(3,'free','2025-07-10')), dim AS (SELECT customer_id, tier, changed_on AS valid_from, COALESCE(LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on), '9999-12-31') AS valid_to, CASE WHEN LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on) IS NULL THEN 1 ELSE 0 END AS is_current FROM changes) SELECT customer_id, tier, valid_from, valid_to, is_current FROM dim ORDER BY customer_id, valid_from",
+          "evaluation_mode": "exact",
+          "points": 70
+        },
+        {
+          "id": "de-25-e2",
+          "title": "Orders by the Tier at the Time",
+          "prompt": "Using the same inline change log (build the Type 2 rows as a second CTE called dim, as in the previous practical), count the PAID orders in the orders table by the tier the customer had on the order date: join on customer_id and order_date >= valid_from AND order_date < valid_to. Return tier and orders, sorted by tier. Only customers 1, 2 and 3 have history, so only their orders appear.",
+          "hint_1": "JOIN orders o to dim d ON d.customer_id = o.customer_id AND o.order_date >= d.valid_from AND o.order_date < d.valid_to.",
+          "hint_2": "Filter WHERE o.status = 'paid', GROUP BY d.tier, ORDER BY d.tier. Repeat the changes and dim CTEs from the previous practical.",
+          "hint_3": "WITH changes(customer_id, tier, changed_on) AS (VALUES (1,'pro','2025-05-24'),(1,'free','2025-10-01'),(2,'free','2025-04-25'),(2,'pro','2025-09-01'),(2,'enterprise','2025-11-01'),(3,'free','2025-07-10')), dim AS (SELECT customer_id, tier, changed_on AS valid_from, COALESCE(LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on), '9999-12-31') AS valid_to, CASE WHEN LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on) IS NULL THEN 1 ELSE 0 END AS is_current FROM changes) SELECT d.tier, COUNT(*) AS orders FROM orders o JOIN dim d ON d.customer_id = o.customer_id AND o.order_date >= d.valid_from AND o.order_date < d.valid_to WHERE o.status = 'paid' GROUP BY d.tier ORDER BY d.tier",
+          "solution": "WITH changes(customer_id, tier, changed_on) AS (VALUES (1,'pro','2025-05-24'),(1,'free','2025-10-01'),(2,'free','2025-04-25'),(2,'pro','2025-09-01'),(2,'enterprise','2025-11-01'),(3,'free','2025-07-10')), dim AS (SELECT customer_id, tier, changed_on AS valid_from, COALESCE(LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on), '9999-12-31') AS valid_to, CASE WHEN LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on) IS NULL THEN 1 ELSE 0 END AS is_current FROM changes) SELECT d.tier, COUNT(*) AS orders FROM orders o JOIN dim d ON d.customer_id = o.customer_id AND o.order_date >= d.valid_from AND o.order_date < d.valid_to WHERE o.status = 'paid' GROUP BY d.tier ORDER BY d.tier",
+          "evaluation_mode": "exact",
+          "points": 80
+        },
+        {
+          "id": "de-25-e3",
+          "title": "Orders Today's Tier Would Misfile",
+          "prompt": "With the same inline change log and dim CTE, count the paid orders whose tier at the time of the order differs from the customer's tier today in the customers table. Return one column named orders_misclassified.",
+          "hint_1": "Join orders to dim by date range as before, then also join customers c ON c.customer_id = o.customer_id.",
+          "hint_2": "Add WHERE o.status = 'paid' AND d.tier <> c.tier and use COUNT(*).",
+          "hint_3": "WITH changes(customer_id, tier, changed_on) AS (VALUES (1,'pro','2025-05-24'),(1,'free','2025-10-01'),(2,'free','2025-04-25'),(2,'pro','2025-09-01'),(2,'enterprise','2025-11-01'),(3,'free','2025-07-10')), dim AS (SELECT customer_id, tier, changed_on AS valid_from, COALESCE(LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on), '9999-12-31') AS valid_to, CASE WHEN LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on) IS NULL THEN 1 ELSE 0 END AS is_current FROM changes) SELECT COUNT(*) AS orders_misclassified FROM orders o JOIN dim d ON d.customer_id = o.customer_id AND o.order_date >= d.valid_from AND o.order_date < d.valid_to JOIN customers c ON c.customer_id = o.customer_id WHERE o.status = 'paid' AND d.tier <> c.tier",
+          "solution": "WITH changes(customer_id, tier, changed_on) AS (VALUES (1,'pro','2025-05-24'),(1,'free','2025-10-01'),(2,'free','2025-04-25'),(2,'pro','2025-09-01'),(2,'enterprise','2025-11-01'),(3,'free','2025-07-10')), dim AS (SELECT customer_id, tier, changed_on AS valid_from, COALESCE(LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on), '9999-12-31') AS valid_to, CASE WHEN LEAD(changed_on) OVER (PARTITION BY customer_id ORDER BY changed_on) IS NULL THEN 1 ELSE 0 END AS is_current FROM changes) SELECT COUNT(*) AS orders_misclassified FROM orders o JOIN dim d ON d.customer_id = o.customer_id AND o.order_date >= d.valid_from AND o.order_date < d.valid_to JOIN customers c ON c.customer_id = o.customer_id WHERE o.status = 'paid' AND d.tier <> c.tier",
+          "evaluation_mode": "exact",
+          "points": 80
+        },
+        {
+          "id": "de-25-p1",
+          "title": "Apply a Daily Snapshot as Type 2",
+          "prompt": "`dim` is a list of Type 2 rows (dicts with customer_id, tier, valid_from, valid_to, is_current). `incoming` is today's snapshot, a dict customer_id -> tier, and `today` is a date text like '2025-12-01'. Write `apply_scd2(dim, incoming, today)` returning a NEW list of rows (do not change the input): for a customer whose current tier differs, set the current row's valid_to to today and is_current to False and add a new row (valid_from today, valid_to '9999-12-31', is_current True); for a customer with no current row, just add the new row; unchanged customers and customers missing from the snapshot are left as they are. Sort the result by customer_id, then valid_from. Running it again with the same snapshot must change nothing.",
+          "hint_1": "Copy each row with dict(r) first. Build a dict of the current rows by customer_id.",
+          "hint_2": "For each incoming customer: skip if the current tier is equal; otherwise close the current row (if any) and append the new current row.",
+          "hint_3": "def apply_scd2(dim, incoming, today):\n    FAR = \"9999-12-31\"\n    out = [dict(r) for r in dim]\n    current = {r[\"customer_id\"]: r for r in out if r[\"is_current\"]}\n    for cid, tier in incoming.items():\n        row = current.get(cid)\n        if row is not None and row[\"tier\"] == tier:\n            continue\n        if row is not None:\n            row[\"valid_to\"] = today\n            row[\"is_current\"] = False\n        out.append({\"customer_id\": cid, \"tier\": tier, \"valid_from\": today, \"valid_to\": FAR, \"is_current\": True})\n    return sorted(out, key=lambda r: (r[\"customer_id\"], r[\"valid_from\"]))",
+          "solution": "def apply_scd2(dim, incoming, today):\n    FAR = \"9999-12-31\"\n    out = [dict(r) for r in dim]\n    current = {r[\"customer_id\"]: r for r in out if r[\"is_current\"]}\n    for cid, tier in incoming.items():\n        row = current.get(cid)\n        if row is not None and row[\"tier\"] == tier:\n            continue\n        if row is not None:\n            row[\"valid_to\"] = today\n            row[\"is_current\"] = False\n        out.append({\"customer_id\": cid, \"tier\": tier, \"valid_from\": today, \"valid_to\": FAR, \"is_current\": True})\n    return sorted(out, key=lambda r: (r[\"customer_id\"], r[\"valid_from\"]))",
+          "evaluation_mode": "python_output",
+          "points": 80,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "dim = [\n    {\"customer_id\": 1, \"tier\": \"pro\", \"valid_from\": \"2025-05-24\", \"valid_to\": \"2025-10-01\", \"is_current\": False},\n    {\"customer_id\": 1, \"tier\": \"free\", \"valid_from\": \"2025-10-01\", \"valid_to\": \"9999-12-31\", \"is_current\": True},\n    {\"customer_id\": 2, \"tier\": \"pro\", \"valid_from\": \"2025-09-01\", \"valid_to\": \"9999-12-31\", \"is_current\": True},\n]\nincoming = {1: \"free\", 2: \"enterprise\", 3: \"free\"}",
+            "check": "new = apply_scd2(dim, incoming, \"2025-12-01\")\nfor r in new:\n    print(r)\nprint(len(dim))\nprint(apply_scd2(new, incoming, \"2025-12-02\") == new)",
+            "starter": "# dim, incoming are already defined. Write apply_scd2(dim, incoming, today) below.\n",
+            "output": "{'customer_id': 1, 'tier': 'pro', 'valid_from': '2025-05-24', 'valid_to': '2025-10-01', 'is_current': False}\n{'customer_id': 1, 'tier': 'free', 'valid_from': '2025-10-01', 'valid_to': '9999-12-31', 'is_current': True}\n{'customer_id': 2, 'tier': 'pro', 'valid_from': '2025-09-01', 'valid_to': '2025-12-01', 'is_current': False}\n{'customer_id': 2, 'tier': 'enterprise', 'valid_from': '2025-12-01', 'valid_to': '9999-12-31', 'is_current': True}\n{'customer_id': 3, 'tier': 'free', 'valid_from': '2025-12-01', 'valid_to': '9999-12-31', 'is_current': True}\n3\nTrue",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "de-25-p2",
+          "title": "Test a Type 2 Table",
+          "prompt": "`good` and `bad` are lists of Type 2 rows (customer_id, tier, valid_from, valid_to). The current row of a customer is the one whose valid_to is '9999-12-31'. Write `check_scd2(dim)` returning a sorted list of problem texts. For each customer: if the number of current rows is not exactly 1, add `customer ID: N current rows`; and, after sorting that customer's rows by valid_from, for each pair of neighbours where the first row's valid_to is not equal to the second row's valid_from, add `customer ID: gap or overlap at DATE` using the first row's valid_to.",
+          "hint_1": "Group rows by customer_id in a dict of lists, then sort each list by valid_from.",
+          "hint_2": "Compare each row with the next one using zip(rows, rows[1:]). Use '%s' formatting or f-strings for the messages and sort at the end.",
+          "hint_3": "def check_scd2(dim):\n    FAR = \"9999-12-31\"\n    by = {}\n    for r in dim:\n        by.setdefault(r[\"customer_id\"], []).append(r)\n    problems = []\n    for cid, rows in by.items():\n        rows = sorted(rows, key=lambda r: r[\"valid_from\"])\n        current = [r for r in rows if r[\"valid_to\"] == FAR]\n        if len(current) != 1:\n            problems.append(\"customer %s: %d current rows\" % (cid, len(current)))\n        for a, b in zip(rows, rows[1:]):\n            if a[\"valid_to\"] != b[\"valid_from\"]:\n                problems.append(\"customer %s: gap or overlap at %s\" % (cid, a[\"valid_to\"]))\n    return sorted(problems)",
+          "solution": "def check_scd2(dim):\n    FAR = \"9999-12-31\"\n    by = {}\n    for r in dim:\n        by.setdefault(r[\"customer_id\"], []).append(r)\n    problems = []\n    for cid, rows in by.items():\n        rows = sorted(rows, key=lambda r: r[\"valid_from\"])\n        current = [r for r in rows if r[\"valid_to\"] == FAR]\n        if len(current) != 1:\n            problems.append(\"customer %s: %d current rows\" % (cid, len(current)))\n        for a, b in zip(rows, rows[1:]):\n            if a[\"valid_to\"] != b[\"valid_from\"]:\n                problems.append(\"customer %s: gap or overlap at %s\" % (cid, a[\"valid_to\"]))\n    return sorted(problems)",
+          "evaluation_mode": "python_output",
+          "points": 70,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "good = [\n    {\"customer_id\": 1, \"tier\": \"pro\", \"valid_from\": \"2025-05-24\", \"valid_to\": \"2025-10-01\"},\n    {\"customer_id\": 1, \"tier\": \"free\", \"valid_from\": \"2025-10-01\", \"valid_to\": \"9999-12-31\"},\n]\nbad = [\n    {\"customer_id\": 2, \"tier\": \"free\", \"valid_from\": \"2025-04-25\", \"valid_to\": \"2025-09-01\"},\n    {\"customer_id\": 2, \"tier\": \"pro\", \"valid_from\": \"2025-09-05\", \"valid_to\": \"9999-12-31\"},\n    {\"customer_id\": 3, \"tier\": \"free\", \"valid_from\": \"2025-07-10\", \"valid_to\": \"9999-12-31\"},\n    {\"customer_id\": 3, \"tier\": \"pro\", \"valid_from\": \"2025-09-01\", \"valid_to\": \"9999-12-31\"},\n    {\"customer_id\": 4, \"tier\": \"free\", \"valid_from\": \"2025-01-01\", \"valid_to\": \"2025-06-01\"},\n]",
+            "check": "print(check_scd2(good))\nfor p in check_scd2(bad):\n    print(p)\nprint(check_scd2([]))",
+            "starter": "# good and bad are already defined. Write check_scd2(dim) below.\n",
+            "output": "[]\ncustomer 2: gap or overlap at 2025-09-01\ncustomer 3: 2 current rows\ncustomer 3: gap or overlap at 9999-12-31\ncustomer 4: 0 current rows\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "de-airflow-lab",
+      "title": "Lab: Scheduling, Retries and Alerts with Airflow",
+      "description": "Model a nightly pipeline as a task graph with dependencies, retries and failure alerts, and test the logic as text",
+      "level": "advanced",
+      "prerequisites": [
+        "de-orchestration"
+      ],
+      "estimated_min": 50,
+      "sort_order": 25,
+      "theory_md": "## Hook\nImagine a Nairobi distributor running nightly jobs: pull branch sales, pull the exchange rate, clean, build the stock report, email it. Cron entries on one office PC start each at a fixed time. One night the rate download is slow, the report starts anyway on yesterday's rates, and the 7 a.m. email carries wrong values. Nobody is told. Missing: a scheduler that knows which job waits for which, retries failures and tells a person when it gives up.\n\n## Predict\nYour report job needs two other jobs to finish first, and you schedule all three at 02:00 and hope. What is the weakest point of that plan, and what should the report job know?\n\n## Plain words\n**Cron** is the simplest scheduler. A line has five time fields (minute, hour, day of month, month, day of week) and then a command: `0 2 * * *` means 02:00 every day. Cron starts commands; it does not know that one job depends on another, retry or alert anyone.\n\n**Apache Airflow** is a scheduler built around that gap. Its documentation says a DAG \"is a model that encapsulates everything needed to execute a workflow\". A **DAG** is a directed acyclic graph: tasks as boxes, dependencies as arrows, and no arrow may lead back to an earlier task, because then nothing could finish.\n\nDependencies are written with `>>`, which the Airflow documentation calls the recommended way:\n```python\nfirst_task >> [second_task, third_task]\nthird_task << fourth_task\n```\nThe first line means \"run first_task, then both others\". The second means fourth_task runs before third_task. A schedule is set on the DAG, for example `with DAG(\"my_daily_dag\", schedule=\"@daily\"):`, and the same page shows retries set in `default_args={\"retries\": 2}`.\n\n**Retries need a policy.** Retrying at once usually hits the same fault. A common policy waits longer each time: 60 s, 120 s, 240 s, with a cap. That is your own design, and it is simple arithmetic you can test without any scheduler.\n\n**Alerts and SLAs are yours to define.** `pipeline_runs` has `sla_s`, the time a run is allowed. A run that succeeds but exceeds it is a breach worth reporting. A good alert names the pipeline, the count and the rate, so a person can act without opening a log.\n\n**Testable without Airflow.** The task graph is data: a dict from each task to the tasks it waits for. From it you can compute a run order, detect a cycle and print the `>>` lines.\n\n**Honest note.** This app cannot run Airflow. The practicals use SQLite and plain Python on text. Installing Airflow, with its own instructions, and watching a real run is your \"Use it\" step.\n\n## Diagram\n```diagram\n{\"title\":\"A DAG: each task waits for its upstream\",\"nodes\":[{\"id\":\"s\",\"label\":\"Schedule: 02:00 daily\",\"side\":\"business\"},{\"id\":\"a\",\"label\":\"pull_sales\",\"side\":\"tech\"},{\"id\":\"b\",\"label\":\"pull_rates\",\"side\":\"tech\"},{\"id\":\"c\",\"label\":\"clean\",\"side\":\"tech\"},{\"id\":\"d\",\"label\":\"stock_report\",\"side\":\"tech\"},{\"id\":\"r\",\"label\":\"Retry with growing waits\",\"side\":\"bridge\"},{\"id\":\"al\",\"label\":\"Alert after final failure\",\"side\":\"bridge\"},{\"id\":\"e\",\"label\":\"Report reaches the manager\",\"side\":\"business\"}],\"edges\":[[\"s\",\"a\"],[\"s\",\"b\"],[\"a\",\"c\"],[\"b\",\"c\"],[\"c\",\"d\"],[\"d\",\"e\"],[\"c\",\"r\"],[\"r\",\"al\"]]}\n```\n\n## Worked example\nThe practice table `pipeline_runs` has 360 runs: six pipelines, 60 runs each. Counting successful runs that took longer than their `sla_s`, and failed runs, per pipeline:\n\n- `finance_rollup`: 13 SLA breaches, 1 failed run.\n- `ml_feature_build`: 8 breaches, 8 failed.\n- `events_stream`: 6 breaches, 5 failed.\n- `llm_gateway_logs`: 6 breaches, 4 failed.\n- `orders_ingest`: 6 breaches, 2 failed.\n- `customer_sync`: 2 breaches, 7 failed.\n\nTwo kinds of trouble: `finance_rollup` is mostly slow, so an SLA alert fits; `customer_sync` mostly fails, so retries and a failure alert fit. One rule for both would be noisy.\n\nFor the retry policy, hypothetically with a first wait of 60 s, a factor of 2 and a cap of 300 s, five waits are 60, 120, 240, 300, 300 seconds.\n\n## Case\nWhat does Airflow's own documentation say a pipeline is?\n```evidence\nhistory-de-airflow-docs-dag\n```\nYour task graph dictionary describes the same thing as a DAG: tasks, upstream links, a schedule and retries, with no cycles.\n\n## Bridge\n**Technology side:** tasks are nodes, `>>` marks dependencies, retries wait longer each time and alerts say which pipeline failed and how often. **Business side:** the manager gets the report on time or a clear message that it is late and why, and does not learn from a customer that the numbers are wrong.\n\n## Try it\nFive practicals follow. SQL on `pipeline_runs`: SLA breaches and failures per pipeline. Python on text: a valid run order for a task graph (and an error for a cycle), the `>>` lines for a graph, a retry schedule, and an alert message for pipelines whose failure rate is too high.\n\n## Say it back\nIn two or three sentences, in your own words: what can a scheduler like Airflow do that a cron line cannot, and why must a task graph have no cycles?\n\n## Use it\nWrite your own nightly job chain as a task-to-upstream dictionary and work out its run order by hand. Then follow the Airflow documentation to install it on your machine and define the same chain as a DAG with `retries`.\n",
+      "quiz": [
+        {
+          "question": "What does `first_task >> [second_task, third_task]` mean in Airflow?",
+          "options": [
+            "second_task and third_task run before first_task",
+            "first_task runs, then both second_task and third_task",
+            "first_task is deleted",
+            "All three run at once with no order"
+          ],
+          "correct_index": 1,
+          "explanation": "The arrows point downstream: first_task is upstream of both tasks in the list."
+        },
+        {
+          "question": "Why must a DAG have no cycles?",
+          "options": [
+            "Cycles are slower",
+            "If A waits for B and B waits for A, neither can ever start",
+            "Cycles use more disk",
+            "The schedule would be daily"
+          ],
+          "correct_index": 1,
+          "explanation": "A cycle means a task depends on itself through other tasks, so no valid run order exists."
+        },
+        {
+          "question": "What can cron NOT do on its own?",
+          "options": [
+            "Start a command at a fixed time",
+            "Wait for another job to finish and retry on failure",
+            "Run on a laptop",
+            "Use a five-field time"
+          ],
+          "correct_index": 1,
+          "explanation": "Cron only starts commands on a clock. Dependencies, retries and alerts need a scheduler or your own code."
+        },
+        {
+          "question": "A run succeeds but takes longer than sla_s. How should it be reported?",
+          "options": [
+            "Not at all, it succeeded",
+            "As an SLA breach: it was too slow even though it did not fail",
+            "As a failed run",
+            "As a duplicate"
+          ],
+          "correct_index": 1,
+          "explanation": "Success and on-time are different. A slow run can still make the report late."
+        },
+        {
+          "question": "Why use growing waits between retries (60 s, 120 s, 240 s)?",
+          "options": [
+            "It looks tidy",
+            "A fault often needs time to clear, and immediate retries hit the same problem",
+            "It reduces row counts",
+            "Airflow requires it"
+          ],
+          "correct_index": 1,
+          "explanation": "Longer waits give a busy source time to recover and avoid hammering it."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "de-26-e1",
+          "title": "SLA Breaches and Failures per Pipeline",
+          "prompt": "For each pipeline return runs (count of runs), sla_breaches (SUCCESSFUL runs with duration_s greater than sla_s) and failed_runs (runs with status 'failed'). Sort by sla_breaches descending, then pipeline.",
+          "hint_1": "Use SUM(CASE WHEN ... THEN 1 ELSE 0 END) for each of the two counts.",
+          "hint_2": "The breach condition is status = 'success' AND duration_s > sla_s. Group by pipeline.",
+          "hint_3": "SELECT pipeline, COUNT(*) AS runs, SUM(CASE WHEN status = 'success' AND duration_s > sla_s THEN 1 ELSE 0 END) AS sla_breaches, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed_runs FROM pipeline_runs GROUP BY pipeline ORDER BY sla_breaches DESC, pipeline",
+          "solution": "SELECT pipeline, COUNT(*) AS runs, SUM(CASE WHEN status = 'success' AND duration_s > sla_s THEN 1 ELSE 0 END) AS sla_breaches, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed_runs FROM pipeline_runs GROUP BY pipeline ORDER BY sla_breaches DESC, pipeline",
+          "evaluation_mode": "exact",
+          "points": 60
+        },
+        {
+          "id": "de-26-p1",
+          "title": "A Valid Run Order for a Task Graph",
+          "prompt": "`deps` maps each task to the list of tasks it waits for (its upstream tasks). A task that only appears as an upstream has no entry of its own. Write `run_order(deps)` returning a list of all tasks in an order where every task comes after its upstream tasks. When several tasks are ready, run the alphabetically first. If the graph has a cycle, raise ValueError('cycle').",
+          "hint_1": "Find all task names, then repeatedly pick tasks whose upstream set is empty.",
+          "hint_2": "Each round: ready = sorted names with no waiting upstream; if none are ready but tasks remain, raise ValueError. Take the first, remove it from everyone's upstream sets.",
+          "hint_3": "def run_order(deps):\n    nodes = set(deps)\n    for ups in deps.values():\n        nodes.update(ups)\n    waiting = {n: set(deps.get(n, [])) for n in nodes}\n    order = []\n    while waiting:\n        ready = sorted(n for n, ups in waiting.items() if not ups)\n        if not ready:\n            raise ValueError(\"cycle\")\n        n = ready[0]\n        order.append(n)\n        del waiting[n]\n        for ups in waiting.values():\n            ups.discard(n)\n    return order",
+          "solution": "def run_order(deps):\n    nodes = set(deps)\n    for ups in deps.values():\n        nodes.update(ups)\n    waiting = {n: set(deps.get(n, [])) for n in nodes}\n    order = []\n    while waiting:\n        ready = sorted(n for n, ups in waiting.items() if not ups)\n        if not ready:\n            raise ValueError(\"cycle\")\n        n = ready[0]\n        order.append(n)\n        del waiting[n]\n        for ups in waiting.values():\n            ups.discard(n)\n    return order",
+          "evaluation_mode": "python_output",
+          "points": 70,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "deps = {\"clean\": [\"pull_sales\", \"pull_rates\"], \"stock_report\": [\"clean\"], \"email\": [\"stock_report\"], \"pull_sales\": [], \"pull_rates\": []}\ncyc = {\"a\": [\"b\"], \"b\": [\"a\"], \"c\": []}",
+            "check": "print(run_order(deps))\nprint(run_order({}))\ntry:\n    run_order(cyc)\nexcept ValueError as e:\n    print(\"error:\", e)",
+            "starter": "# deps and cyc are already defined. Write run_order(deps) below.\n",
+            "output": "['pull_rates', 'pull_sales', 'clean', 'stock_report', 'email']\n[]\nerror: cycle",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "de-26-p2",
+          "title": "Write the >> Lines",
+          "prompt": "Write `to_chain(deps)` returning a list of text lines `upstream >> task`, one for each dependency in `deps` (task -> list of upstream tasks). Order the lines by task name, then by upstream name. Tasks with no upstream produce no lines.",
+          "hint_1": "Loop over sorted(deps), then sorted(deps[task]).",
+          "hint_2": "Build each line as up + ' >> ' + task.",
+          "hint_3": "def to_chain(deps):\n    lines = []\n    for task in sorted(deps):\n        for up in sorted(deps[task]):\n            lines.append(up + \" >> \" + task)\n    return lines",
+          "solution": "def to_chain(deps):\n    lines = []\n    for task in sorted(deps):\n        for up in sorted(deps[task]):\n            lines.append(up + \" >> \" + task)\n    return lines",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "deps = {\"clean\": [\"pull_sales\", \"pull_rates\"], \"stock_report\": [\"clean\"], \"pull_sales\": []}",
+            "check": "for line in to_chain(deps):\n    print(line)\nprint(to_chain({}))",
+            "starter": "# deps is already defined. Write to_chain(deps) below.\n",
+            "output": "pull_rates >> clean\npull_sales >> clean\nclean >> stock_report\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "de-26-p3",
+          "title": "A Retry Schedule",
+          "prompt": "Write `retry_schedule(retries, base_s, factor, cap_s)` returning the list of waits in seconds before each retry: the first wait is base_s, each next wait is the previous multiplied by factor, and no wait is longer than cap_s. `retries` is how many waits to return.",
+          "hint_1": "Wait number i (starting at 0) is base_s * factor ** i.",
+          "hint_2": "Cap each wait with min(cap_s, ...). A list comprehension over range(retries) is enough.",
+          "hint_3": "def retry_schedule(retries, base_s, factor, cap_s):\n    return [min(cap_s, base_s * factor ** i) for i in range(retries)]",
+          "solution": "def retry_schedule(retries, base_s, factor, cap_s):\n    return [min(cap_s, base_s * factor ** i) for i in range(retries)]",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(retry_schedule(5, 60, 2, 300))\nprint(retry_schedule(3, 10, 3, 1000))\nprint(retry_schedule(0, 60, 2, 300))",
+            "starter": "# Write retry_schedule(retries, base_s, factor, cap_s) below.\n",
+            "output": "[60, 120, 240, 300, 300]\n[10, 30, 90]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "de-26-p4",
+          "title": "Build the Failure Alert",
+          "prompt": "`runs` is a list of dicts with `pipeline` and `status` ('success' or 'failed'). Write `alert_lines(runs, max_rate)` returning one text line for each pipeline whose failure rate in percent is strictly greater than `max_rate`, sorted by pipeline name, in the exact form `ALERT name: B of T runs failed (R%)` where R is the rate with one decimal.",
+          "hint_1": "Count total and failed runs per pipeline in a dict.",
+          "hint_2": "rate = 100.0 * bad / total; format with '%.1f%%' % rate to get one decimal and a percent sign.",
+          "hint_3": "def alert_lines(runs, max_rate):\n    stats = {}\n    for r in runs:\n        total, bad = stats.get(r[\"pipeline\"], (0, 0))\n        stats[r[\"pipeline\"]] = (total + 1, bad + (1 if r[\"status\"] == \"failed\" else 0))\n    out = []\n    for name in sorted(stats):\n        total, bad = stats[name]\n        rate = 100.0 * bad / total\n        if rate > max_rate:\n            out.append(\"ALERT %s: %d of %d runs failed (%.1f%%)\" % (name, bad, total, rate))\n    return out",
+          "solution": "def alert_lines(runs, max_rate):\n    stats = {}\n    for r in runs:\n        total, bad = stats.get(r[\"pipeline\"], (0, 0))\n        stats[r[\"pipeline\"]] = (total + 1, bad + (1 if r[\"status\"] == \"failed\" else 0))\n    out = []\n    for name in sorted(stats):\n        total, bad = stats[name]\n        rate = 100.0 * bad / total\n        if rate > max_rate:\n            out.append(\"ALERT %s: %d of %d runs failed (%.1f%%)\" % (name, bad, total, rate))\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 70,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "runs = (\n    [{\"pipeline\": \"customer_sync\", \"status\": \"failed\"}] * 3 + [{\"pipeline\": \"customer_sync\", \"status\": \"success\"}] * 7\n    + [{\"pipeline\": \"orders_ingest\", \"status\": \"failed\"}] * 1 + [{\"pipeline\": \"orders_ingest\", \"status\": \"success\"}] * 19\n    + [{\"pipeline\": \"events_stream\", \"status\": \"success\"}] * 4\n)",
+            "check": "for line in alert_lines(runs, 10):\n    print(line)\nprint(alert_lines(runs, 50))",
+            "starter": "# runs is already defined. Write alert_lines(runs, max_rate) below.\n",
+            "output": "ALERT customer_sync: 3 of 10 runs failed (30.0%)\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "de-dq-tools",
+      "title": "Lab: Data-Quality Checks as Code",
+      "description": "Write unique, not-null, allowed-values and relationship tests, plus freshness and reconciliation reports",
+      "level": "advanced",
+      "prerequisites": [
+        "de-testing"
+      ],
+      "estimated_min": 50,
+      "sort_order": 26,
+      "theory_md": "## Hook\nImagine a SACCO data officer who checks the monthly loan table by eye before it goes to the board. In March she is on leave, a colleague skips the check, and the report carries members counted twice and loans that belong to nobody. Nothing crashed; the numbers were just wrong. Her eye was the only test. Checks as code move that eye into files that run every time.\n\n## Predict\nName three things that can be wrong in an orders table without any error being raised. Could a short query find each of them?\n\n## Plain words\nA **data test** is a question whose answer should be \"zero rows\". The dbt documentation puts it this way: data tests are assertions about your models and other resources, and \"if the data test returns zero failing rows, it passes\". You run them with `dbt test`, and dbt reports which passed and which failed. You do not need dbt for the idea: any query that returns the bad rows is a test.\n\ndbt ships four generic data tests, and they cover most first problems:\n- `unique`: a column such as `order_id` has no repeats.\n- `not_null`: a column has no missing values.\n- `accepted_values`: a column such as `status` holds only values from an agreed list.\n- `relationships`: every `customer_id` in orders exists in customers (referential integrity).\n\n**As code** means checks sit in files beside the pipeline, are reviewed like other changes and run on every load.\n\nIn SQL each one is a query for the bad rows:\n```sql\n-- unique: values that appear more than once\nSELECT order_id, COUNT(*) FROM orders GROUP BY order_id HAVING COUNT(*) > 1;\n-- relationships: orders with no customer\nSELECT o.order_id FROM orders o LEFT JOIN customers c ON c.customer_id = o.customer_id WHERE c.customer_id IS NULL;\n```\n\n**Freshness** asks \"how old is the newest data?\" The dbt page above does not define it, so treat this as your own rule: take the latest timestamp, subtract it from now and compare with a limit you and the data owner agreed, such as 24 hours.\n\n**Reconciliation** compares two places that should agree: row counts and a total before and after a step. A difference is not always a bug, but it must be explained.\n\n**Report a short list**: one line per test, PASS or FAIL, with the failing count, so a person sees in ten seconds whether to trust today's data.\n\n**Honest note.** This app cannot run dbt. The SQL practicals are tests written as queries; the Python ones evaluate rules over small lists. Running a testing tool on a real table is your \"Use it\" step.\n\n## Diagram\n```diagram\n{\"title\":\"Checks as code, run on every load\",\"nodes\":[{\"id\":\"s\",\"label\":\"New data arrives\",\"side\":\"business\"},{\"id\":\"t1\",\"label\":\"unique, not_null\",\"side\":\"tech\"},{\"id\":\"t2\",\"label\":\"accepted_values\",\"side\":\"tech\"},{\"id\":\"t3\",\"label\":\"relationships\",\"side\":\"tech\"},{\"id\":\"f\",\"label\":\"Freshness: age of newest row\",\"side\":\"tech\"},{\"id\":\"rc\",\"label\":\"Reconcile counts and totals\",\"side\":\"bridge\"},{\"id\":\"rep\",\"label\":\"PASS/FAIL list with counts\",\"side\":\"bridge\"},{\"id\":\"o\",\"label\":\"Owner decides: trust or hold\",\"side\":\"business\"}],\"edges\":[[\"s\",\"t1\"],[\"s\",\"t2\"],[\"s\",\"t3\"],[\"s\",\"f\"],[\"t1\",\"rep\"],[\"t2\",\"rep\"],[\"t3\",\"rep\"],[\"f\",\"rep\"],[\"rc\",\"rep\"],[\"rep\",\"o\"]]}\n```\n\n## Worked example\nOn the practice data, with every figure from a query:\n\n- **unique** on `raw_events.event_id` fails: 240 event ids appear more than once, involving 480 rows.\n- **not_null** on `raw_events.country`: 150 rows have no country. `user_id` and `event_ts` have none missing.\n- **relationships** from `orders` to `customers` fails: 30 orders have no customer.\n- **accepted_values** on `orders.status` with `paid`, `pending`, `refunded` passes, since those are the only three values: 999 paid, 251 pending and 250 refunded.\n- **reconciliation** of orders: 1,500 rows in total, 1,470 with a matching customer. Summing `amount` as stored (currencies are mixed), the total is 661,932.96 and the matched total is 649,036.94, a difference of 12,896.02 that belongs to the 30 orphans.\n\nThe list a person reads: unique FAIL (240), not_null FAIL (150), relationships FAIL (30), accepted_values PASS. That beats \"data looks off\".\n\n## Case\nWhich checks do analytics teams run first?\n```evidence\ncase-de-dbt-data-tests\n```\nThe four generic tests in the dbt page are the same four you write by hand here: uniqueness, missing values, allowed values and references.\n\n## Bridge\n**Technology side:** each test is a query or rule that returns failing rows, runs on every load and prints PASS or FAIL with a count. **Business side:** the owner of the report gets a clear statement of what is wrong and how much, and can decide to hold the report instead of discovering the problem from a reader.\n\n## Try it\nFive practicals follow. SQL: a unique test, a relationships test and a reconciliation row. Python on lists: evaluate test rules into PASS/FAIL lines, and judge freshness from timestamps.\n\n## Say it back\nIn two or three sentences, in your own words: what does it mean for a data test to pass, and why is a PASS/FAIL list with counts better than \"the data looks off\"?\n\n## Use it\nPick the table behind one report you send. Write four tests for it as queries that return bad rows: unique key, not-null columns, allowed values and one reference. Run them before your next send, or write them in dbt's format and run `dbt test`.\n",
+      "quiz": [
+        {
+          "question": "When does a dbt-style data test pass?",
+          "options": [
+            "When it returns at least one row",
+            "When it returns zero failing rows",
+            "When the table has more than 100 rows",
+            "When it runs fast"
+          ],
+          "correct_index": 1,
+          "explanation": "A test selects the bad rows. No bad rows means the assertion holds."
+        },
+        {
+          "question": "Which generic test checks that every customer_id in orders exists in customers?",
+          "options": [
+            "unique",
+            "not_null",
+            "accepted_values",
+            "relationships"
+          ],
+          "correct_index": 3,
+          "explanation": "relationships checks references between tables."
+        },
+        {
+          "question": "What does 'checks as code' add compared with checking by eye?",
+          "options": [
+            "Checks run every time and are reviewed like other changes",
+            "The data becomes correct",
+            "Fewer columns",
+            "Faster hardware"
+          ],
+          "correct_index": 0,
+          "explanation": "Code does not go on leave or forget. It runs on every load."
+        },
+        {
+          "question": "Why does a reconciliation difference need an explanation even if it is not a bug?",
+          "options": [
+            "Because totals are always equal",
+            "Because someone reading the report will ask where the missing amount went",
+            "Because SQL requires it",
+            "It does not need one"
+          ],
+          "correct_index": 1,
+          "explanation": "A known, explained difference is trusted. An unexplained one is not."
+        },
+        {
+          "question": "Freshness of a table means:",
+          "options": [
+            "How many columns it has",
+            "How old its newest row is compared with an agreed limit",
+            "How many users read it",
+            "Its storage size"
+          ],
+          "correct_index": 1,
+          "explanation": "A table can be complete and still be stale if no new data has arrived."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "de-27-e1",
+          "title": "Unique Test on Event IDs",
+          "prompt": "Write the unique test as one summary row: duplicated_ids (event_id values that appear more than once in raw_events) and rows_involved (the total number of rows carrying those ids).",
+          "hint_1": "Group by event_id with HAVING COUNT(*) > 1 in a subquery.",
+          "hint_2": "Outer query: SELECT COUNT(*) AS duplicated_ids, SUM(c) AS rows_involved FROM (that subquery).",
+          "hint_3": "SELECT COUNT(*) AS duplicated_ids, SUM(c) AS rows_involved FROM (SELECT event_id, COUNT(*) AS c FROM raw_events GROUP BY event_id HAVING COUNT(*) > 1)",
+          "solution": "SELECT COUNT(*) AS duplicated_ids, SUM(c) AS rows_involved FROM (SELECT event_id, COUNT(*) AS c FROM raw_events GROUP BY event_id HAVING COUNT(*) > 1)",
+          "evaluation_mode": "exact",
+          "points": 50
+        },
+        {
+          "id": "de-27-e2",
+          "title": "Relationships Test: Orphan Orders",
+          "prompt": "Write the relationships test from orders to customers: return one column named orphan_orders, the number of orders whose customer_id has no row in customers.",
+          "hint_1": "LEFT JOIN customers to orders and keep rows where the customer side is NULL.",
+          "hint_2": "SELECT COUNT(*) AS orphan_orders FROM orders o LEFT JOIN customers c ON c.customer_id = o.customer_id WHERE c.customer_id IS NULL",
+          "hint_3": "SELECT COUNT(*) AS orphan_orders FROM orders o LEFT JOIN customers c ON c.customer_id = o.customer_id WHERE c.customer_id IS NULL",
+          "solution": "SELECT COUNT(*) AS orphan_orders FROM orders o LEFT JOIN customers c ON c.customer_id = o.customer_id WHERE c.customer_id IS NULL",
+          "evaluation_mode": "exact",
+          "points": 50
+        },
+        {
+          "id": "de-27-e3",
+          "title": "Reconcile Orders to Customers",
+          "prompt": "Return ONE row with source_rows (rows in orders), matched_rows (orders with a matching customer), source_total (sum of amount over all orders, rounded to 2 decimals) and matched_total (the same sum over matched orders only, rounded to 2 decimals).",
+          "hint_1": "Use four scalar subqueries in one SELECT.",
+          "hint_2": "The matched figures need JOIN customers c ON c.customer_id = o.customer_id inside their subqueries.",
+          "hint_3": "SELECT (SELECT COUNT(*) FROM orders) AS source_rows, (SELECT COUNT(*) FROM orders o JOIN customers c ON c.customer_id = o.customer_id) AS matched_rows, (SELECT ROUND(SUM(amount),2) FROM orders) AS source_total, (SELECT ROUND(SUM(o.amount),2) FROM orders o JOIN customers c ON c.customer_id = o.customer_id) AS matched_total",
+          "solution": "SELECT (SELECT COUNT(*) FROM orders) AS source_rows, (SELECT COUNT(*) FROM orders o JOIN customers c ON c.customer_id = o.customer_id) AS matched_rows, (SELECT ROUND(SUM(amount),2) FROM orders) AS source_total, (SELECT ROUND(SUM(o.amount),2) FROM orders o JOIN customers c ON c.customer_id = o.customer_id) AS matched_total",
+          "evaluation_mode": "exact",
+          "points": 70
+        },
+        {
+          "id": "de-27-p1",
+          "title": "Run Data Tests Over Rows",
+          "prompt": "`rows` is a list of dicts and `tests` a list of rules: {\"type\": \"unique\"|\"not_null\"|\"accepted_values\", \"column\": name, \"values\": [...] (only for accepted_values)}. Write `run_tests(rows, tests)` returning a list of text lines, one per test in order, `PASS type(column): N failing` or `FAIL ...`, then a final line `PASS=a FAIL=b`. Failing counts: unique = number of values that appear more than once; not_null = rows whose value is None or an empty string; accepted_values = rows whose value is not None and not in `values`. A test passes when its count is 0.",
+          "hint_1": "Collect the column's values with [r.get(col) for r in rows]. Branch on t['type'].",
+          "hint_2": "For unique, count occurrences in a dict and count the values whose count is above 1. Format lines with '%s %s(%s): %d failing'.",
+          "hint_3": "def run_tests(rows, tests):\n    lines = []\n    passed = failed = 0\n    for t in tests:\n        col = t[\"column\"]\n        vals = [r.get(col) for r in rows]\n        if t[\"type\"] == \"unique\":\n            seen = {}\n            for v in vals:\n                seen[v] = seen.get(v, 0) + 1\n            n = sum(1 for c in seen.values() if c > 1)\n        elif t[\"type\"] == \"not_null\":\n            n = sum(1 for v in vals if v is None or v == \"\")\n        else:\n            n = sum(1 for v in vals if v is not None and v not in t[\"values\"])\n        status = \"PASS\" if n == 0 else \"FAIL\"\n        passed += n == 0\n        failed += n != 0\n        lines.append(\"%s %s(%s): %d failing\" % (status, t[\"type\"], col, n))\n    lines.append(\"PASS=%d FAIL=%d\" % (passed, failed))\n    return lines",
+          "solution": "def run_tests(rows, tests):\n    lines = []\n    passed = failed = 0\n    for t in tests:\n        col = t[\"column\"]\n        vals = [r.get(col) for r in rows]\n        if t[\"type\"] == \"unique\":\n            seen = {}\n            for v in vals:\n                seen[v] = seen.get(v, 0) + 1\n            n = sum(1 for c in seen.values() if c > 1)\n        elif t[\"type\"] == \"not_null\":\n            n = sum(1 for v in vals if v is None or v == \"\")\n        else:\n            n = sum(1 for v in vals if v is not None and v not in t[\"values\"])\n        status = \"PASS\" if n == 0 else \"FAIL\"\n        passed += n == 0\n        failed += n != 0\n        lines.append(\"%s %s(%s): %d failing\" % (status, t[\"type\"], col, n))\n    lines.append(\"PASS=%d FAIL=%d\" % (passed, failed))\n    return lines",
+          "evaluation_mode": "python_output",
+          "points": 80,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "rows = [\n    {\"order_id\": 1, \"status\": \"paid\", \"country\": \"Kenya\"},\n    {\"order_id\": 2, \"status\": \"pending\", \"country\": None},\n    {\"order_id\": 2, \"status\": \"shipped\", \"country\": \"Uganda\"},\n    {\"order_id\": 3, \"status\": \"paid\", \"country\": \"\"},\n    {\"order_id\": 4, \"status\": None, \"country\": \"Kenya\"},\n]\ntests = [\n    {\"type\": \"unique\", \"column\": \"order_id\"},\n    {\"type\": \"not_null\", \"column\": \"country\"},\n    {\"type\": \"accepted_values\", \"column\": \"status\", \"values\": [\"paid\", \"pending\", \"refunded\"]},\n    {\"type\": \"not_null\", \"column\": \"order_id\"},\n]",
+            "check": "for line in run_tests(rows, tests):\n    print(line)\nprint(run_tests([], [{\"type\": \"unique\", \"column\": \"x\"}]))",
+            "starter": "# rows and tests are already defined. Write run_tests(rows, tests) below.\n",
+            "output": "FAIL unique(order_id): 1 failing\nFAIL not_null(country): 2 failing\nFAIL accepted_values(status): 1 failing\nPASS not_null(order_id): 0 failing\nPASS=1 FAIL=3\n['PASS unique(x): 0 failing', 'PASS=1 FAIL=0']",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "de-27-p2",
+          "title": "Judge Freshness",
+          "prompt": "Timestamps are text like '2025-01-30 23:44:25'. Write `freshness(latest, now, max_age_hours)` that computes the age of the newest row in hours (now minus latest). If the age is at most max_age_hours return `fresh (X.X h old)`, otherwise `STALE (X.X h old, limit N h)`, with the age to one decimal and N the limit as a whole number.",
+          "hint_1": "datetime.strptime(text, '%Y-%m-%d %H:%M:%S') turns the text into a datetime.",
+          "hint_2": "Subtract the two datetimes and use .total_seconds() / 3600 for hours.",
+          "hint_3": "from datetime import datetime\n\ndef freshness(latest, now, max_age_hours):\n    fmt = \"%Y-%m-%d %H:%M:%S\"\n    age = (datetime.strptime(now, fmt) - datetime.strptime(latest, fmt)).total_seconds() / 3600\n    if age <= max_age_hours:\n        return \"fresh (%.1f h old)\" % age\n    return \"STALE (%.1f h old, limit %d h)\" % (age, max_age_hours)",
+          "solution": "from datetime import datetime\n\ndef freshness(latest, now, max_age_hours):\n    fmt = \"%Y-%m-%d %H:%M:%S\"\n    age = (datetime.strptime(now, fmt) - datetime.strptime(latest, fmt)).total_seconds() / 3600\n    if age <= max_age_hours:\n        return \"fresh (%.1f h old)\" % age\n    return \"STALE (%.1f h old, limit %d h)\" % (age, max_age_hours)",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(freshness(\"2025-01-30 23:44:25\", \"2025-01-31 08:00:00\", 24))\nprint(freshness(\"2025-01-28 12:00:00\", \"2025-01-31 08:00:00\", 24))\nprint(freshness(\"2025-01-30 08:00:00\", \"2025-01-31 08:00:00\", 24))",
+            "starter": "# Write freshness(latest, now, max_age_hours) below.\nfrom datetime import datetime\n",
+            "output": "fresh (8.3 h old)\nSTALE (68.0 h old, limit 24 h)\nfresh (24.0 h old)",
+            "must_have": [
+              "def ",
+              "datetime"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "de-duckdb-elt",
+      "title": "Lab: DuckDB and ELT on Files, No Server",
+      "description": "Analyse files larger than a spreadsheet with an embedded SQL database, and load first, transform with SQL second",
+      "level": "advanced",
+      "prerequisites": [
+        "de-observability"
+      ],
+      "estimated_min": 45,
+      "sort_order": 27,
+      "theory_md": "## Hook\nImagine a county health office whose monthly visit export is too large for Excel to open comfortably. It has no database server and no IT team to set one up. The analyst must group, filter and join that file on the laptop she already has. Between Excel and a full data platform there is a gap, and an embedded analytical database fills it.\n\n## Predict\nYou have a large CSV and a laptop with no database installed, and you want a quick group-by over every row. Which will be hardest: reading the file, running the group-by or setting up the software, and why?\n\n## Plain words\n**DuckDB** is a database that runs inside your own program instead of as a separate server. The documentation says that, by default, \"DuckDB does not run as a separate process but is completely embedded within a host process\", that it is designed for analytical queries (OLAP), and that it uses a columnar-vectorized engine that processes a large batch of values in one operation. It speaks SQL. You use it from Python, from a command line or from other tools, without administering a server.\n\n**Reading files directly.** Its documentation shows a CSV can be queried by naming the file:\n```sql\nSELECT * FROM 'flights.csv';\nSELECT * FROM read_csv('flights.csv');\n```\nOptions are set in the function, for example `read_csv('flights.csv', delim = '|', header = true)`, and the docs say auto-detection is on by default, so options you do not set are inferred. Parquet works the same way: `SELECT * FROM 'test.parquet';`, or `read_parquet('test.parq')` when the extension is not `.parquet`.\n\n**Writing files.** The documentation shows:\n```sql\nCOPY (SELECT * FROM tbl) TO 'result-snappy.parquet' (FORMAT parquet);\nCOPY tbl TO 'result-zstd.parquet' (FORMAT parquet, COMPRESSION zstd);\n```\n\n**ELT versus ETL.** In ETL you transform before loading. In **ELT** you load the raw data first and transform with SQL where it sits. With files that works well: land the raw file unchanged, then write SQL that builds the clean and summary tables from it. If a rule is wrong, you rerun the SQL on the same raw file.\n\n**When it fits.** One person analysing files on one machine. When many people need one shared, always-on database, you want a server.\n\n**Honest note.** This app cannot run DuckDB; the SQL practicals run in SQLite. Their GROUP BY, window functions and CTEs also work in DuckDB, but the file-reading statements cannot run here, so the Python practicals build them as text. Querying a real file is your \"Use it\" step.\n\n## Diagram\n```diagram\n{\"title\":\"ELT with files and no server\",\"nodes\":[{\"id\":\"f\",\"label\":\"Raw CSV exports, kept as is\",\"side\":\"business\"},{\"id\":\"r\",\"label\":\"Query the file directly\",\"side\":\"tech\"},{\"id\":\"c\",\"label\":\"Clean with SQL: newest per id\",\"side\":\"tech\"},{\"id\":\"m\",\"label\":\"Summary tables\",\"side\":\"tech\"},{\"id\":\"p\",\"label\":\"COPY to Parquet\",\"side\":\"tech\"},{\"id\":\"rep\",\"label\":\"Chart or report\",\"side\":\"business\"},{\"id\":\"re\",\"label\":\"Rule wrong? Rerun on raw\",\"side\":\"bridge\"}],\"edges\":[[\"f\",\"r\"],[\"r\",\"c\"],[\"c\",\"m\"],[\"m\",\"p\"],[\"m\",\"rep\"],[\"re\",\"c\"]]}\n```\n\n## Worked example\nThe practice table `raw_events` stands in for a large file. It has 3,240 rows, with 643,504 KB of `payload_kb` in total (average 198.6). By source system:\n\n- `web`: 1,243 rows, 243,076 KB, which is 37.8 percent of the payload.\n- `ios`: 675 rows, 139,473 KB (21.7 percent).\n- `partner_api`: 676 rows, 135,541 KB (21.1 percent).\n- `android`: 646 rows, 125,414 KB (19.5 percent).\n\nThat is the extract-and-load step done: raw rows, untouched, grouped for a first look. The transform step then keeps the newest delivery of each `event_id`, and counts events by source and type. The five biggest groups are `web` `page_view` 503, `web` `click` 325, `partner_api` `page_view` 274, `android` `page_view` 258 and `ios` `page_view` 247.\n\nIn DuckDB you would point at the file with `SELECT * FROM 'events.csv';`, check the columns it detected, run the same SQL, then `COPY` the result to Parquet.\n\n## Case\nWhat does an embedded analytical database say about itself?\n```evidence\ncase-de-duckdb-why\n```\nIts page describes the choice in your lab: analytical SQL embedded in your own process, with files such as Parquet read where they sit.\n\n## Bridge\n**Technology side:** DuckDB runs inside your process, reads CSV and Parquet by name, uses SQL and writes results with `COPY`. **Business side:** a small team can analyse files too big for Excel without buying or running a database server, and every step is a SQL file that a colleague can rerun.\n\n## Try it\nFive practicals follow. SQL, on SQLite standing in for the file: payload per source system, each source's share of the payload and the biggest groups in the cleaned events. Python on text: build the DuckDB statement that reads a file (CSV or Parquet) and the one that copies a query to Parquet.\n\n## Say it back\nIn two or three sentences, in your own words: what does it mean that DuckDB is embedded, and how is ELT different from ETL?\n\n## Use it\nTake one CSV you work with that is slow in Excel. On your laptop, install DuckDB following its documentation, run `SELECT * FROM 'yourfile.csv' LIMIT 5;`, then write the group-by you wanted. Save the SQL in a file beside the CSV and note how long the query took.\n",
+      "quiz": [
+        {
+          "question": "What does 'embedded' mean for DuckDB?",
+          "options": [
+            "It needs a dedicated server machine",
+            "It runs inside the host process, with no separate server",
+            "It only works inside Excel",
+            "It stores data only in memory"
+          ],
+          "correct_index": 1,
+          "explanation": "The documentation says DuckDB by default is completely embedded within a host process."
+        },
+        {
+          "question": "What kind of queries is DuckDB designed for?",
+          "options": [
+            "Many tiny transactional updates",
+            "Analytical queries (OLAP) that scan and aggregate many rows",
+            "Image editing",
+            "Sending email"
+          ],
+          "correct_index": 1,
+          "explanation": "It is designed for analytical workloads, using a columnar-vectorized engine."
+        },
+        {
+          "question": "In ELT, what comes before the transform?",
+          "options": [
+            "Nothing, you transform first",
+            "Loading the raw data",
+            "Deleting the source",
+            "Sorting alphabetically"
+          ],
+          "correct_index": 1,
+          "explanation": "ELT loads first and transforms with SQL where the data sits, so a wrong rule can be rerun on the raw data."
+        },
+        {
+          "question": "How does DuckDB's documentation show a CSV can be read?",
+          "options": [
+            "Only through an import wizard",
+            "SELECT * FROM 'flights.csv' or read_csv('flights.csv')",
+            "Only after converting to Excel",
+            "It cannot read CSV"
+          ],
+          "correct_index": 1,
+          "explanation": "Both the file-name form and the read_csv function are shown."
+        },
+        {
+          "question": "When is a server database a better choice than DuckDB?",
+          "options": [
+            "One person analysing a file",
+            "Many people need one shared, always-on database",
+            "Never",
+            "A one-off chart"
+          ],
+          "correct_index": 1,
+          "explanation": "An embedded database suits single-user analysis; shared multi-user work needs a server."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "de-28-e1",
+          "title": "First Look: Payload by Source",
+          "prompt": "Group raw_events by source_system and return source_system, rows_n (count) and total_kb (sum of payload_kb), sorted by total_kb descending, then source_system.",
+          "hint_1": "COUNT(*) and SUM(payload_kb), grouped by source_system.",
+          "hint_2": "ORDER BY total_kb DESC, source_system.",
+          "hint_3": "SELECT source_system, COUNT(*) AS rows_n, SUM(payload_kb) AS total_kb FROM raw_events GROUP BY source_system ORDER BY total_kb DESC, source_system",
+          "solution": "SELECT source_system, COUNT(*) AS rows_n, SUM(payload_kb) AS total_kb FROM raw_events GROUP BY source_system ORDER BY total_kb DESC, source_system",
+          "evaluation_mode": "exact",
+          "points": 40
+        },
+        {
+          "id": "de-28-e2",
+          "title": "Share of Payload by Source",
+          "prompt": "Return source_system and pct_of_payload: that source's share of the total payload_kb of all raw_events, in percent rounded to 1 decimal. Sort by pct_of_payload descending, then source_system.",
+          "hint_1": "The total is a scalar subquery: (SELECT SUM(payload_kb) FROM raw_events).",
+          "hint_2": "ROUND(100.0 * SUM(payload_kb) / (SELECT SUM(payload_kb) FROM raw_events), 1).",
+          "hint_3": "SELECT source_system, ROUND(100.0 * SUM(payload_kb) / (SELECT SUM(payload_kb) FROM raw_events), 1) AS pct_of_payload FROM raw_events GROUP BY source_system ORDER BY pct_of_payload DESC, source_system",
+          "solution": "SELECT source_system, ROUND(100.0 * SUM(payload_kb) / (SELECT SUM(payload_kb) FROM raw_events), 1) AS pct_of_payload FROM raw_events GROUP BY source_system ORDER BY pct_of_payload DESC, source_system",
+          "evaluation_mode": "exact",
+          "points": 60
+        },
+        {
+          "id": "de-28-e3",
+          "title": "Transform: Biggest Source and Type Groups",
+          "prompt": "Keep only the newest delivery of each event_id (by ingested_at), then count events by source_system and event_type. Return source_system, event_type and events for the five biggest groups, sorted by events descending, then source_system, then event_type.",
+          "hint_1": "Deduplicate with ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingested_at DESC) in a CTE.",
+          "hint_2": "Filter rn = 1, GROUP BY source_system, event_type, ORDER BY events DESC, source_system, event_type, LIMIT 5.",
+          "hint_3": "WITH clean AS (SELECT source_system, event_type, ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingested_at DESC) AS rn FROM raw_events) SELECT source_system, event_type, COUNT(*) AS events FROM clean WHERE rn = 1 GROUP BY source_system, event_type ORDER BY events DESC, source_system, event_type LIMIT 5",
+          "solution": "WITH clean AS (SELECT source_system, event_type, ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingested_at DESC) AS rn FROM raw_events) SELECT source_system, event_type, COUNT(*) AS events FROM clean WHERE rn = 1 GROUP BY source_system, event_type ORDER BY events DESC, source_system, event_type LIMIT 5",
+          "evaluation_mode": "exact",
+          "points": 70
+        },
+        {
+          "id": "de-28-p1",
+          "title": "Build the Statement That Reads a File",
+          "prompt": "Write `build_read(path, delim=None, header=None)` returning one DuckDB statement as text. A path ending in `.parquet` gives `SELECT * FROM 'PATH';`. A path ending in `.parq` gives `SELECT * FROM read_parquet('PATH');`. A `.csv` path with no options gives `SELECT * FROM 'PATH';`; with options it gives `SELECT * FROM read_csv('PATH', delim = '|', header = true);` listing only the options given, delim first, header second (header true/false written as `true`/`false`). Any other extension raises ValueError('unsupported file').",
+          "hint_1": "Check the ending with path.endswith(...). Build a list of option strings for the CSV case and join them with ', '.",
+          "hint_2": "Options: \"delim = '\" + delim + \"'\" and \"header = \" + (\"true\" if header else \"false\"). Test header with 'is not None' because False is a valid value.",
+          "hint_3": "def build_read(path, delim=None, header=None):\n    if path.endswith(\".parquet\"):\n        return \"SELECT * FROM '\" + path + \"';\"\n    if path.endswith(\".parq\"):\n        return \"SELECT * FROM read_parquet('\" + path + \"');\"\n    if not path.endswith(\".csv\"):\n        raise ValueError(\"unsupported file\")\n    opts = []\n    if delim is not None:\n        opts.append(\"delim = '\" + delim + \"'\")\n    if header is not None:\n        opts.append(\"header = \" + (\"true\" if header else \"false\"))\n    if not opts:\n        return \"SELECT * FROM '\" + path + \"';\"\n    return \"SELECT * FROM read_csv('\" + path + \"', \" + \", \".join(opts) + \");\"",
+          "solution": "def build_read(path, delim=None, header=None):\n    if path.endswith(\".parquet\"):\n        return \"SELECT * FROM '\" + path + \"';\"\n    if path.endswith(\".parq\"):\n        return \"SELECT * FROM read_parquet('\" + path + \"');\"\n    if not path.endswith(\".csv\"):\n        raise ValueError(\"unsupported file\")\n    opts = []\n    if delim is not None:\n        opts.append(\"delim = '\" + delim + \"'\")\n    if header is not None:\n        opts.append(\"header = \" + (\"true\" if header else \"false\"))\n    if not opts:\n        return \"SELECT * FROM '\" + path + \"';\"\n    return \"SELECT * FROM read_csv('\" + path + \"', \" + \", \".join(opts) + \");\"",
+          "evaluation_mode": "python_output",
+          "points": 70,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(build_read(\"events.csv\"))\nprint(build_read(\"events.csv\", delim=\"|\", header=True))\nprint(build_read(\"events.csv\", header=False))\nprint(build_read(\"x.parquet\"))\nprint(build_read(\"x.parq\"))\ntry:\n    build_read(\"x.xlsx\")\nexcept ValueError as e:\n    print(\"error:\", e)",
+            "starter": "# Write build_read(path, delim=None, header=None) below.\n",
+            "output": "SELECT * FROM 'events.csv';\nSELECT * FROM read_csv('events.csv', delim = '|', header = true);\nSELECT * FROM read_csv('events.csv', header = false);\nSELECT * FROM 'x.parquet';\nSELECT * FROM read_parquet('x.parq');\nerror: unsupported file",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "de-28-p2",
+          "title": "Build the COPY to Parquet Statement",
+          "prompt": "Write `build_copy(source, path, compression=None)` returning `COPY SOURCE TO 'PATH' (FORMAT parquet);`, or `... (FORMAT parquet, COMPRESSION zstd);` when a compression name is given. SOURCE is a table name used as is; if it starts with SELECT (any letter case) it is a query: remove any trailing semicolon and wrap it in parentheses.",
+          "hint_1": "Start options as 'FORMAT parquet' and add ', COMPRESSION ' + compression only when given.",
+          "hint_2": "For a query: source.strip().rstrip(';') wrapped as '(' + ... + ')'. Check the start with .upper().startswith('SELECT').",
+          "hint_3": "def build_copy(source, path, compression=None):\n    options = \"FORMAT parquet\"\n    if compression:\n        options += \", COMPRESSION \" + compression\n    if source.strip().upper().startswith(\"SELECT\"):\n        source = \"(\" + source.strip().rstrip(\";\") + \")\"\n    return \"COPY \" + source + \" TO '\" + path + \"' (\" + options + \");\"",
+          "solution": "def build_copy(source, path, compression=None):\n    options = \"FORMAT parquet\"\n    if compression:\n        options += \", COMPRESSION \" + compression\n    if source.strip().upper().startswith(\"SELECT\"):\n        source = \"(\" + source.strip().rstrip(\";\") + \")\"\n    return \"COPY \" + source + \" TO '\" + path + \"' (\" + options + \");\"",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(build_copy(\"tbl\", \"result-zstd.parquet\", \"zstd\"))\nprint(build_copy(\"SELECT * FROM tbl;\", \"result-snappy.parquet\"))\nprint(build_copy(\"select id from t where id > 5\", \"ids.parquet\", \"zstd\"))",
+            "starter": "# Write build_copy(source, path, compression=None) below.\n",
+            "output": "COPY tbl TO 'result-zstd.parquet' (FORMAT parquet, COMPRESSION zstd);\nCOPY (SELECT * FROM tbl) TO 'result-snappy.parquet' (FORMAT parquet);\nCOPY (select id from t where id > 5) TO 'ids.parquet' (FORMAT parquet, COMPRESSION zstd);",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "de-cloud-tour",
+      "title": "Lab: A Tour of Lakehouses and Free Cloud Tiers",
+      "description": "Cloud storage basics, the lakehouse idea and how to try Microsoft Fabric and Databricks on free tiers, with the arithmetic you need first",
+      "level": "advanced",
+      "prerequisites": [
+        "de-duckdb-elt"
+      ],
+      "estimated_min": 45,
+      "sort_order": 28,
+      "theory_md": "## Hook\nImagine a small Nairobi data team whose laptop disks fill with exports, whose analyst holds the only copy of last year's data, and whose manager asks, \"Should we move this to the cloud?\" The honest answer starts with questions, not a product name: what would we store, who reads it, what does each unit cost and what happens when the free period ends? This tour lets you practise those questions on free tiers before you spend money.\n\n## Predict\nYou can keep a raw export on a laptop, a shared drive or cloud storage. Which of the three most needs a decision about who may read it, and which about what happens when you stop paying?\n\n## Plain words\n**Cloud storage** (object storage) keeps files in named containers. You manage no disks; you pay for space and for reading and writing. Three habits matter from the start:\n\n- **Naming and layout.** Files are found by path, so put the date or source in the path, for example `events/year=2025/month=01/day=14/part-0001.parquet`. This lesson calls that a folder convention. It lets a tool read only the days it needs.\n- **Access.** Decide who can read, who can write and who can delete before the first upload. Raw data often holds personal details.\n- **Lifecycle and cost.** Know how big the data is and how it grows, and what you pay for storage versus for use. Free tiers are for learning, and they end or have quotas.\n\n**Lakehouse** is a term for keeping tables as open-format files in cloud storage and adding table features on top, so analysts can run SQL on the files engineers load. It joins a cheap lake of files with a managed warehouse. Parquet, from the formats lesson, is the usual file format.\n\n**Platforms with free ways to try.** Microsoft's documentation says the Fabric trial capacity gives free access for 60 days, as an F4 capacity (4 capacity units) or an F64 capacity (64 capacity units), with up to 1 TB of data in OneLake. Databricks also offers a free edition for learning. Offers change, so read the current terms page before you rely on one.\n\n**What to compare.** Compare four things, not logos: where the data lives, how you load it, what SQL or Python you can run, and what happens when the trial ends, including how you export your work. Size, growth per month and request counts are arithmetic you can do before paying.\n\n**Honest note.** This app cannot reach any cloud service. The practicals use SQLite and plain Python on text. Signing up for a free tier is your \"Use it\" step.\n\n## Diagram\n```diagram\n{\"title\":\"A first lakehouse-style flow in the cloud\",\"nodes\":[{\"id\":\"src\",\"label\":\"Exports and API data\",\"side\":\"business\"},{\"id\":\"raw\",\"label\":\"Cloud storage: raw files\",\"side\":\"tech\"},{\"id\":\"tab\",\"label\":\"Open-format tables (Parquet)\",\"side\":\"tech\"},{\"id\":\"sql\",\"label\":\"SQL and Python on the same files\",\"side\":\"tech\"},{\"id\":\"gov\",\"label\":\"Access rules and naming\",\"side\":\"bridge\"},{\"id\":\"cost\",\"label\":\"Size, growth and trial end date\",\"side\":\"bridge\"},{\"id\":\"rep\",\"label\":\"Dashboards for the business\",\"side\":\"business\"}],\"edges\":[[\"src\",\"raw\"],[\"raw\",\"tab\"],[\"tab\",\"sql\"],[\"sql\",\"rep\"],[\"gov\",\"raw\"],[\"cost\",\"raw\"]]}\n```\n\n## Worked example\nUsing the practice data to practise the arithmetic you will need:\n\n- The `raw_events` table holds 643,504 KB of payload in total. By source system that is `web` 237.4 MB, `ios` 136.2 MB, `partner_api` 132.4 MB and `android` 122.5 MB (KB divided by 1,024, one decimal).\n- The `llm_requests` table, which looks like a cloud usage bill, has 2,000 requests costing 46.98 USD in total. By model: `frontier-large` 290 requests and 29.81 USD, `balanced-medium` 573 and 12.11, `fast-small` 879 and 4.97, `embed-v2` 258 and 0.08. The model with 14.5 percent of requests (290 of 2,000) carries 63.5 percent of the cost, so cost control starts there. (The four rounded costs add to 46.97 because of rounding.)\n\nFor the trial clock, take the 60 days from Microsoft's page and a hypothetical start of 2026-12-01. Counting day one as the start, the last day is 2027-01-29, so on 2026-12-20 there are 41 days left. Put the end date in your calendar the day you start.\n\n## Case\nWhat does a vendor's free trial actually include?\n```evidence\ncase-de-fabric-trial\n```\nIt is a good model for your own checklist: a named capacity size, a storage allowance and a fixed number of days, all of which you can plan around.\n\n## Bridge\n**Technology side:** raw files in cloud storage with a clear path convention, open-format tables on top, SQL and Python over the same files, and access rules set before the first upload. **Business side:** the manager gets a cost and an end date before committing, and the team can leave with its data because it stayed in open formats.\n\n## Try it\nFive practicals follow. SQL: payload per source in MB, and cost per model. Python on text: a storage path from a timestamp, a readable size from bytes, and the days left in a 60-day trial.\n\n## Say it back\nIn two or three sentences, in your own words: what is a lakehouse, and which three things would you check before moving a team's data to a free cloud tier?\n\n## Use it\nChoose one free tier (Fabric trial or Databricks free edition) and read its current terms. Write down the quota, the end date and how you would export your work. Upload one small, non-sensitive file using this lesson's path convention, run one SQL query on it and put the end date in your calendar.\n",
+      "quiz": [
+        {
+          "question": "Why put the date in a storage path such as events/year=2025/month=01/day=14/?",
+          "options": [
+            "Clouds require it",
+            "A tool can read only the days it needs and people can find files",
+            "It encrypts the file",
+            "It makes files smaller"
+          ],
+          "correct_index": 1,
+          "explanation": "A consistent folder convention lets tools and people locate and select data by path."
+        },
+        {
+          "question": "According to Microsoft's page, how long does the Fabric trial capacity last?",
+          "options": [
+            "7 days",
+            "30 days",
+            "60 days",
+            "1 year"
+          ],
+          "correct_index": 2,
+          "explanation": "The page says the trial capacity lasts 60 days unless you cancel it earlier."
+        },
+        {
+          "question": "What is a lakehouse, in this lesson's words?",
+          "options": [
+            "A physical building for servers",
+            "Tables kept as open-format files in cheap cloud storage with table features on top",
+            "A spreadsheet add-in",
+            "A type of backup tape"
+          ],
+          "correct_index": 1,
+          "explanation": "It combines a lake of files with warehouse-style tables, so SQL runs on the same files."
+        },
+        {
+          "question": "Why compare 'what happens when the trial ends' before you start?",
+          "options": [
+            "To choose a logo",
+            "To know how you will export your work and what it costs afterwards",
+            "It is required by SQL",
+            "Trials never end"
+          ],
+          "correct_index": 1,
+          "explanation": "Free tiers have limits and end dates. Planning the exit keeps your data and work yours."
+        },
+        {
+          "question": "In the practice llm_requests data, what does it mean that one model has 14.5 percent of requests but 63.5 percent of cost?",
+          "options": [
+            "Costs are random",
+            "A small share of the usage drives most of the bill, so cost control starts there",
+            "The data has duplicates",
+            "Requests are free"
+          ],
+          "correct_index": 1,
+          "explanation": "Cost is concentrated in one model, so changing how that model is used has the biggest effect."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "de-29-e1",
+          "title": "Payload in MB by Source",
+          "prompt": "From raw_events return source_system and payload_mb: the sum of payload_kb divided by 1024, rounded to 1 decimal. Sort by payload_mb descending, then source_system.",
+          "hint_1": "Divide by 1024.0 (with the decimal point) so SQLite does not use whole-number division.",
+          "hint_2": "ROUND(SUM(payload_kb) / 1024.0, 1) AS payload_mb, GROUP BY source_system.",
+          "hint_3": "SELECT source_system, ROUND(SUM(payload_kb) / 1024.0, 1) AS payload_mb FROM raw_events GROUP BY source_system ORDER BY payload_mb DESC, source_system",
+          "solution": "SELECT source_system, ROUND(SUM(payload_kb) / 1024.0, 1) AS payload_mb FROM raw_events GROUP BY source_system ORDER BY payload_mb DESC, source_system",
+          "evaluation_mode": "exact",
+          "points": 50
+        },
+        {
+          "id": "de-29-e2",
+          "title": "Usage Bill by Model",
+          "prompt": "From llm_requests return model, requests (count) and cost_usd (sum of cost_usd rounded to 2 decimals), sorted by cost_usd descending, then model.",
+          "hint_1": "GROUP BY model with COUNT(*) and SUM(cost_usd).",
+          "hint_2": "ROUND(SUM(cost_usd), 2) AS cost_usd and ORDER BY cost_usd DESC, model.",
+          "hint_3": "SELECT model, COUNT(*) AS requests, ROUND(SUM(cost_usd), 2) AS cost_usd FROM llm_requests GROUP BY model ORDER BY cost_usd DESC, model",
+          "solution": "SELECT model, COUNT(*) AS requests, ROUND(SUM(cost_usd), 2) AS cost_usd FROM llm_requests GROUP BY model ORDER BY cost_usd DESC, model",
+          "evaluation_mode": "exact",
+          "points": 50
+        },
+        {
+          "id": "de-29-p1",
+          "title": "Build a Storage Path",
+          "prompt": "Write `partition_path(dataset, ts, part=1)` returning a path like `events/year=2025/month=01/day=14/part-0001.parquet` from a timestamp text 'YYYY-MM-DD HH:MM:SS'. The part number is written with four digits, zero-padded. Keep the month and day as two digits.",
+          "hint_1": "Split the timestamp on the space, then split the date on '-'.",
+          "hint_2": "'%04d' % part gives the zero-padded part number.",
+          "hint_3": "def partition_path(dataset, ts, part=1):\n    date, _ = ts.split(\" \")\n    y, m, d = date.split(\"-\")\n    return \"%s/year=%s/month=%s/day=%s/part-%04d.parquet\" % (dataset, y, m, d, part)",
+          "solution": "def partition_path(dataset, ts, part=1):\n    date, _ = ts.split(\" \")\n    y, m, d = date.split(\"-\")\n    return \"%s/year=%s/month=%s/day=%s/part-%04d.parquet\" % (dataset, y, m, d, part)",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(partition_path(\"events\", \"2025-01-14 22:09:36\"))\nprint(partition_path(\"orders\", \"2025-11-02 00:00:01\", 12))",
+            "starter": "# Write partition_path(dataset, ts, part=1) below.\n",
+            "output": "events/year=2025/month=01/day=14/part-0001.parquet\norders/year=2025/month=11/day=02/part-0012.parquet",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "de-29-p2",
+          "title": "Readable Sizes",
+          "prompt": "Write `human_size(n)` turning a number of bytes into text using steps of 1,024: below 1,024 it is `N B` (a whole number); otherwise one decimal and the unit KB, MB, GB or TB, such as `1.5 KB`. Never go beyond TB.",
+          "hint_1": "Divide by 1024 repeatedly while the value is at least 1024 and a larger unit exists.",
+          "hint_2": "Keep an index into the list of units. Use '%d B' for bytes and '%.1f %s' for the others.",
+          "hint_3": "def human_size(n):\n    units = [\"B\", \"KB\", \"MB\", \"GB\", \"TB\"]\n    size = float(n)\n    i = 0\n    while size >= 1024 and i < len(units) - 1:\n        size /= 1024\n        i += 1\n    if i == 0:\n        return \"%d B\" % n\n    return \"%.1f %s\" % (size, units[i])",
+          "solution": "def human_size(n):\n    units = [\"B\", \"KB\", \"MB\", \"GB\", \"TB\"]\n    size = float(n)\n    i = 0\n    while size >= 1024 and i < len(units) - 1:\n        size /= 1024\n        i += 1\n    if i == 0:\n        return \"%d B\" % n\n    return \"%.1f %s\" % (size, units[i])",
+          "evaluation_mode": "python_output",
+          "points": 50,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "for n in [0, 512, 1024, 643504 * 1024, 1536, 5 * 1024 ** 3, 2 * 1024 ** 4]:\n    print(human_size(n))",
+            "starter": "# Write human_size(n) below.\n",
+            "output": "0 B\n512 B\n1.0 KB\n628.4 MB\n1.5 KB\n5.0 GB\n2.0 TB",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "de-29-p3",
+          "title": "Days Left in a Trial",
+          "prompt": "A trial lasts `length` days (default 60) and day one is the start date, so the last day is start + length - 1. Write `trial_days_left(start, today, length=60)` for dates written 'YYYY-MM-DD'. The days left include today and the last day: on the start date a 60-day trial has 60 days left. Return `N days left, last day YYYY-MM-DD`. After the last day return `ended on YYYY-MM-DD` (that last day).",
+          "hint_1": "date.fromisoformat('2026-12-01') makes a date. timedelta(days=k) adds days.",
+          "hint_2": "end = start + timedelta(days=length - 1); left = (end - today).days + 1. Negative means ended.",
+          "hint_3": "from datetime import date, timedelta\n\ndef trial_days_left(start, today, length=60):\n    s = date.fromisoformat(start)\n    t = date.fromisoformat(today)\n    end = s + timedelta(days=length - 1)\n    left = (end - t).days + 1\n    if left < 0:\n        return \"ended on \" + end.isoformat()\n    return \"%d days left, last day %s\" % (left, end.isoformat())",
+          "solution": "from datetime import date, timedelta\n\ndef trial_days_left(start, today, length=60):\n    s = date.fromisoformat(start)\n    t = date.fromisoformat(today)\n    end = s + timedelta(days=length - 1)\n    left = (end - t).days + 1\n    if left < 0:\n        return \"ended on \" + end.isoformat()\n    return \"%d days left, last day %s\" % (left, end.isoformat())",
+          "evaluation_mode": "python_output",
+          "points": 60,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(trial_days_left(\"2026-12-01\", \"2026-12-20\"))\nprint(trial_days_left(\"2026-12-01\", \"2026-12-01\"))\nprint(trial_days_left(\"2026-12-01\", \"2026-12-30\"))\nprint(trial_days_left(\"2026-12-01\", \"2027-02-15\"))",
+            "starter": "# Write trial_days_left(start, today, length=60) below.\nfrom datetime import date, timedelta\n",
+            "output": "41 days left, last day 2027-01-29\n60 days left, last day 2027-01-29\n31 days left, last day 2027-01-29\nended on 2027-01-29",
+            "must_have": [
+              "def ",
+              "date"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "de-capstone",
       "title": "Capstone: The Executive Data Platform Scorecard",
       "description": "Bring everything together: build the numbers a CEO reads on Monday morning",
@@ -2373,7 +3629,7 @@
         "de-scale"
       ],
       "estimated_min": 50,
-      "sort_order": 21,
+      "sort_order": 29,
       "theory_md": "## Hook\nThe CEO asks one question: \"Can I trust our numbers?\" You cannot answer it with fifty tables. You answer it with a handful of trust metrics beside the headline figures, so the reader knows how much weight each number deserves. This capstone puts the whole course to work on that question.\n\n## Predict\nBefore you run anything, commit to a guess: in the practice data there are 1,500 orders and 3,240 event rows. How many of the orders will have no matching customer, and how many of the event rows will be repeated deliveries?\n\n## Plain words\nYou now have the full toolkit: profiling, deduplication, integrity checks, incremental loading, modeling, trend analysis, observability, AI data quality and governance. The capstone asks you to combine them the way a platform lead does.\n\n**The scorecard idea.** Executives do not want fifty tables. They want a handful of **trust metrics** next to the headline numbers. A good scorecard answers:\n1. **Is the pipeline reliable?** success rate, average duration, volume.\n2. **Is the data clean?** duplicates removed, orphans found.\n3. **Is the headline number right?** revenue computed on clean, joined data.\n\n**Building blocks you will combine.**\n```sql\n-- dedupe first (Lesson 3), then aggregate\nWITH clean AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingested_at DESC) AS rn\n  FROM raw_events\n)\nSELECT event_type, COUNT(*) FROM clean WHERE rn = 1 AND country IS NOT NULL GROUP BY event_type;\n```\n```sql\n-- several independent measures in one row using scalar subqueries\nSELECT\n  (SELECT COUNT(*) FROM pipeline_runs WHERE status = 'failed') AS failed_runs,\n  (SELECT COUNT(*) - COUNT(DISTINCT event_id) FROM raw_events) AS duplicate_events;\n```\nScalar subqueries each return one value, so they can sit side by side in a single result row: a classic way to build a KPI strip.\n\n**A mini pipeline in Python.** Reject bad rows first, then remove repeated deliveries among the valid rows, then count by type:\n```python\nimport re\n\nPATTERN = re.compile(r\"^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$\")\n\ndef run_pipeline(raw):\n    seen = set()\n    rejected = duplicates = 0\n    by_type = {}\n    for r in raw:\n        if not r.get(\"user\") or not PATTERN.match(str(r.get(\"event_ts\") or \"\")):\n            rejected += 1\n            continue\n        if r[\"event_id\"] in seen:\n            duplicates += 1\n            continue\n        seen.add(r[\"event_id\"])\n        by_type[r[\"type\"]] = by_type.get(r[\"type\"], 0) + 1\n    return {\"loaded\": len(seen), \"rejected\": rejected, \"duplicates\": duplicates, \"by_type\": by_type}\n```\n\n**Working method.**\n1. Write the smallest query that returns the right shape.\n2. Check one number by hand (a small filter, a `LIMIT`).\n3. Combine, then re-check that the totals still make sense.\n\n## Diagram\n```diagram\n{\"title\":\"Trust metrics beside the headline\",\"nodes\":[{\"id\":\"a\",\"label\":\"Raw events and orders\",\"side\":\"business\"},{\"id\":\"b\",\"label\":\"Dedupe, reject bad rows\",\"side\":\"tech\"},{\"id\":\"c\",\"label\":\"Join checks: orphans\",\"side\":\"tech\"},{\"id\":\"d\",\"label\":\"Revenue on clean, joined data\",\"side\":\"bridge\"},{\"id\":\"e\",\"label\":\"Run log: success, duration, failures\",\"side\":\"tech\"},{\"id\":\"f\",\"label\":\"Scorecard: Can I trust our numbers?\",\"side\":\"business\"}],\"edges\":[[\"a\",\"b\"],[\"b\",\"c\"],[\"c\",\"d\"],[\"d\",\"f\"],[\"e\",\"f\"]]}\n```\n\n## Worked example\nOn the practice data (generated CSVs), the Monday morning KPI strip in one row is:\n\n- `paid_revenue` 440,078.94 (paid orders with a matching customer, amounts added as stored in mixed currencies),\n- `orphan_orders` 30,\n- `duplicate_events` 240,\n- `failed_runs` 27.\n\nTrusted events (newest delivery of each `event_id`, with a country): `page_view` 1,223, `click` 826, `purchase` 403 and `signup` 398, 2,850 in all, from 3,000 distinct events.\n\nThe pipeline scorecard (success rate, average duration of successful runs, total rows), sorted by lowest success rate: `ml_feature_build` 86.7 percent, 1,284.3 s, 2,469,928 rows; `customer_sync` 88.3, 189.8, 2,362,120; `events_stream` 91.7, 427.8, 2,704,984; `llm_gateway_logs` 93.3, 387.5, 2,640,147; `orders_ingest` 96.7, 653.7, 2,712,631; `finance_rollup` 98.3, 974.8, 3,038,047.\n\nMini pipeline, with five hypothetical rows (one repeat, one with no user, one with a bad date, two good): it returns `loaded` 2, `rejected` 2 and `duplicates` 1.\n\n## Case\nHow can two totals that look close hide a big gap?\n```evidence\ncase-de-uk-vaccine-denominators-2021\n```\nThe same idea sits behind your scorecard: show the checks next to the headline, so the reader can see how far apart two sources are before they read a rate.\n\n## Bridge\n**Technology side:** dedupe before aggregating, reject at the door, join with a check on row counts and build the strip with scalar subqueries. **Business side:** a scorecard turns a messy, multi-source data estate into a few numbers the company can trust, and every one of them needs an owner who can explain it.\n\n## Try it\nDo the four practicals below the lesson. They build the pipeline scorecard, count trusted events, build the one-row KPI strip and write `run_pipeline` in Python.\n\n## Say it back\nIn two or three sentences, in your own words: why put trust metrics next to headline numbers, and why deduplicate before aggregating events?\n\n## Use it\nBuild a one-row trust strip for the main number in your own reporting this week: the headline figure, how many rows were duplicated, how many had no match in the reference list and how many loads failed. Send it with the report, and note which of the four your reader asks about first.",
       "quiz": [
         {

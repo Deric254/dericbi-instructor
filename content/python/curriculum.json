@@ -1334,6 +1334,1090 @@
           "explanation": "The SEC order states that Knight did not retest the Power Peg code after moving the cumulative quantity function in 2005."
         }
       ]
+    },
+    {
+      "id": "api-rest",
+      "title": "REST APIs: Calling, Paging and Retrying Safely",
+      "description": "Read a REST API the careful way: methods and status codes, keys in headers, pagination, rate limits with backoff, and webhook signatures, practised on fake replies.",
+      "level": "intermediate",
+      "prerequisites": [
+        "py-testing"
+      ],
+      "estimated_min": 60,
+      "sort_order": 15,
+      "theory_md": "## Hook\nA client in Nakuru wants the daily sales of five shops in your report without anyone copying numbers from a screen. Their till software has an API: a web address that answers with data. On Tuesday it answers \"too many requests\" halfway through, and your script crashes or, worse, quietly reports half the shops.\n\n## Predict\nA script gets \"429 Too Many Requests\" on page 7 of 40. If it asks again immediately, as fast as it can, what do you expect to happen, and what should it do instead?\n\n## Plain words\nAn **API** (application programming interface) is a service your code talks to over the network. A **REST**-style API uses plain web requests. Each request has a **method** (what you want to do), a **URL** (which thing), optional **headers** (extra information) and sometimes a **body** (data you send).\n\n**GET** reads and should change nothing, so asking twice is harmless. **POST** creates, so asking twice may create two. **PUT** replaces, **PATCH** changes part, **DELETE** removes.\n\nThe reply has a **status code**: 200 OK, 201 created, 400 you asked wrongly, 401 not identified, 403 not allowed, 404 not found, 429 you ask too often, 500 and 503 a server problem. The body is usually **JSON**, which `json.loads` turns into dicts and lists.\n\n**API keys and tokens** say who is calling. The key goes in a header such as `Authorization: Bearer <key>`, never in shared code or the URL, because URLs get logged. With **OAuth 2** a person lets your program act for them without giving it their password: it receives a short-lived **access token** and often a **refresh token** to get a new one. Treat both like passwords.\n\n**Pagination**: an API returns a long list in pages. Each reply says how to get the next page (a link, a cursor or a number). Loop until there is none, and stop if it never ends.\n\n**Rate limits**: the provider allows only so many calls per period. Past it you get 429 or 503. **Exponential backoff** means waiting longer after each failure: 1 second, 2, 4, 8, up to a cap. **Jitter** adds a random part so many clients do not retry together.\n\nA **webhook** reverses the direction: the other system calls a URL of yours when something happens. Anyone can call it, so check the **signature** (usually an HMAC of the body with a shared secret).\n\nOn your machine: `requests.get(url, params=..., headers=..., timeout=10)`, then `r.raise_for_status()` and `r.json()`. Always set a timeout.\n\n## Diagram\n```diagram\n{\"title\":\"One safe API pull\",\"nodes\":[{\"id\":\"need\",\"label\":\"Report needs shop sales\",\"side\":\"business\"},{\"id\":\"req\",\"label\":\"GET with key header and timeout\",\"side\":\"tech\"},{\"id\":\"st\",\"label\":\"Check the status code\",\"side\":\"tech\"},{\"id\":\"ok\",\"label\":\"200: parse JSON, keep results\",\"side\":\"tech\"},{\"id\":\"slow\",\"label\":\"429/503: wait, back off, retry\",\"side\":\"bridge\"},{\"id\":\"bad\",\"label\":\"4xx: stop and report\",\"side\":\"tech\"},{\"id\":\"next\",\"label\":\"next page? repeat\",\"side\":\"tech\"},{\"id\":\"done\",\"label\":\"Complete data, or a clear failure\",\"side\":\"business\"}],\"edges\":[[\"need\",\"req\"],[\"req\",\"st\"],[\"st\",\"ok\"],[\"st\",\"slow\"],[\"st\",\"bad\"],[\"slow\",\"req\"],[\"ok\",\"next\"],[\"next\",\"req\"],[\"next\",\"done\"]]}\n```\n\n## Worked example\nThe app cannot call a real API, so the reply is a made-up JSON string.\n```python\nimport json\nbody = '{\"count\": 3, \"next_page\": 2, \"results\": [{\"shop\": \"Nakuru\", \"amount\": 1200, \"status\": \"paid\"}, {\"shop\": \"Naivasha\", \"amount\": 850, \"status\": \"refunded\"}, {\"shop\": \"Nakuru\", \"amount\": 400, \"status\": \"paid\"}]}'\ndata = json.loads(body)\npaid = [o[\"amount\"] for o in data[\"results\"] if o[\"status\"] == \"paid\"]\nprint(len(data[\"results\"]), sum(paid), data[\"next_page\"])\n```\nThis prints `3 1600 2`: three orders, 1,200 + 400 = 1,600 paid, and a next page. The refunded 850 is not revenue.\n\nNow the waiting: base 1 second, doubling, cap 30 seconds. For six failures the sixth wait would be 32, so the cap applies.\n```python\ndelays = [min(30, 1 * 2 ** n) for n in range(6)]\nprint(delays)\n```\nIt prints `[1, 2, 4, 8, 16, 30]`. Real code calls `time.sleep(delay)`; the practicals use a fake `sleep`.\n\n## Case\nMarc Brooker of AWS wrote about many clients retrying the same contended operation at once.\n```evidence\ncase-py3-aws-jitter-2015\n```\nFor your scripts: add randomness to the wait, and cap the tries so a broken service ends in a clear failure, not an endless loop.\n\n## Bridge\n**Technology side:** status check, header key, page loop, backoff and signature check are the parts of one safe pull. **Business side:** a report built on an API is only trustworthy if a half-finished pull is reported as half-finished.\n\n## Try it\nThe five practicals use fake replies only: total paid orders from JSON, build a request with the key in a header, follow pagination, retry on 429 and 503 with a doubling wait, and verify a webhook signature. Real calls are for your own machine.\n\n## Say it back\nIn two or three sentences, explain why a script must check the status code, follow every page and wait after a 429, and what goes wrong in a report if it does not.\n\n## Use it\nThis week, pick one system you use that has an API (a till, accounting or payments tool). In its documentation, write down where the key goes, how pagination works and the rate limit. Then run one GET from your own machine with `requests`, timeout set.\n",
+      "exercises": [
+        {
+          "id": "py-api-e1",
+          "title": "Total the paid orders from a JSON reply",
+          "prompt": "Write `paid_total(body)`. `body` is a JSON string shaped like the reply in the lesson, with a `results` list of orders that have `amount` and `status`. Return the sum of `amount` for orders whose status is `paid`. A reply with no `results` key must give 0.",
+          "hint_1": "Use json.loads to turn the text into a dict.",
+          "hint_2": "data.get('results', []) avoids a KeyError when the key is missing.",
+          "hint_3": "import json\n\ndef paid_total(body):\n    data = json.loads(body)\n    return sum(o['amount'] for o in data.get('results', []) if o['status'] == 'paid')",
+          "solution": "import json\n\ndef paid_total(body):\n    data = json.loads(body)\n    return sum(o['amount'] for o in data.get('results', []) if o['status'] == 'paid')",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "A = '{\"results\": [{\"amount\": 1200, \"status\": \"paid\"}, {\"amount\": 850, \"status\": \"refunded\"}, {\"amount\": 400, \"status\": \"paid\"}]}'\nB = '{\"count\": 0}'\nC = '{\"results\": [{\"amount\": 99.5, \"status\": \"paid\"}]}'\nprint(paid_total(A))\nprint(paid_total(B))\nprint(paid_total(C))",
+            "starter": "import json\n# Write paid_total(body) below.",
+            "output": "1600\n0\n99.5",
+            "must_have": [
+              "def ",
+              "json"
+            ]
+          }
+        },
+        {
+          "id": "py-api-e2",
+          "title": "Build a request with the key in a header",
+          "prompt": "Write `build_request(method, base, path, params, key)` returning a dict with three entries: `method` (upper-case), `url` (base + path, then `?` and the parameters as `name=value` pairs joined by `&` and sorted by name, with no `?` when there are no parameters) and `headers` (a dict with `Authorization` set to `Bearer ` plus the key, and `Accept` set to `application/json`). The key must never appear in the url.",
+          "hint_1": "Sort with sorted(params.items()). urllib.parse.urlencode accepts a list of pairs.",
+          "hint_2": "url = base + path, and add '?' + urlencode(...) only if params is not empty.",
+          "hint_3": "from urllib.parse import urlencode\n\ndef build_request(method, base, path, params, key):\n    url = base + path\n    if params:\n        url += '?' + urlencode(sorted(params.items()))\n    return {'method': method.upper(), 'url': url, 'headers': {'Authorization': 'Bearer ' + key, 'Accept': 'application/json'}}",
+          "solution": "from urllib.parse import urlencode\n\ndef build_request(method, base, path, params, key):\n    url = base + path\n    if params:\n        url += '?' + urlencode(sorted(params.items()))\n    return {'method': method.upper(), 'url': url, 'headers': {'Authorization': 'Bearer ' + key, 'Accept': 'application/json'}}",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "r = build_request('get', 'https://api.example.test', '/v1/sales', {'shop': 'Nakuru', 'day': '2026-12-01'}, 'k-123')\nprint(r['method'])\nprint(r['url'])\nprint(r['headers']['Authorization'])\nprint('k-123' in r['url'])\nr2 = build_request('GET', 'https://api.example.test', '/v1/shops', {}, 'k-9')\nprint(r2['url'])\nprint(sorted(r2['headers']))",
+            "starter": "# Write build_request below.",
+            "output": "GET\nhttps://api.example.test/v1/sales?day=2026-12-01&shop=Nakuru\nBearer k-123\nFalse\nhttps://api.example.test/v1/shops\n['Accept', 'Authorization']",
+            "must_have": [
+              "def ",
+              "Bearer"
+            ]
+          }
+        },
+        {
+          "id": "py-api-e3",
+          "title": "Follow pagination to the end",
+          "prompt": "Write `fetch_all(get_page)`. `get_page(n)` returns a dict with `results` (a list) and `next_page` (the next page number, or None on the last page). Start at page 1, follow `next_page` until it is None, and return all results in order as one list. If the API ever sends more than 50 pages, raise RuntimeError('too many pages').",
+          "hint_1": "A while loop: page = 1; while page is not None: ...",
+          "hint_2": "Count the pages fetched and raise once the count goes past 50.",
+          "hint_3": "def fetch_all(get_page):\n    out = []\n    page = 1\n    fetched = 0\n    while page is not None:\n        fetched += 1\n        if fetched > 50:\n            raise RuntimeError('too many pages')\n        reply = get_page(page)\n        out.extend(reply['results'])\n        page = reply['next_page']\n    return out",
+          "solution": "def fetch_all(get_page):\n    out = []\n    page = 1\n    fetched = 0\n    while page is not None:\n        fetched += 1\n        if fetched > 50:\n            raise RuntimeError('too many pages')\n        reply = get_page(page)\n        out.extend(reply['results'])\n        page = reply['next_page']\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "PAGES = {1: {'results': ['a', 'b'], 'next_page': 2}, 2: {'results': ['c'], 'next_page': 3}, 3: {'results': ['d', 'e'], 'next_page': None}}\ndef fake(n):\n    return PAGES[n]\ndef endless(n):\n    return {'results': [n], 'next_page': n + 1}\ndef empty(n):\n    return {'results': [], 'next_page': None}\ncalls = []\ndef spy(n):\n    calls.append(n)\n    return PAGES[n]",
+            "check": "print(fetch_all(fake))\nprint(fetch_all(empty))\nprint(fetch_all(spy), calls)\ntry:\n    fetch_all(endless)\nexcept RuntimeError as err:\n    print(err)\nelse:\n    print('no error')",
+            "starter": "# Write fetch_all(get_page) below.",
+            "output": "['a', 'b', 'c', 'd', 'e']\n[]\n['a', 'b', 'c', 'd', 'e'] [1, 2, 3]\ntoo many pages",
+            "must_have": [
+              "def ",
+              "while"
+            ]
+          }
+        },
+        {
+          "id": "py-api-e4",
+          "title": "Retry on 429 and 503 with a doubling wait",
+          "prompt": "Write `call_with_retry(send, sleep, max_tries=4)`. `send()` returns a pair (status, body). On 200 return the body. On 429 or 503, call `sleep(delay)` and try again, where the delay is 1 after the first failure, 2 after the second, 4 after the third and so on (doubling). Do not sleep after the last failed try: raise RuntimeError('gave up after N tries') with N the number of tries made. Any other status must raise ValueError('HTTP ' + the status) at once, with no retry.",
+          "hint_1": "Loop for attempt in range(max_tries). The delay is 2 ** attempt.",
+          "hint_2": "Only sleep when attempt is not the last one.",
+          "hint_3": "def call_with_retry(send, sleep, max_tries=4):\n    for attempt in range(max_tries):\n        status, body = send()\n        if status == 200:\n            return body\n        if status not in (429, 503):\n            raise ValueError('HTTP ' + str(status))\n        if attempt < max_tries - 1:\n            sleep(2 ** attempt)\n    raise RuntimeError('gave up after ' + str(max_tries) + ' tries')",
+          "solution": "def call_with_retry(send, sleep, max_tries=4):\n    for attempt in range(max_tries):\n        status, body = send()\n        if status == 200:\n            return body\n        if status not in (429, 503):\n            raise ValueError('HTTP ' + str(status))\n        if attempt < max_tries - 1:\n            sleep(2 ** attempt)\n    raise RuntimeError('gave up after ' + str(max_tries) + ' tries')",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "def make(seq):\n    it = iter(seq)\n    return lambda: next(it)\nslept = []\ndef sleep(d):\n    slept.append(d)",
+            "check": "print(call_with_retry(make([(200, 'ok')]), sleep), slept)\nprint(call_with_retry(make([(429, ''), (503, ''), (200, 'late')]), sleep), slept)\nslept.clear()\ntry:\n    call_with_retry(make([(503, '')] * 5), sleep, 3)\nexcept RuntimeError as err:\n    print(err, slept)\nslept.clear()\ntry:\n    call_with_retry(make([(404, '')]), sleep)\nexcept ValueError as err:\n    print(err, slept)",
+            "starter": "# Write call_with_retry(send, sleep, max_tries=4) below.",
+            "output": "ok []\nlate [1, 2]\ngave up after 3 tries [1, 2]\nHTTP 404 []",
+            "must_have": [
+              "def ",
+              "for "
+            ]
+          }
+        },
+        {
+          "id": "py-api-e5",
+          "title": "Verify a webhook signature",
+          "prompt": "Write `verify_webhook(secret, body, signature)`. `secret` and `body` are text, `signature` is the hex text sent in a header. Compute the HMAC-SHA256 of the body (encode both secret and body as UTF-8) as a hex string and return True only if it matches the signature. Use `hmac.compare_digest` for the comparison.",
+          "hint_1": "import hmac, hashlib. hmac.new(key_bytes, msg_bytes, hashlib.sha256).hexdigest().",
+          "hint_2": "hmac.compare_digest(a, b) takes two strings or two bytes objects of the same kind.",
+          "hint_3": "import hmac, hashlib\n\ndef verify_webhook(secret, body, signature):\n    expected = hmac.new(secret.encode('utf-8'), body.encode('utf-8'), hashlib.sha256).hexdigest()\n    return hmac.compare_digest(expected, signature)",
+          "solution": "import hmac, hashlib\n\ndef verify_webhook(secret, body, signature):\n    expected = hmac.new(secret.encode('utf-8'), body.encode('utf-8'), hashlib.sha256).hexdigest()\n    return hmac.compare_digest(expected, signature)",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "import hmac as _h, hashlib as _hl\nSECRET = 'whsec-test'\nBODY = '{\"event\": \"payment.completed\", \"amount\": 1500}'\nGOOD = _h.new(SECRET.encode(), BODY.encode(), _hl.sha256).hexdigest()",
+            "check": "print(verify_webhook(SECRET, BODY, GOOD))\nprint(verify_webhook(SECRET, BODY + ' ', GOOD))\nprint(verify_webhook('other', BODY, GOOD))\nprint(verify_webhook(SECRET, BODY, 'abc'))",
+            "starter": "import hmac, hashlib\n# Write verify_webhook below.",
+            "output": "True\nFalse\nFalse\nFalse",
+            "must_have": [
+              "def ",
+              "hmac"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "Which method should read data and change nothing, so that asking twice is harmless?",
+          "options": [
+            "POST",
+            "GET",
+            "DELETE",
+            "PUT"
+          ],
+          "correct_index": 1,
+          "explanation": "GET is for reading. POST may create something new each time it is sent."
+        },
+        {
+          "question": "An API answers 429. What is the sensible response of your script?",
+          "options": [
+            "Ask again at once, as fast as possible",
+            "Wait, back off and retry a limited number of times",
+            "Treat the empty reply as zero sales",
+            "Change the API key"
+          ],
+          "correct_index": 1,
+          "explanation": "429 means you are asking too often. Wait, increase the wait after each failure, and give up with a clear error after a limit."
+        },
+        {
+          "question": "Where should an API key travel?",
+          "options": [
+            "In the URL query string so it is easy to see",
+            "In a request header such as Authorization, and not in shared code",
+            "In the page number",
+            "In the JSON body of every GET"
+          ],
+          "correct_index": 1,
+          "explanation": "URLs are logged and shared; a header keeps the key out of them, and the key must stay out of code you share."
+        },
+        {
+          "question": "A reply has a next_page value of 3. What does your loop do?",
+          "options": [
+            "Stop, the data is complete",
+            "Fetch page 3 and carry on until there is no next page",
+            "Fetch page 1 again",
+            "Ignore it and use only the first page"
+          ],
+          "correct_index": 1,
+          "explanation": "Pagination means the data is split; follow the next pointer until it is empty, with a limit in case it never ends."
+        },
+        {
+          "question": "Why does a webhook receiver check a signature?",
+          "options": [
+            "Because anyone can call the URL, so the signature shows the sender knows the shared secret",
+            "To make the page load faster",
+            "To count how many calls were made",
+            "Because JSON cannot be parsed otherwise"
+          ],
+          "correct_index": 0,
+          "explanation": "A webhook URL is open to the network. An HMAC of the body with the shared secret shows the message came from the party that holds the secret and was not changed."
+        }
+      ]
+    },
+    {
+      "id": "api-to-postgres",
+      "title": "API to PostgreSQL: Safe, Repeatable Loads",
+      "description": "Load records from an API into a database so that a re-run is harmless: unique keys, INSERT ... ON CONFLICT DO UPDATE, batches and a high-water mark, practised on dicts, SQL text and fake pages.",
+      "level": "intermediate",
+      "prerequisites": [
+        "api-rest"
+      ],
+      "estimated_min": 60,
+      "sort_order": 16,
+      "theory_md": "## Hook\nYour script pulls 10,000 product records from a supplier's API into the database every night. One night the connection drops at record 6,200. You run it again in the morning. If the script only knows INSERT, it now has 6,200 rows twice and every total is wrong. If it is safe to run twice (idempotent), the second run just finishes the job.\n\n## Predict\nA plain-INSERT loader and an \"insert, or update if the key exists\" loader each load the same 3 rows twice into a table with a primary key on `sku`. What does each leave behind, and which would you schedule?\n\n## Plain words\n**Idempotent** means that doing the operation once or ten times leaves the same result. Setting a price to 125 is idempotent; adding 5 to a counter is not.\n\nAn **upsert** is \"insert this row, or if a row with the same key exists, update it\". In PostgreSQL and in SQLite (3.24 or later) it is written like this:\n```sql\nINSERT INTO products (sku, name, price) VALUES (%s, %s, %s)\nON CONFLICT (sku) DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price\n```\n`ON CONFLICT (sku)` names the column that decides whether two rows are \"the same\". That column needs a **primary key or unique constraint**, or nothing can conflict. `EXCLUDED` is the row you tried to insert. `DO NOTHING` keeps the old row.\n\nThe **key** must come from the source and never change, such as a SKU or record id, not a name or row number.\n\nThree habits make a load safe:\n1. **Dedupe inside the batch**: if a key appears twice, keep the latest first.\n2. **Load in batches** and commit after each, so a failure loses one batch, not the night.\n3. **Remember where you got to**: a \"high-water mark\", the largest `updated_at` seen, so the next run asks only for newer records. If it is lost, the upsert makes a full re-run harmless.\n\nPull with pagination and backoff (see the REST lesson). Write to PostgreSQL with a driver such as **psycopg**, or **SQLAlchemy**. Drivers use placeholders (`%s` in psycopg, `?` in sqlite3) instead of pasting values into the text, which avoids quoting errors and SQL injection. Keep passwords in environment variables.\n\nThe app cannot run PostgreSQL or call an API, so the practicals use a dict as the table, SQL text and fake pages; you run the real thing on your own machine. The SQL above is the same on PostgreSQL and SQLite.\n\n## Diagram\n```diagram\n{\"title\":\"A load that is safe to run twice\",\"nodes\":[{\"id\":\"api\",\"label\":\"Public API pages\",\"side\":\"tech\"},{\"id\":\"since\",\"label\":\"Ask only for records after the mark\",\"side\":\"tech\"},{\"id\":\"dedupe\",\"label\":\"Keep the latest row per key\",\"side\":\"tech\"},{\"id\":\"batch\",\"label\":\"Batches of 500, commit each\",\"side\":\"tech\"},{\"id\":\"up\",\"label\":\"INSERT ... ON CONFLICT DO UPDATE\",\"side\":\"bridge\"},{\"id\":\"table\",\"label\":\"One row per key in the table\",\"side\":\"tech\"},{\"id\":\"mark\",\"label\":\"Save the new high-water mark\",\"side\":\"tech\"},{\"id\":\"report\",\"label\":\"Report totals you can trust\",\"side\":\"business\"}],\"edges\":[[\"api\",\"since\"],[\"since\",\"dedupe\"],[\"dedupe\",\"batch\"],[\"batch\",\"up\"],[\"up\",\"table\"],[\"table\",\"mark\"],[\"table\",\"report\"]]}\n```\n\n## Worked example\nRun on your machine; `sqlite3` stands in for PostgreSQL (output as printed when run).\n```python\nimport sqlite3\ncon = sqlite3.connect(':memory:')\ncon.execute('CREATE TABLE products (sku TEXT PRIMARY KEY, name TEXT, price REAL)')\nsql = ('INSERT INTO products (sku, name, price) VALUES (?, ?, ?) '\n       'ON CONFLICT (sku) DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price')\nnight1 = [('W2', 'Wire 2mm', 120.0), ('W3', 'Wire 3mm', 150.0), ('N1', 'Nails', 80.0)]\nnight2 = [('W2', 'Wire 2mm', 125.0), ('W3', 'Wire 3mm', 150.0),\n          ('N1', 'Nails', 80.0), ('B1', 'Binding wire', 95.0)]\ncount = 'SELECT COUNT(*) FROM products'\ncon.executemany(sql, night1)\nprint(con.execute(count).fetchone())\ncon.executemany(sql, night1)\nprint(con.execute(count).fetchone())\ncon.executemany(sql, night2)\nprint(con.execute(count).fetchone(),\n      con.execute(\"SELECT price FROM products WHERE sku = 'W2'\").fetchone())\n```\nIt prints `(3,)`, `(3,)` and `(4,) (125.0,)`. Night 1 twice leaves 3 rows. Night 2 changes W2 to 125 and adds B1, so 4 rows. A plain INSERT of night 1 again would fail on the primary key.\n\nBatches: 10,000 records in batches of 500 is 20 batches, each committed on its own.\n\n## Case\nStripe explains why its API takes an idempotency key.\n```evidence\ncase-py3-stripe-idempotency-2017\n```\nYour load has the same problem: make running it again safe.\n\n## Bridge\n**Technology side:** a unique key, `ON CONFLICT DO UPDATE`, a deduped batch and a saved high-water mark make a copy job re-runnable. **Business side:** a re-run must not change numbers a manager already saw; one stable key per record lets you promise that.\n\n## Try it\nThe five practicals use no database or network: build the upsert SQL text; upsert into a dict \"table\" and count inserts and updates; keep the latest row per key; split rows into batches; find the high-water mark and the newer rows.\n\n## Say it back\nIn two or three sentences, explain idempotent for a nightly load, and why the key matters.\n\n## Use it\nThis week, take one import you do (a price CSV, a customer list). Choose its unchanging key, decide whether a repeated key updates or skips, then run the load twice on a copy and check the row count does not grow.\n",
+      "exercises": [
+        {
+          "id": "py-pg-e1",
+          "title": "Write the upsert SQL",
+          "prompt": "Write `build_upsert_sql(table, columns, key, ph='%s')`. It returns one line of SQL text: `INSERT INTO <table> (<columns joined by ', '>) VALUES (<one placeholder per column, joined by ', '>) ON CONFLICT (<key>) DO UPDATE SET <col> = EXCLUDED.<col>, ...` where the SET list has every column except the key, in the given order, joined by ', '. The placeholder text is `ph`.",
+          "hint_1": "Build three pieces: the column list, the placeholders (ph repeated), and the SET parts for columns other than key.",
+          "hint_2": "', '.join(...) joins pieces; f'{c} = EXCLUDED.{c}' makes a SET part.",
+          "hint_3": "def build_upsert_sql(table, columns, key, ph='%s'):\n    cols = ', '.join(columns)\n    marks = ', '.join([ph] * len(columns))\n    sets = ', '.join(f'{c} = EXCLUDED.{c}' for c in columns if c != key)\n    return f'INSERT INTO {table} ({cols}) VALUES ({marks}) ON CONFLICT ({key}) DO UPDATE SET {sets}'",
+          "solution": "def build_upsert_sql(table, columns, key, ph='%s'):\n    cols = ', '.join(columns)\n    marks = ', '.join([ph] * len(columns))\n    sets = ', '.join(f'{c} = EXCLUDED.{c}' for c in columns if c != key)\n    return f'INSERT INTO {table} ({cols}) VALUES ({marks}) ON CONFLICT ({key}) DO UPDATE SET {sets}'",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(build_upsert_sql('products', ['sku', 'name', 'price'], 'sku'))\nprint(build_upsert_sql('shops', ['id', 'town'], 'id', '?'))\nprint(build_upsert_sql('stock', ['shop', 'sku', 'qty'], 'sku'))",
+            "starter": "# Write build_upsert_sql below.",
+            "output": "INSERT INTO products (sku, name, price) VALUES (%s, %s, %s) ON CONFLICT (sku) DO UPDATE SET name = EXCLUDED.name, price = EXCLUDED.price\nINSERT INTO shops (id, town) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET town = EXCLUDED.town\nINSERT INTO stock (shop, sku, qty) VALUES (%s, %s, %s) ON CONFLICT (sku) DO UPDATE SET shop = EXCLUDED.shop, qty = EXCLUDED.qty",
+            "must_have": [
+              "def ",
+              "ON CONFLICT"
+            ]
+          }
+        },
+        {
+          "id": "py-pg-e2",
+          "title": "Upsert into a dict table",
+          "prompt": "Write `upsert(table, rows, key)`. `table` is a dict that maps each key value to a row dict. For each row in `rows` (a list of dicts), if its key value is already in the table, replace that row and count it as updated; otherwise add it and count it as inserted. Return the pair (inserted, updated). The table is changed in place.",
+          "hint_1": "row[key] is the key value. `in table` tells you whether it exists.",
+          "hint_2": "table[row[key]] = dict(row) stores a copy; add 1 to inserted or updated first.",
+          "hint_3": "def upsert(table, rows, key):\n    inserted = updated = 0\n    for row in rows:\n        if row[key] in table:\n            updated += 1\n        else:\n            inserted += 1\n        table[row[key]] = dict(row)\n    return inserted, updated",
+          "solution": "def upsert(table, rows, key):\n    inserted = updated = 0\n    for row in rows:\n        if row[key] in table:\n            updated += 1\n        else:\n            inserted += 1\n        table[row[key]] = dict(row)\n    return inserted, updated",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "N1 = [{'sku': 'W2', 'price': 120}, {'sku': 'W3', 'price': 150}, {'sku': 'N1', 'price': 80}]\nN2 = [{'sku': 'W2', 'price': 125}, {'sku': 'W3', 'price': 150}, {'sku': 'N1', 'price': 80}, {'sku': 'B1', 'price': 95}]",
+            "check": "t = {}\nprint(upsert(t, N1, 'sku'), len(t))\nprint(upsert(t, N1, 'sku'), len(t))\nprint(upsert(t, N2, 'sku'), len(t), t['W2']['price'])\nprint(sorted(t))",
+            "starter": "# Write upsert(table, rows, key) below.",
+            "output": "(3, 0) 3\n(0, 3) 3\n(1, 3) 4 125\n['B1', 'N1', 'W2', 'W3']",
+            "must_have": [
+              "def ",
+              "in table"
+            ]
+          }
+        },
+        {
+          "id": "py-pg-e3",
+          "title": "Keep the latest row per key",
+          "prompt": "Write `dedupe_last(rows, key)`. It returns a list with one row per key value. When a key appears more than once, the row that comes last in the input wins. The rows keep the order in which their key first appeared.",
+          "hint_1": "A dict keyed by the key value remembers the first position of a key even when you overwrite its value.",
+          "hint_2": "Loop once: seen[row[key]] = row; then return list(seen.values()).",
+          "hint_3": "def dedupe_last(rows, key):\n    seen = {}\n    for row in rows:\n        seen[row[key]] = row\n    return list(seen.values())",
+          "solution": "def dedupe_last(rows, key):\n    seen = {}\n    for row in rows:\n        seen[row[key]] = row\n    return list(seen.values())",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "R = [{'sku': 'A', 'price': 1}, {'sku': 'B', 'price': 2}, {'sku': 'A', 'price': 3}, {'sku': 'C', 'price': 4}, {'sku': 'B', 'price': 5}]",
+            "check": "print(dedupe_last(R, 'sku'))\nprint(dedupe_last([], 'sku'))\nprint(len(dedupe_last(R, 'sku')))",
+            "starter": "# Write dedupe_last(rows, key) below.",
+            "output": "[{'sku': 'A', 'price': 3}, {'sku': 'B', 'price': 5}, {'sku': 'C', 'price': 4}]\n[]\n3",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "py-pg-e4",
+          "title": "Split rows into batches",
+          "prompt": "Write `batches(rows, size)`. It returns a list of lists: consecutive slices of `rows`, each with at most `size` items, in order. The last one may be shorter. An empty input gives an empty list. If size is less than 1, raise ValueError('size must be at least 1').",
+          "hint_1": "range(0, len(rows), size) gives the start of each batch.",
+          "hint_2": "rows[i:i + size] is one batch. Check size before the loop.",
+          "hint_3": "def batches(rows, size):\n    if size < 1:\n        raise ValueError('size must be at least 1')\n    return [rows[i:i + size] for i in range(0, len(rows), size)]",
+          "solution": "def batches(rows, size):\n    if size < 1:\n        raise ValueError('size must be at least 1')\n    return [rows[i:i + size] for i in range(0, len(rows), size)]",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(batches(list(range(7)), 3))\nprint(batches([], 3))\nprint(len(batches(list(range(10000)), 500)))\nprint(len(batches(list(range(10001)), 500)))\ntry:\n    batches([1], 0)\nexcept ValueError as err:\n    print(err)",
+            "starter": "# Write batches(rows, size) below.",
+            "output": "[[0, 1, 2], [3, 4, 5], [6]]\n[]\n20\n21\nsize must be at least 1",
+            "must_have": [
+              "def ",
+              "size"
+            ]
+          }
+        },
+        {
+          "id": "py-pg-e5",
+          "title": "High-water mark for an incremental load",
+          "prompt": "Write `new_since(rows, mark)` that returns a pair (fresh, new_mark). `rows` are dicts with an `updated_at` text such as '2026-12-01' (these compare correctly as text). `fresh` is the list of rows whose `updated_at` is strictly greater than `mark`, in order. `new_mark` is the largest `updated_at` among the fresh rows, or the old `mark` if there are none.",
+          "hint_1": "Filter first, then take max of the updated_at values only if the list is not empty.",
+          "hint_2": "max((r['updated_at'] for r in fresh), default=mark) handles the empty case.",
+          "hint_3": "def new_since(rows, mark):\n    fresh = [r for r in rows if r['updated_at'] > mark]\n    new_mark = max((r['updated_at'] for r in fresh), default=mark)\n    return fresh, new_mark",
+          "solution": "def new_since(rows, mark):\n    fresh = [r for r in rows if r['updated_at'] > mark]\n    new_mark = max((r['updated_at'] for r in fresh), default=mark)\n    return fresh, new_mark",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "ROWS = [{'id': 1, 'updated_at': '2026-12-01'}, {'id': 2, 'updated_at': '2026-12-03'}, {'id': 3, 'updated_at': '2026-12-02'}, {'id': 4, 'updated_at': '2026-11-20'}]",
+            "check": "f, m = new_since(ROWS, '2026-12-01')\nprint([r['id'] for r in f], m)\nf, m = new_since(ROWS, '2026-12-03')\nprint(f, m)\nf, m = new_since(ROWS, '')\nprint(len(f), m)",
+            "starter": "# Write new_since(rows, mark) below.",
+            "output": "[2, 3] 2026-12-03\n[] 2026-12-03\n4 2026-12-03",
+            "must_have": [
+              "def ",
+              "updated_at"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "What does idempotent mean for a nightly load?",
+          "options": [
+            "It runs faster each night",
+            "Running it once or several times leaves the same result",
+            "It never needs a key",
+            "It only inserts new rows"
+          ],
+          "correct_index": 1,
+          "explanation": "An idempotent operation leaves the same state however many times you repeat it, so a re-run after a failure is safe."
+        },
+        {
+          "question": "What must be true of the column named in ON CONFLICT (sku)?",
+          "options": [
+            "It has a primary key or unique constraint",
+            "It is a number",
+            "It is the last column",
+            "It has no nulls and no name"
+          ],
+          "correct_index": 0,
+          "explanation": "A conflict can only happen against a unique rule, so the column needs a primary key or unique constraint."
+        },
+        {
+          "question": "In ON CONFLICT ... DO UPDATE SET price = EXCLUDED.price, what is EXCLUDED?",
+          "options": [
+            "The old row in the table",
+            "The row you tried to insert",
+            "A deleted row",
+            "The primary key only"
+          ],
+          "correct_index": 1,
+          "explanation": "EXCLUDED refers to the row proposed for insertion, so the update copies the new values over the old ones."
+        },
+        {
+          "question": "Why use placeholders such as %s instead of pasting values into the SQL text?",
+          "options": [
+            "It is faster to type",
+            "The driver handles quoting, which avoids errors and SQL injection",
+            "Placeholders create the key",
+            "Placeholders make the table smaller"
+          ],
+          "correct_index": 1,
+          "explanation": "The driver sends values separately from the SQL, so odd characters cannot change the statement."
+        },
+        {
+          "question": "The same key appears twice in one batch with different prices. What is a sensible step before loading?",
+          "options": [
+            "Load both and see what happens",
+            "Keep the latest row per key",
+            "Drop the key column",
+            "Delete the table"
+          ],
+          "correct_index": 1,
+          "explanation": "Dedupe inside the batch so each key is written once, with the latest values."
+        }
+      ]
+    },
+    {
+      "id": "web-html-dom",
+      "title": "HTML and the DOM: Reading a Web Page with Python",
+      "description": "Understand what a web page is underneath: tags, attributes, the DOM tree and selectors, then pull links, tables and prices out of page strings with html.parser (BeautifulSoup is the friendlier tool on your own machine).",
+      "level": "intermediate",
+      "prerequisites": [
+        "api-to-postgres"
+      ],
+      "estimated_min": 60,
+      "sort_order": 17,
+      "theory_md": "## Hook\nA client wants to know what three Nairobi competitors charge for 2 mm wire. The prices are on public web pages, with no download button and no API. You can copy forty numbers by hand each week, or write Python that reads the page like a browser, which needs you to know what a page is underneath.\n\n## Predict\nIn `<span class=\"price\">KES 1,250.50</span>`, which part is the data, which part tells you where to find it, and what could change next month and break your script?\n\n## Plain words\n**HTML** is the text a server sends for a page. It is made of **elements** written with **tags**: `<p>text</p>` is a paragraph element, with an opening tag, content and a closing tag. A tag can carry **attributes**: in `<a href=\"/wire\" class=\"link\">` the attributes are `href` and `class`.\n\nElements sit inside elements, so a page is a tree. The browser builds it in memory as the **DOM** (document object model): `html` holds `body`, `body` holds a `table`, the table holds rows. **CSS**, the language that styles elements, picks them with a **selector**, and scrapers borrow it:\n\n- `p` selects every p element.\n- `.price` selects elements with `class=\"price\"`.\n- `#prices` selects the element with `id=\"prices\"`.\n- `ul.items li` selects li elements anywhere inside a `ul` of class `items`.\n\nPrefer a meaningful hook such as a class `price` or an id over \"the third div\": layout changes, meaning often stays.\n\n**Scraping** is reading data out of a page. First look for an API or a download, which is more stable. Read the site's terms and its `robots.txt`, where the owner lists paths automated visitors should not fetch. Do not collect personal data you have no reason to hold. If unsure what you may collect, ask a lawyer; this lesson gives no legal advice.\n\n**BeautifulSoup** (package `beautifulsoup4`, imported as `bs4`) is the friendly tool: `soup.select('li.item span.price')` takes a CSS selector. It is a separate install and the app does not bundle it, so the practicals use the standard library's `html.parser`: subclass `HTMLParser` and react to `handle_starttag`, `handle_data` and `handle_endtag`. The app cannot fetch pages, so every page here is a string.\n\nOn your machine, fetching is a GET (see the REST lesson) with a timeout, a polite pause between requests and an honest `User-Agent`.\n\n## Diagram\n```diagram\n{\"title\":\"From a page to a clean number\",\"nodes\":[{\"id\":\"q\",\"label\":\"Question: competitor prices\",\"side\":\"business\"},{\"id\":\"rules\",\"label\":\"Check terms and robots.txt\",\"side\":\"bridge\"},{\"id\":\"get\",\"label\":\"GET the HTML text\",\"side\":\"tech\"},{\"id\":\"dom\",\"label\":\"Parse into a tree of elements\",\"side\":\"tech\"},{\"id\":\"sel\",\"label\":\"Select by tag, class or id\",\"side\":\"tech\"},{\"id\":\"clean\",\"label\":\"Clean text: KES 1,250.50 to 1250.5\",\"side\":\"tech\"},{\"id\":\"tab\",\"label\":\"Rows in a table\",\"side\":\"tech\"},{\"id\":\"dec\",\"label\":\"Compare, with the page date noted\",\"side\":\"business\"}],\"edges\":[[\"q\",\"rules\"],[\"rules\",\"get\"],[\"get\",\"dom\"],[\"dom\",\"sel\"],[\"sel\",\"clean\"],[\"clean\",\"tab\"],[\"tab\",\"dec\"]]}\n```\n\n## Worked example\nA made-up page in a string, and a parser that keeps the text of each `span` with class `name` or `price`:\n```python\nfrom html.parser import HTMLParser\n\npage = ('<ul id=\"prices\"><li class=\"item\"><span class=\"name\">Wire 2mm</span> '\n        '<span class=\"price\">KES 1,250.50</span></li><li class=\"item\">'\n        '<span class=\"name\">Nails</span> <span class=\"price\">KES 400</span></li></ul>')\n\nclass Prices(HTMLParser):\n    def __init__(self):\n        super().__init__()\n        self.current = None\n        self.rows = []\n    def handle_starttag(self, tag, attrs):\n        self.current = dict(attrs).get('class') if tag == 'span' else None\n    def handle_data(self, data):\n        if self.current in ('name', 'price'):\n            self.rows.append((self.current, data))\n    def handle_endtag(self, tag):\n        self.current = None\n\np = Prices()\np.feed(page)\nprint(p.rows)\n```\nIt prints `[('name', 'Wire 2mm'), ('price', 'KES 1,250.50'), ('name', 'Nails'), ('price', 'KES 400')]`. The text is still text: strip the currency word and the comma, and `float('1250.50')` gives 1250.5. In BeautifulSoup: `[s.get_text() for s in soup.select('li.item span.price')]`.\n\n## Case\nThe convention behind robots.txt was written down in 1994 and only became a formal standard in 2022.\n```evidence\ncase-py3-rfc9309-robots-2022\n```\nFor a scraper: the file is a request, not a lock, so read it and obey it, and do not treat \"not blocked\" as \"permitted\".\n\n## Bridge\n**Technology side:** a page is a tree; a selector picks elements, and the text still needs cleaning. **Business side:** a competitor price needs its date, its page and permission you can defend, and a script that reads nothing after a redesign must fail loudly.\n\n## Try it\nThe five practicals use page strings, never the web: collect links, read a table, pick elements by tag and class, clean a price text, and check a path against a simple robots.txt.\n\n## Say it back\nIn two or three sentences, explain what a selector does, and why a class beats a position on the page.\n\n## Use it\nThis week, open a public page you need data from, press F12 and use the inspector to find the tag and class of one price. Write the selector down. Then read the site's `/robots.txt` and note whether the path is mentioned.\n",
+      "exercises": [
+        {
+          "id": "py-html-e1",
+          "title": "Collect the links",
+          "prompt": "Write `extract_links(html)`. It returns a list of (href, text) pairs, one per `<a>` element that has an `href`, in page order, where text is the text inside the element with the spaces at both ends removed. Use `html.parser.HTMLParser`.",
+          "hint_1": "Subclass HTMLParser. In handle_starttag, when tag is 'a', remember its href and start collecting text.",
+          "hint_2": "In handle_data add to the current text while inside an a; in handle_endtag for 'a', append (href, text.strip()).",
+          "hint_3": "from html.parser import HTMLParser\n\nclass _Links(HTMLParser):\n    def __init__(self):\n        super().__init__()\n        self.href = None\n        self.text = ''\n        self.links = []\n    def handle_starttag(self, tag, attrs):\n        if tag == 'a':\n            self.href = dict(attrs).get('href')\n            self.text = ''\n    def handle_data(self, data):\n        if self.href is not None:\n            self.text += data\n    def handle_endtag(self, tag):\n        if tag == 'a' and self.href is not None:\n            self.links.append((self.href, self.text.strip()))\n            self.href = None\n\ndef extract_links(html):\n    p = _Links()\n    p.feed(html)\n    return p.links",
+          "solution": "from html.parser import HTMLParser\n\nclass _Links(HTMLParser):\n    def __init__(self):\n        super().__init__()\n        self.href = None\n        self.text = ''\n        self.links = []\n    def handle_starttag(self, tag, attrs):\n        if tag == 'a':\n            self.href = dict(attrs).get('href')\n            self.text = ''\n    def handle_data(self, data):\n        if self.href is not None:\n            self.text += data\n    def handle_endtag(self, tag):\n        if tag == 'a' and self.href is not None:\n            self.links.append((self.href, self.text.strip()))\n            self.href = None\n\ndef extract_links(html):\n    p = _Links()\n    p.feed(html)\n    return p.links",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "PAGE = '<p>See <a href=\"/wire\"> Wire products </a> and <a name=\"x\">no link</a> and <a href=\"/nails\">Nails</a>.</p>'",
+            "check": "print(extract_links(PAGE))\nprint(extract_links('<p>nothing here</p>'))",
+            "starter": "from html.parser import HTMLParser\n# Write extract_links(html) below.",
+            "output": "[('/wire', 'Wire products'), ('/nails', 'Nails')]\n[]",
+            "must_have": [
+              "def ",
+              "HTMLParser"
+            ]
+          }
+        },
+        {
+          "id": "py-html-e2",
+          "title": "Read a table into rows",
+          "prompt": "Write `read_table(html)`. It returns a list of rows, each row a list of the text of its `<th>` or `<td>` cells (spaces at both ends removed), in page order. Use `html.parser.HTMLParser`.",
+          "hint_1": "Track when you are inside a tr and inside a th or td cell. Start a new row at <tr>.",
+          "hint_2": "Append the cell text at the closing </td> or </th>; append the finished row at </tr>.",
+          "hint_3": "from html.parser import HTMLParser\n\nclass _Table(HTMLParser):\n    def __init__(self):\n        super().__init__()\n        self.rows = []\n        self.row = None\n        self.cell = None\n    def handle_starttag(self, tag, attrs):\n        if tag == 'tr':\n            self.row = []\n        elif tag in ('td', 'th'):\n            self.cell = ''\n    def handle_data(self, data):\n        if self.cell is not None:\n            self.cell += data\n    def handle_endtag(self, tag):\n        if tag in ('td', 'th') and self.cell is not None:\n            self.row.append(self.cell.strip())\n            self.cell = None\n        elif tag == 'tr' and self.row is not None:\n            self.rows.append(self.row)\n            self.row = None\n\ndef read_table(html):\n    p = _Table()\n    p.feed(html)\n    return p.rows",
+          "solution": "from html.parser import HTMLParser\n\nclass _Table(HTMLParser):\n    def __init__(self):\n        super().__init__()\n        self.rows = []\n        self.row = None\n        self.cell = None\n    def handle_starttag(self, tag, attrs):\n        if tag == 'tr':\n            self.row = []\n        elif tag in ('td', 'th'):\n            self.cell = ''\n    def handle_data(self, data):\n        if self.cell is not None:\n            self.cell += data\n    def handle_endtag(self, tag):\n        if tag in ('td', 'th') and self.cell is not None:\n            self.row.append(self.cell.strip())\n            self.cell = None\n        elif tag == 'tr' and self.row is not None:\n            self.rows.append(self.row)\n            self.row = None\n\ndef read_table(html):\n    p = _Table()\n    p.feed(html)\n    return p.rows",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "T = '<table><tr><th>Product</th><th>Price</th></tr><tr><td>Wire 2mm</td><td> 1,250 </td></tr><tr><td>Nails</td><td>400</td></tr></table>'",
+            "check": "print(read_table(T))\nprint(len(read_table(T)))\nprint(read_table('<p>no table</p>'))",
+            "starter": "from html.parser import HTMLParser\n# Write read_table(html) below.",
+            "output": "[['Product', 'Price'], ['Wire 2mm', '1,250'], ['Nails', '400']]\n3\n[]",
+            "must_have": [
+              "def ",
+              "HTMLParser"
+            ]
+          }
+        },
+        {
+          "id": "py-html-e3",
+          "title": "Pick elements by tag and class",
+          "prompt": "Write `texts_by_class(html, tag, cls)`. It returns the list of texts (spaces at both ends removed) of every `tag` element whose `class` attribute contains the word `cls`, in page order. A class attribute can hold several words, such as `price sale`. Elements of that tag with other classes, or none, are skipped. You may assume those elements hold only text.",
+          "hint_1": "attrs from handle_starttag is a list of pairs; dict(attrs).get('class', '').split() gives the class words.",
+          "hint_2": "Remember the match when the tag opens; take the next text; clear the match at the closing tag.",
+          "hint_3": "from html.parser import HTMLParser\n\nclass _ByClass(HTMLParser):\n    def __init__(self, tag, cls):\n        super().__init__()\n        self.tag = tag\n        self.cls = cls\n        self.on = False\n        self.out = []\n    def handle_starttag(self, tag, attrs):\n        if tag == self.tag and self.cls in dict(attrs).get('class', '').split():\n            self.on = True\n    def handle_data(self, data):\n        if self.on:\n            self.out.append(data.strip())\n    def handle_endtag(self, tag):\n        if tag == self.tag:\n            self.on = False\n\ndef texts_by_class(html, tag, cls):\n    p = _ByClass(tag, cls)\n    p.feed(html)\n    return p.out",
+          "solution": "from html.parser import HTMLParser\n\nclass _ByClass(HTMLParser):\n    def __init__(self, tag, cls):\n        super().__init__()\n        self.tag = tag\n        self.cls = cls\n        self.on = False\n        self.out = []\n    def handle_starttag(self, tag, attrs):\n        if tag == self.tag and self.cls in dict(attrs).get('class', '').split():\n            self.on = True\n    def handle_data(self, data):\n        if self.on:\n            self.out.append(data.strip())\n    def handle_endtag(self, tag):\n        if tag == self.tag:\n            self.on = False\n\ndef texts_by_class(html, tag, cls):\n    p = _ByClass(tag, cls)\n    p.feed(html)\n    return p.out",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "H = '<div><span class=\"price\">KES 400</span><span class=\"price sale\">KES 350</span><span class=\"old\">KES 500</span><span>KES 99</span><p class=\"price\">p tag</p></div>'",
+            "check": "print(texts_by_class(H, 'span', 'price'))\nprint(texts_by_class(H, 'span', 'sale'))\nprint(texts_by_class(H, 'p', 'price'))\nprint(texts_by_class(H, 'span', 'missing'))",
+            "starter": "from html.parser import HTMLParser\n# Write texts_by_class(html, tag, cls) below.",
+            "output": "['KES 400', 'KES 350']\n['KES 350']\n['p tag']\n[]",
+            "must_have": [
+              "def ",
+              "class"
+            ]
+          }
+        },
+        {
+          "id": "py-html-e4",
+          "title": "Clean a price text",
+          "prompt": "Write `clean_price(text)`. Page text such as 'KES 1,250.50', 'Ksh 950' or ' KES\\u00a0400 ' must become a float: 1250.5, 950.0 and 400.0. Text with no digits (such as 'Call us') must give None. Remove everything except digits and the decimal point; commas are thousands separators.",
+          "hint_1": "re.sub(r'[^0-9.]', '', text) keeps only digits and dots.",
+          "hint_2": "If nothing is left after cleaning, return None; otherwise float(cleaned).",
+          "hint_3": "import re\n\ndef clean_price(text):\n    cleaned = re.sub(r'[^0-9.]', '', text)\n    if not any(ch.isdigit() for ch in cleaned):\n        return None\n    return float(cleaned)",
+          "solution": "import re\n\ndef clean_price(text):\n    cleaned = re.sub(r'[^0-9.]', '', text)\n    if not any(ch.isdigit() for ch in cleaned):\n        return None\n    return float(cleaned)",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(clean_price('KES 1,250.50'))\nprint(clean_price('Ksh 950'))\nprint(clean_price(' KES\\u00a0400 '))\nprint(clean_price('Call us'))\nprint(clean_price(''))\nprint(clean_price('KES 2,000') + clean_price('KES 500'))",
+            "starter": "import re\n# Write clean_price(text) below.",
+            "output": "1250.5\n950.0\n400.0\nNone\nNone\n2500.0",
+            "must_have": [
+              "def ",
+              "float"
+            ]
+          }
+        },
+        {
+          "id": "py-html-e5",
+          "title": "Is this path allowed by robots.txt?",
+          "prompt": "Write `allowed(robots_txt, path)`. This is a simplified reader that only looks at the group that starts with `User-agent: *` (the group ends at the next `User-agent` line or at the end). Within it, a path is NOT allowed if it starts with the value of any non-empty `Disallow:` line; an empty `Disallow:` allows everything. Field names are not case sensitive, spaces around values are ignored, and lines starting with `#` are comments. If there is no `*` group, everything is allowed.",
+          "hint_1": "Walk through the lines; switch a flag on when you see user-agent: * and off at another user-agent line.",
+          "hint_2": "Collect the non-empty Disallow values while the flag is on, then use path.startswith(prefix).",
+          "hint_3": "def allowed(robots_txt, path):\n    in_star = False\n    blocked = []\n    for line in robots_txt.splitlines():\n        line = line.strip()\n        if not line or line.startswith('#') or ':' not in line:\n            continue\n        field, value = line.split(':', 1)\n        field = field.strip().lower()\n        value = value.strip()\n        if field == 'user-agent':\n            in_star = (value == '*')\n        elif field == 'disallow' and in_star and value:\n            blocked.append(value)\n    return not any(path.startswith(b) for b in blocked)",
+          "solution": "def allowed(robots_txt, path):\n    in_star = False\n    blocked = []\n    for line in robots_txt.splitlines():\n        line = line.strip()\n        if not line or line.startswith('#') or ':' not in line:\n            continue\n        field, value = line.split(':', 1)\n        field = field.strip().lower()\n        value = value.strip()\n        if field == 'user-agent':\n            in_star = (value == '*')\n        elif field == 'disallow' and in_star and value:\n            blocked.append(value)\n    return not any(path.startswith(b) for b in blocked)",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "R = '# example\\nUser-agent: Googlebot\\nDisallow: /\\n\\nUser-agent: *\\nDisallow: /admin\\nDisallow: /cart\\nDisallow:\\n'",
+            "check": "print(allowed(R, '/products/wire'))\nprint(allowed(R, '/admin/login'))\nprint(allowed(R, '/cart'))\nprint(allowed('', '/anything'))\nprint(allowed('User-agent: *\\nDisallow:', '/x'))\nprint(allowed('user-agent: *\\ndisallow: /private', '/private/a'))",
+            "starter": "# Write allowed(robots_txt, path) below.",
+            "output": "True\nFalse\nFalse\nTrue\nTrue\nFalse",
+            "must_have": [
+              "def ",
+              "startswith"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "In <a href=\"/wire\" class=\"link\">Wire</a>, what are href and class?",
+          "options": [
+            "Tags",
+            "Attributes",
+            "Elements",
+            "Selectors"
+          ],
+          "correct_index": 1,
+          "explanation": "They are attributes: name and value pairs inside the opening tag."
+        },
+        {
+          "question": "What does the CSS selector .price pick out?",
+          "options": [
+            "Elements with id=\"price\"",
+            "Elements whose class includes price",
+            "Every p element",
+            "The first element on the page"
+          ],
+          "correct_index": 1,
+          "explanation": "A dot means class; a hash means id; a bare name means a tag."
+        },
+        {
+          "question": "Why is a class such as price usually a better hook than 'the third div'?",
+          "options": [
+            "Classes are faster to type",
+            "Layout changes often move positions, while the class describes meaning and tends to last",
+            "Divs cannot be read by Python",
+            "Classes hold the price already as a number"
+          ],
+          "correct_index": 1,
+          "explanation": "Position breaks when the layout changes; a meaningful class is more likely to survive."
+        },
+        {
+          "question": "The scraped text is 'KES 1,250.50'. What must you do before adding prices together?",
+          "options": [
+            "Nothing, Python adds text as numbers",
+            "Clean it to a number, removing the currency word and the comma",
+            "Convert it to HTML",
+            "Sort it"
+          ],
+          "correct_index": 1,
+          "explanation": "Scraped values are text; clean and convert them before arithmetic."
+        },
+        {
+          "question": "What does a robots.txt file do?",
+          "options": [
+            "It locks the pages so they cannot be fetched",
+            "It is the owner's request about which paths automated visitors should not fetch, and not a form of access authorization",
+            "It lists the prices on the site",
+            "It installs BeautifulSoup"
+          ],
+          "correct_index": 1,
+          "explanation": "RFC 9309 states that the rules are requests crawlers honor and are not a form of access authorization."
+        }
+      ]
+    },
+    {
+      "id": "web-dynamic",
+      "title": "Dynamic Pages, Pagination and Polite Throttling",
+      "description": "Handle pages that JavaScript fills in: find the data endpoint or drive a browser, follow pagination safely and throttle by the site's response time, practised on page strings and a fake clock.",
+      "level": "intermediate",
+      "prerequisites": [
+        "web-html-dom"
+      ],
+      "estimated_min": 60,
+      "sort_order": 18,
+      "theory_md": "## Hook\nYou write a script for the competitor-price job and it returns an empty list. In your browser the prices are plainly there. The difference: your script received the page's first HTML, and JavaScript in the browser fills in the prices a moment later. Reading such pages needs a different approach, and reading them politely needs one more rule: do not send requests as fast as the machine allows.\n\n## Predict\nA site answers in 2 seconds when idle and 8 seconds when busy. Should a polite crawler keep one fixed delay, or follow the response time, and which way should the delay move when the site slows down?\n\n## Plain words\nA **static page** arrives with its data already in the HTML, so the `html.parser` approach from the previous lesson works. A **dynamic page** arrives as a shell, and JavaScript then fetches data and builds the page. Your script sees only the shell. Two ways forward:\n\n1. **Find the data endpoint.** In the browser, press F12 and open the Network tab, then reload. The page often fetches a JSON address. If the site allows it, calling that address is simpler and steadier than driving a browser. You are back to the REST lesson.\n2. **Drive a real browser.** **Playwright** starts a browser that your code controls: open the page, wait until the element exists, then read the finished HTML. It is slower and heavier, so use it only when step 1 fails.\n\nThe app cannot run a browser, Playwright or Scrapy. The practicals use page strings and a fake clock; you run the real tools on your own machine. A Playwright sketch for your machine, with names to confirm against its documentation:\n```python\nfrom playwright.sync_api import sync_playwright\nwith sync_playwright() as p:\n    browser = p.chromium.launch()\n    page = browser.new_page()\n    page.goto('https://example.com/prices')\n    page.wait_for_selector('.price')\n    html = page.content()\n    browser.close()\n```\n**Scrapy** is a framework for crawling many pages. You write a spider class with `start_urls` and a `parse` method that yields items and the next page's request. It brings queues, retries and settings such as `DOWNLOAD_DELAY`.\n\n**Pagination** has three common shapes: a \"next\" link in the HTML, a page number or cursor in the address, and \"load more\" or infinite scroll that calls an endpoint with an offset. In every case keep a set of addresses already visited and a maximum number of pages, so a loop in the site cannot trap you. Pages can overlap when the data changes mid-crawl, so de-duplicate by id.\n\n**Throttling** means pausing between requests. A fixed delay (say one request every 2 seconds) is the minimum. A smarter delay follows the site's speed: slow down when it slows, never speed up when it fails.\n\n## Diagram\n```diagram\n{\"title\":\"Choosing how to read a page\",\"nodes\":[{\"id\":\"q\",\"label\":\"Need data from a page\",\"side\":\"business\"},{\"id\":\"ok\",\"label\":\"Allowed by terms and robots.txt?\",\"side\":\"bridge\"},{\"id\":\"st\",\"label\":\"Data in the first HTML?\",\"side\":\"tech\"},{\"id\":\"parse\",\"label\":\"Parse the HTML\",\"side\":\"tech\"},{\"id\":\"net\",\"label\":\"Network tab: a JSON endpoint?\",\"side\":\"tech\"},{\"id\":\"api\",\"label\":\"Call the endpoint politely\",\"side\":\"tech\"},{\"id\":\"pw\",\"label\":\"Playwright: wait, then read\",\"side\":\"tech\"},{\"id\":\"th\",\"label\":\"Throttle, cap pages, dedupe\",\"side\":\"bridge\"}],\"edges\":[[\"q\",\"ok\"],[\"ok\",\"st\"],[\"st\",\"parse\"],[\"st\",\"net\"],[\"net\",\"api\"],[\"net\",\"pw\"],[\"parse\",\"th\"],[\"api\",\"th\"],[\"pw\",\"th\"]]}\n```\n\n## Worked example\nThe Scrapy documentation describes its AutoThrottle rule. After each response the target delay is latency divided by the target concurrency N, and the next delay is the average of the previous delay and that target. Take a start delay of 5.0 seconds and N = 1.0, with responses taking 2.0, 1.0 and 0.5 seconds.\n```python\ndelay = 5.0\nfor latency in [2.0, 1.0, 0.5]:\n    delay = (delay + latency / 1.0) / 2\n    print(delay)\n```\nIt prints 3.5, then 2.25, then 1.375. The delay falls as the site proves quick. If the site then answers in 8 seconds, the target is 8, so the next delay is (1.375 + 8) / 2 = 4.6875: slower again at once.\n\n## Case\nScrapy's own documentation explains how its AutoThrottle extension picks a delay.\n```evidence\ncase-py3-scrapy-autothrottle\n```\nFor your own scraper: let response time set your pace, never speed up after a failure, and keep a floor and a ceiling on the delay.\n\n## Bridge\n**Technology side:** find the data endpoint before reaching for a browser, follow pagination with a visited set and a page cap, and throttle by response time. **Business side:** a scraper that hammers a site can get your office blocked, and one that quietly returns an empty list gives a wrong market picture.\n\n## Try it\nThe five practicals use page strings and a fake clock: one AutoThrottle step; a throttle that says how long to wait; following \"next\" links safely; static or dynamic page; merging overlapping pages.\n\n## Say it back\nIn two or three sentences, explain why a scraper may get an empty page you can see in your browser, and what you would try first.\n\n## Use it\nThis week, open a page you need, press F12, choose Network, reload and look for a request that returns JSON. If you find one, note its address, then read the site's terms before using it.\n",
+      "exercises": [
+        {
+          "id": "py-dyn-e1",
+          "title": "One AutoThrottle step",
+          "prompt": "Write `next_delay(delay, latency, status, target=1.0, min_delay=0.0, max_delay=60.0)`. The target delay is latency / target. The new delay is the average of `delay` and that target delay. If status is not 200, the new delay must not be lower than `delay`. The result is kept between min_delay and max_delay.",
+          "hint_1": "new = (delay + latency / target) / 2",
+          "hint_2": "For a non-200 status use max(new, delay). Then clamp with min(max(new, min_delay), max_delay).",
+          "hint_3": "def next_delay(delay, latency, status, target=1.0, min_delay=0.0, max_delay=60.0):\n    new = (delay + latency / target) / 2\n    if status != 200:\n        new = max(new, delay)\n    return min(max(new, min_delay), max_delay)",
+          "solution": "def next_delay(delay, latency, status, target=1.0, min_delay=0.0, max_delay=60.0):\n    new = (delay + latency / target) / 2\n    if status != 200:\n        new = max(new, delay)\n    return min(max(new, min_delay), max_delay)",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "d = 5.0\nfor lat in [2.0, 1.0, 0.5]:\n    d = next_delay(d, lat, 200)\n    print(d)\nprint(next_delay(d, 8.0, 200))\nprint(next_delay(4.0, 0.1, 503))\nprint(next_delay(4.0, 0.1, 200, min_delay=3.5))\nprint(next_delay(50.0, 100.0, 200, max_delay=60.0))\nprint(next_delay(4.0, 6.0, 429, target=2.0))",
+            "starter": "# Write next_delay below.",
+            "output": "3.5\n2.25\n1.375\n4.6875\n4.0\n3.5\n60.0\n4.0",
+            "must_have": [
+              "def ",
+              "status"
+            ]
+          }
+        },
+        {
+          "id": "py-dyn-e2",
+          "title": "A throttle on a fake clock",
+          "prompt": "Write a class `Throttle` with `__init__(self, delay)` and a method `wait(self, now)`. `now` is the current time in seconds. The first call returns 0. After a call at time t that is allowed to go ahead at time g, the next request may not start before g + delay. `wait(now)` returns how many seconds the caller must sleep before sending (0 if it is already allowed), and the request is then treated as sent at max(now, allowed time). Never return a negative number.",
+          "hint_1": "Keep self.next_ok, starting at 0.",
+          "hint_2": "wait = max(0, next_ok - now); sent = now + wait; next_ok = sent + delay.",
+          "hint_3": "class Throttle:\n    def __init__(self, delay):\n        self.delay = delay\n        self.next_ok = 0\n    def wait(self, now):\n        pause = max(0, self.next_ok - now)\n        self.next_ok = now + pause + self.delay\n        return pause",
+          "solution": "class Throttle:\n    def __init__(self, delay):\n        self.delay = delay\n        self.next_ok = 0\n    def wait(self, now):\n        pause = max(0, self.next_ok - now)\n        self.next_ok = now + pause + self.delay\n        return pause",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "t = Throttle(2)\nprint(t.wait(10))\nprint(t.wait(10))\nprint(t.wait(11))\nprint(t.wait(20))\nprint(t.wait(20.5))\nu = Throttle(0)\nprint(u.wait(5), u.wait(5))",
+            "starter": "# Write the Throttle class below.",
+            "output": "0\n2\n3\n0\n1.5\n0 0",
+            "must_have": [
+              "class ",
+              "def wait"
+            ]
+          }
+        },
+        {
+          "id": "py-dyn-e3",
+          "title": "Follow next links safely",
+          "prompt": "Write `crawl(fetch, start, max_pages)`. `fetch(url)` returns the HTML text of a page, or None if the page does not exist. Fetch `start`, then follow the address in the `href` of an `<a class=\"next\" href=\"...\">` link on each page. Return the list of addresses fetched, in order. Stop when there is no next link, when fetch returns None (that address is not counted), when an address was already visited, or when max_pages pages have been fetched.",
+          "hint_1": "re.search(r'<a class=\"next\" href=\"([^\"]+)\"', html) finds the link.",
+          "hint_2": "Keep a visited set; check it before fetching.",
+          "hint_3": "import re\n\ndef crawl(fetch, start, max_pages):\n    seen = []\n    url = start\n    while url and len(seen) < max_pages and url not in seen:\n        html = fetch(url)\n        if html is None:\n            break\n        seen.append(url)\n        m = re.search(r'<a class=\"next\" href=\"([^\"]+)\"', html)\n        url = m.group(1) if m else None\n    return seen",
+          "solution": "import re\n\ndef crawl(fetch, start, max_pages):\n    seen = []\n    url = start\n    while url and len(seen) < max_pages and url not in seen:\n        html = fetch(url)\n        if html is None:\n            break\n        seen.append(url)\n        m = re.search(r'<a class=\"next\" href=\"([^\"]+)\"', html)\n        url = m.group(1) if m else None\n    return seen",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "SITE = {'/p1': '<a class=\"next\" href=\"/p2\">more</a>', '/p2': '<a class=\"next\" href=\"/p3\">more</a>', '/p3': '<p>end</p>', '/a': '<a class=\"next\" href=\"/b\">x</a>', '/b': '<a class=\"next\" href=\"/a\">x</a>', '/x': '<a class=\"next\" href=\"/gone\">x</a>'}\ndef fetch(u):\n    return SITE.get(u)",
+            "check": "print(crawl(fetch, '/p1', 10))\nprint(crawl(fetch, '/p1', 2))\nprint(crawl(fetch, '/a', 10))\nprint(crawl(fetch, '/x', 10))\nprint(crawl(fetch, '/nope', 10))",
+            "starter": "import re\n# Write crawl(fetch, start, max_pages) below.",
+            "output": "['/p1', '/p2', '/p3']\n['/p1', '/p2']\n['/a', '/b']\n['/x']\n[]",
+            "must_have": [
+              "def ",
+              "while"
+            ]
+          }
+        },
+        {
+          "id": "py-dyn-e4",
+          "title": "Static or dynamic page?",
+          "prompt": "Write `classify_page(html, cls)`. Return 'static' if the HTML contains an element with `class=\"<cls>\"` (the exact text class=\"price\" for cls 'price'). Otherwise return 'dynamic' if the HTML contains a `<script` tag, and 'missing' if it does not.",
+          "hint_1": "Test the exact text f'class=\"{cls}\"' with `in`.",
+          "hint_2": "Check static first, then '<script' in html.",
+          "hint_3": "def classify_page(html, cls):\n    if f'class=\"{cls}\"' in html:\n        return 'static'\n    if '<script' in html:\n        return 'dynamic'\n    return 'missing'",
+          "solution": "def classify_page(html, cls):\n    if f'class=\"{cls}\"' in html:\n        return 'static'\n    if '<script' in html:\n        return 'dynamic'\n    return 'missing'",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "A = '<ul><li class=\"price\">KES 400</li></ul>'\nB = '<div id=\"app\"></div><script src=\"/app.js\"></script>'\nC = '<p>Sorry, no prices</p>'",
+            "check": "print(classify_page(A, 'price'))\nprint(classify_page(B, 'price'))\nprint(classify_page(C, 'price'))\nprint(classify_page(A, 'name'))",
+            "starter": "# Write classify_page(html, cls) below.",
+            "output": "static\ndynamic\nmissing\nmissing",
+            "must_have": [
+              "def ",
+              "<script"
+            ]
+          }
+        },
+        {
+          "id": "py-dyn-e5",
+          "title": "Merge overlapping pages",
+          "prompt": "Write `merge_pages(pages)`. `pages` is a list of lists of item dicts, each with an `id`. Return one list with each id once, in order of first appearance, keeping the first copy seen.",
+          "hint_1": "Keep a set of ids already added.",
+          "hint_2": "Loop over pages, then over items; skip an item whose id is in the set.",
+          "hint_3": "def merge_pages(pages):\n    seen = set()\n    out = []\n    for page in pages:\n        for item in page:\n            if item['id'] not in seen:\n                seen.add(item['id'])\n                out.append(item)\n    return out",
+          "solution": "def merge_pages(pages):\n    seen = set()\n    out = []\n    for page in pages:\n        for item in page:\n            if item['id'] not in seen:\n                seen.add(item['id'])\n                out.append(item)\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "P = [[{'id': 1, 'p': 10}, {'id': 2, 'p': 20}], [{'id': 2, 'p': 99}, {'id': 3, 'p': 30}], [], [{'id': 1, 'p': 7}]]",
+            "check": "m = merge_pages(P)\nprint([i['id'] for i in m])\nprint(m[1]['p'])\nprint(merge_pages([]))",
+            "starter": "# Write merge_pages(pages) below.",
+            "output": "[1, 2, 3]\n20\n[]",
+            "must_have": [
+              "def ",
+              "set"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "Your script gets an empty list, but the prices show in your browser. What is the likely cause?",
+          "options": [
+            "The prices are filled in by JavaScript after the first HTML arrives",
+            "The server hates you",
+            "Python cannot read class names",
+            "The prices are images"
+          ],
+          "correct_index": 0,
+          "explanation": "A dynamic page is a shell until JavaScript builds it; your script sees only the shell."
+        },
+        {
+          "question": "What is worth trying before starting a browser with Playwright?",
+          "options": [
+            "Nothing, always use a browser",
+            "Look in the browser's Network tab for a JSON endpoint the page itself calls",
+            "Make the requests faster",
+            "Delete robots.txt"
+          ],
+          "correct_index": 1,
+          "explanation": "If the site allows it, calling the data endpoint is simpler and steadier than driving a browser."
+        },
+        {
+          "question": "Why keep a visited set and a maximum page count when following next links?",
+          "options": [
+            "To make pages load faster",
+            "So a loop or an endless site cannot trap the crawler",
+            "Because HTML needs it",
+            "To avoid using the key"
+          ],
+          "correct_index": 1,
+          "explanation": "Two pages that link to each other would otherwise be fetched forever."
+        },
+        {
+          "question": "In AutoThrottle, the site starts answering more slowly. What happens to the delay?",
+          "options": [
+            "It moves toward a longer delay",
+            "It drops to zero",
+            "It stays fixed",
+            "It switches to Playwright"
+          ],
+          "correct_index": 0,
+          "explanation": "The target delay is latency divided by the target concurrency, so a bigger latency pulls the delay up."
+        },
+        {
+          "question": "According to the Scrapy documentation, what can latencies of non-200 responses do to the delay?",
+          "options": [
+            "Decrease it",
+            "Only increase it, never decrease it",
+            "Reset it to 0",
+            "Switch it off"
+          ],
+          "correct_index": 1,
+          "explanation": "The documentation says that latencies of non-200 responses are not allowed to decrease the delay."
+        }
+      ]
+    },
+    {
+      "id": "schedule-jobs",
+      "title": "Scheduling Jobs: Cron, Logs and Failure Alerts",
+      "description": "Make a script run by itself and make sure someone hears when it does not: crontab lines, next-run times, one-line logs and two alert rules, practised on text and fake logs.",
+      "level": "intermediate",
+      "prerequisites": [
+        "web-ethics-law"
+      ],
+      "estimated_min": 60,
+      "sort_order": 20,
+      "theory_md": "## Hook\nYour weekly stock report is a script you run by hand every Monday. In March you are on leave and nobody runs it. A job that runs itself at 02:30 fixes that, until the day it fails and nobody knows, because a job that runs unattended also fails unattended. Scheduling has two halves: making it run, and making sure someone hears when it does not.\n\n## Predict\nA nightly job is set for 02:30 and has quietly failed for nine days. Which would have caught it sooner: a log file nobody reads, an email sent only when the job fails, or a check that raises an alarm when no successful run has been recorded for 26 hours?\n\n## Plain words\nA **scheduler** starts a program at set times. On Linux and macOS it is **cron**: you list jobs in a **crontab**, one per line. On Windows it is **Task Scheduler**, set through a form with the same ideas: a trigger (when), an action (what to run) and settings. The app cannot run either, so the practicals work on crontab text and log lines. You run the real tool on your own machine.\n\nA crontab line has five time fields and then the command:\n```\nminute hour day-of-month month day-of-week  command\n30     2    *            *     1-5          /usr/bin/python3 /srv/jobs/stock_report.py\n```\nEach field takes `*` (every value), a number, a range `1-5`, a list `1,15`, or a step `*/15` (every 15). Minute is 0-59, hour 0-23, day-of-month 1-31, month 1-12, day-of-week 0-6 with 0 as Sunday. The line above means 02:30 on Monday to Friday. Check `man 5 crontab` for the exact rules, including when day-of-month and day-of-week are both set.\n\nUnattended jobs run with a small environment and not from your folder, so use full paths for the program and the script, and send output to a file: `>> /srv/logs/stock.log 2>&1` appends normal output and errors.\n\n**Logging** is the record a job writes about itself: a timestamp, a level (INFO, WARNING, ERROR), the job name and a message, one line each. Fixed fields make a line easy to parse: `2026-12-11 02:30:04 | INFO | stock_report | rows=1520`. In Python the `logging` module writes lines like this to a file.\n\n**Failure alerts** need two rules. A job that ends with an ERROR line should alert. A job that left no line at all, because it never started or the machine was off, must alert too, and only a check for the age of the last success catches that. Send the alert to a place someone reads, and test that it arrives.\n\nA job should also be safe to run twice (see the loading lesson) and should not start a second copy while the first is still running.\n\n## Diagram\n```diagram\n{\"title\":\"A job that reports on itself\",\"nodes\":[{\"id\":\"need\",\"label\":\"Report must exist every Monday\",\"side\":\"business\"},{\"id\":\"cron\",\"label\":\"crontab line: 30 2 * * 1-5\",\"side\":\"tech\"},{\"id\":\"job\",\"label\":\"Script runs, writes log lines\",\"side\":\"tech\"},{\"id\":\"log\",\"label\":\"2026-12-11 02:30:04 | INFO | ...\",\"side\":\"tech\"},{\"id\":\"watch\",\"label\":\"Watcher parses the log\",\"side\":\"bridge\"},{\"id\":\"err\",\"label\":\"Rule 1: last line is ERROR\",\"side\":\"tech\"},{\"id\":\"stale\",\"label\":\"Rule 2: no success for too long\",\"side\":\"tech\"},{\"id\":\"alert\",\"label\":\"Alert reaches a person\",\"side\":\"business\"}],\"edges\":[[\"need\",\"cron\"],[\"cron\",\"job\"],[\"job\",\"log\"],[\"log\",\"watch\"],[\"watch\",\"err\"],[\"watch\",\"stale\"],[\"err\",\"alert\"],[\"stale\",\"alert\"]]}\n```\n\n## Worked example\nTake the line `30 2 * * 1-5 /usr/bin/python3 /srv/jobs/stock_report.py` and the moment Friday 2026-12-11 03:00. The next weekday 02:30 after 03:00 on Friday is Monday 2026-12-14 at 02:30, because Saturday and Sunday are not in 1-5. A function that tests each minute after the given time until all five fields match gives `2026-12-14 02:30`.\n\nNow the stale-run rule with figures. Suppose the last success was logged at 2026-12-02 02:30 and the check runs at 2026-12-11 03:00. That is 9 days and 30 minutes, which is 9 x 24 + 0.5 = 216.5 hours. With a limit of 26 hours (a daily job plus slack), the check fires. A failure-only email would also have caught it, if it ever arrived.\n\n## Case\nGitLab's postmortem of its database outage describes backups that failed without anyone knowing.\n```evidence\ncase-py3-gitlab-backups-2017\n```\nThe lesson for your jobs: a scheduled job proves nothing until you can see a recent success, and the alert path itself must be tested.\n\n## Bridge\n**Technology side:** five time fields, a full path, redirected output, one-line logs and two alert rules (error seen, success missing) make an unattended job observable. **Business side:** a report is only reliable if someone is told when it did not run, so decide who is told and what the limit is before the first failure.\n\n## Try it\nThe five practicals use crontab text and log lines, never a real scheduler: expand a cron field, find the next run time, parse a log line, decide whether to alert, and build a safe crontab entry.\n\n## Say it back\nIn two or three sentences, explain why a failure email alone is not enough to trust a nightly job.\n\n## Use it\nThis week, take one job you run by hand. Write the crontab line or the Task Scheduler settings for it, make it write one log line per run, and decide who is alerted when no success has been logged for a day plus slack. Run it on your own machine for a week.\n",
+      "exercises": [
+        {
+          "id": "py-sch-e1",
+          "title": "Expand one cron field",
+          "prompt": "Write `expand_field(field, lo, hi)`. It returns the sorted list of values a cron field selects between lo and hi inclusive. It must handle `*`, a number, a range `a-b`, a step such as `*/15` or `a-b/n`, and comma-separated lists of these. Raise ValueError when a value is outside lo..hi, a range runs backwards, or a step is below 1.",
+          "hint_1": "Split on commas first; for each part split off an optional /step.",
+          "hint_2": "'*' means lo..hi; 'a-b' means a..b; use range(a, b + 1, step) and collect in a set.",
+          "hint_3": "def expand_field(field, lo, hi):\n    out = set()\n    for part in field.split(','):\n        step = 1\n        if '/' in part:\n            part, s = part.split('/')\n            step = int(s)\n            if step < 1:\n                raise ValueError('bad step')\n        if part == '*':\n            a, b = lo, hi\n        elif '-' in part:\n            a, b = (int(x) for x in part.split('-'))\n        else:\n            a = b = int(part)\n            if step != 1:\n                raise ValueError('bad field')\n        if a < lo or b > hi or a > b:\n            raise ValueError('out of range')\n        out.update(range(a, b + 1, step))\n    return sorted(out)",
+          "solution": "def expand_field(field, lo, hi):\n    out = set()\n    for part in field.split(','):\n        step = 1\n        if '/' in part:\n            part, s = part.split('/')\n            step = int(s)\n            if step < 1:\n                raise ValueError('bad step')\n        if part == '*':\n            a, b = lo, hi\n        elif '-' in part:\n            a, b = (int(x) for x in part.split('-'))\n        else:\n            a = b = int(part)\n            if step != 1:\n                raise ValueError('bad field')\n        if a < lo or b > hi or a > b:\n            raise ValueError('out of range')\n        out.update(range(a, b + 1, step))\n    return sorted(out)",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(expand_field('*/15', 0, 59))\nprint(expand_field('1-5', 0, 6))\nprint(expand_field('1,15,28', 1, 31))\nprint(expand_field('0-10/5,30', 0, 59))\nprint(expand_field('2', 0, 23))\nfor bad in ['60', '5-1', '*/0']:\n    try:\n        expand_field(bad, 0, 59)\n    except ValueError:\n        print('bad', bad)",
+            "starter": "# Write expand_field(field, lo, hi) below.",
+            "output": "[0, 15, 30, 45]\n[1, 2, 3, 4, 5]\n[1, 15, 28]\n[0, 5, 10, 30]\n[2]\nbad 60\nbad 5-1\nbad */0",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "py-sch-e2",
+          "title": "When does it run next?",
+          "prompt": "Write `next_run(line, after)`. `line` is a crontab line (five time fields then a command). `after` is text like '2026-12-11 03:00'. Return the first run time strictly after `after`, as text in the same format. Fields are minute, hour, day-of-month, month and day-of-week (0 is Sunday, 6 is Saturday), each using *, numbers, ranges, lists and steps. For this practical a time matches only when all five fields match (real cron treats day-of-month and day-of-week differently when both are restricted, so check man 5 crontab). Return None if nothing matches within 40 days. Python's datetime weekday() gives Monday as 0, so convert it.",
+          "hint_1": "Expand each of the five fields into a list of allowed values (write your own helper).",
+          "hint_2": "Start one minute after `after` and step a minute at a time; the cron weekday is (t.weekday() + 1) % 7.",
+          "hint_3": "def expand_field(field, lo, hi):\n    out = set()\n    for part in field.split(','):\n        step = 1\n        if '/' in part:\n            part, s = part.split('/')\n            step = int(s)\n            if step < 1:\n                raise ValueError('bad step')\n        if part == '*':\n            a, b = lo, hi\n        elif '-' in part:\n            a, b = (int(x) for x in part.split('-'))\n        else:\n            a = b = int(part)\n            if step != 1:\n                raise ValueError('bad field')\n        if a < lo or b > hi or a > b:\n            raise ValueError('out of range')\n        out.update(range(a, b + 1, step))\n    return sorted(out)\n\nfrom datetime import datetime, timedelta\n\ndef next_run(line, after):\n    f = line.split()\n    mins = expand_field(f[0], 0, 59)\n    hours = expand_field(f[1], 0, 23)\n    doms = expand_field(f[2], 1, 31)\n    mons = expand_field(f[3], 1, 12)\n    dows = expand_field(f[4], 0, 6)\n    t = datetime.strptime(after, '%Y-%m-%d %H:%M') + timedelta(minutes=1)\n    for _ in range(40 * 24 * 60):\n        if (t.minute in mins and t.hour in hours and t.day in doms\n                and t.month in mons and (t.weekday() + 1) % 7 in dows):\n            return t.strftime('%Y-%m-%d %H:%M')\n        t += timedelta(minutes=1)\n    return None",
+          "solution": "def expand_field(field, lo, hi):\n    out = set()\n    for part in field.split(','):\n        step = 1\n        if '/' in part:\n            part, s = part.split('/')\n            step = int(s)\n            if step < 1:\n                raise ValueError('bad step')\n        if part == '*':\n            a, b = lo, hi\n        elif '-' in part:\n            a, b = (int(x) for x in part.split('-'))\n        else:\n            a = b = int(part)\n            if step != 1:\n                raise ValueError('bad field')\n        if a < lo or b > hi or a > b:\n            raise ValueError('out of range')\n        out.update(range(a, b + 1, step))\n    return sorted(out)\n\nfrom datetime import datetime, timedelta\n\ndef next_run(line, after):\n    f = line.split()\n    mins = expand_field(f[0], 0, 59)\n    hours = expand_field(f[1], 0, 23)\n    doms = expand_field(f[2], 1, 31)\n    mons = expand_field(f[3], 1, 12)\n    dows = expand_field(f[4], 0, 6)\n    t = datetime.strptime(after, '%Y-%m-%d %H:%M') + timedelta(minutes=1)\n    for _ in range(40 * 24 * 60):\n        if (t.minute in mins and t.hour in hours and t.day in doms\n                and t.month in mons and (t.weekday() + 1) % 7 in dows):\n            return t.strftime('%Y-%m-%d %H:%M')\n        t += timedelta(minutes=1)\n    return None",
+          "evaluation_mode": "python_output",
+          "points": 35,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(next_run('30 2 * * 1-5 /usr/bin/python3 /srv/jobs/stock_report.py', '2026-12-11 03:00'))\nprint(next_run('30 2 * * 1-5 job', '2026-12-11 02:00'))\nprint(next_run('*/15 * * * * job', '2026-12-11 10:50'))\nprint(next_run('0 0 1 * * job', '2026-12-11 10:50'))\nprint(next_run('0 9 * * 0 job', '2026-12-11 10:50'))",
+            "starter": "# Write next_run(line, after) below.",
+            "output": "2026-12-14 02:30\n2026-12-11 02:30\n2026-12-11 11:00\n2027-01-01 00:00\n2026-12-13 09:00",
+            "must_have": [
+              "def ",
+              "datetime"
+            ]
+          }
+        },
+        {
+          "id": "py-sch-e3",
+          "title": "Parse a log line",
+          "prompt": "Write `parse_log_line(line)`. A good line looks like `2026-12-11 02:30:04 | INFO | stock_report | rows=1520`: timestamp, level, job and message separated by ` | `. Return a dict with the keys `ts`, `level`, `job` and `message` (all text). The message may itself contain ` | `, so split into at most four parts. Return None when the line does not have four parts, when the level is not INFO, WARNING or ERROR, or when the timestamp is not in the form YYYY-MM-DD HH:MM:SS.",
+          "hint_1": "line.split(' | ', 3) gives at most four parts.",
+          "hint_2": "Check the timestamp with datetime.strptime(ts, '%Y-%m-%d %H:%M:%S') inside try/except ValueError.",
+          "hint_3": "from datetime import datetime\n\ndef parse_log_line(line):\n    parts = line.strip().split(' | ', 3)\n    if len(parts) != 4:\n        return None\n    ts, level, job, message = parts\n    if level not in ('INFO', 'WARNING', 'ERROR'):\n        return None\n    try:\n        datetime.strptime(ts, '%Y-%m-%d %H:%M:%S')\n    except ValueError:\n        return None\n    return {'ts': ts, 'level': level, 'job': job, 'message': message}",
+          "solution": "from datetime import datetime\n\ndef parse_log_line(line):\n    parts = line.strip().split(' | ', 3)\n    if len(parts) != 4:\n        return None\n    ts, level, job, message = parts\n    if level not in ('INFO', 'WARNING', 'ERROR'):\n        return None\n    try:\n        datetime.strptime(ts, '%Y-%m-%d %H:%M:%S')\n    except ValueError:\n        return None\n    return {'ts': ts, 'level': level, 'job': job, 'message': message}",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(parse_log_line('2026-12-11 02:30:04 | INFO | stock_report | rows=1520'))\nprint(parse_log_line('2026-12-11 02:31:00 | ERROR | stock_report | failed | code=2'))\nprint(parse_log_line('not a log line'))\nprint(parse_log_line('2026-12-11 02:30:04 | DEBUG | x | y'))\nprint(parse_log_line('2026-13-40 02:30:04 | INFO | x | y'))",
+            "starter": "# Write parse_log_line(line) below.",
+            "output": "{'ts': '2026-12-11 02:30:04', 'level': 'INFO', 'job': 'stock_report', 'message': 'rows=1520'}\n{'ts': '2026-12-11 02:31:00', 'level': 'ERROR', 'job': 'stock_report', 'message': 'failed | code=2'}\nNone\nNone\nNone",
+            "must_have": [
+              "def ",
+              "split"
+            ]
+          }
+        },
+        {
+          "id": "py-sch-e4",
+          "title": "Should this job alert?",
+          "prompt": "Write `alert_reason(lines, job, now, max_hours)`. `lines` are log lines in the format `YYYY-MM-DD HH:MM:SS | LEVEL | job | message`; ignore lines that are malformed or belong to other jobs. `now` is a timestamp text `YYYY-MM-DD HH:MM:SS`. Look at the job's lines in order of timestamp. Return None if the latest line is INFO and is at most `max_hours` hours before now. Return 'failed' if the latest line is ERROR. Return 'stale' if the latest line is INFO or WARNING but more than max_hours hours before now. Return 'never ran' if there are no lines for the job. A WARNING line that is recent counts as fine.",
+          "hint_1": "Parse each line, keep this job's, sort by timestamp text (it sorts correctly) and take the last.",
+          "hint_2": "Compute hours with (now_dt - last_dt).total_seconds() / 3600.",
+          "hint_3": "from datetime import datetime\n\ndef alert_reason(lines, job, now, max_hours):\n    mine = []\n    for line in lines:\n        parts = line.strip().split(' | ', 3)\n        if len(parts) != 4 or parts[2] != job:\n            continue\n        try:\n            datetime.strptime(parts[0], '%Y-%m-%d %H:%M:%S')\n        except ValueError:\n            continue\n        if parts[1] in ('INFO', 'WARNING', 'ERROR'):\n            mine.append(parts)\n    if not mine:\n        return 'never ran'\n    mine.sort(key=lambda p: p[0])\n    ts, level = mine[-1][0], mine[-1][1]\n    if level == 'ERROR':\n        return 'failed'\n    age = (datetime.strptime(now, '%Y-%m-%d %H:%M:%S') - datetime.strptime(ts, '%Y-%m-%d %H:%M:%S')).total_seconds() / 3600\n    return 'stale' if age > max_hours else None",
+          "solution": "from datetime import datetime\n\ndef alert_reason(lines, job, now, max_hours):\n    mine = []\n    for line in lines:\n        parts = line.strip().split(' | ', 3)\n        if len(parts) != 4 or parts[2] != job:\n            continue\n        try:\n            datetime.strptime(parts[0], '%Y-%m-%d %H:%M:%S')\n        except ValueError:\n            continue\n        if parts[1] in ('INFO', 'WARNING', 'ERROR'):\n            mine.append(parts)\n    if not mine:\n        return 'never ran'\n    mine.sort(key=lambda p: p[0])\n    ts, level = mine[-1][0], mine[-1][1]\n    if level == 'ERROR':\n        return 'failed'\n    age = (datetime.strptime(now, '%Y-%m-%d %H:%M:%S') - datetime.strptime(ts, '%Y-%m-%d %H:%M:%S')).total_seconds() / 3600\n    return 'stale' if age > max_hours else None",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "OK = ['2026-12-10 02:30:04 | INFO | stock_report | rows=1500', '2026-12-11 02:30:05 | INFO | stock_report | rows=1520', 'garbage', '2026-12-11 02:40:00 | ERROR | other_job | boom']\nBAD = OK + ['2026-12-11 02:35:00 | ERROR | stock_report | db down']\nOLD = ['2026-12-02 02:30:04 | INFO | stock_report | rows=1500']",
+            "check": "NOW = '2026-12-11 03:00:00'\nprint(alert_reason(OK, 'stock_report', NOW, 26))\nprint(alert_reason(BAD, 'stock_report', NOW, 26))\nprint(alert_reason(OLD, 'stock_report', NOW, 26))\nprint(alert_reason(OK, 'missing_job', NOW, 26))\nprint(alert_reason(OK, 'stock_report', '2026-12-12 10:00:00', 26))\nprint(alert_reason(['2026-12-11 02:30:04 | WARNING | stock_report | slow'], 'stock_report', NOW, 26))",
+            "starter": "# Write alert_reason(lines, job, now, max_hours) below.",
+            "output": "None\nfailed\nstale\nnever ran\nstale\nNone",
+            "must_have": [
+              "def ",
+              "hours"
+            ]
+          }
+        },
+        {
+          "id": "py-sch-e5",
+          "title": "Build a safe crontab entry",
+          "prompt": "Write `cron_line(minute, hour, script, logfile)`. Raise ValueError('bad minute') if minute is not an integer from 0 to 59, and ValueError('bad hour') if hour is not from 0 to 23. The script and the log file must be absolute paths (they start with `/`), otherwise raise ValueError('use absolute paths'). Return the text `<minute> <hour> * * * /usr/bin/python3 <script> >> <logfile> 2>&1`.",
+          "hint_1": "Check minute and hour first, then the two paths.",
+          "hint_2": "f'{minute} {hour} * * * /usr/bin/python3 {script} >> {logfile} 2>&1'",
+          "hint_3": "def cron_line(minute, hour, script, logfile):\n    if not isinstance(minute, int) or not 0 <= minute <= 59:\n        raise ValueError('bad minute')\n    if not isinstance(hour, int) or not 0 <= hour <= 23:\n        raise ValueError('bad hour')\n    if not (script.startswith('/') and logfile.startswith('/')):\n        raise ValueError('use absolute paths')\n    return f'{minute} {hour} * * * /usr/bin/python3 {script} >> {logfile} 2>&1'",
+          "solution": "def cron_line(minute, hour, script, logfile):\n    if not isinstance(minute, int) or not 0 <= minute <= 59:\n        raise ValueError('bad minute')\n    if not isinstance(hour, int) or not 0 <= hour <= 23:\n        raise ValueError('bad hour')\n    if not (script.startswith('/') and logfile.startswith('/')):\n        raise ValueError('use absolute paths')\n    return f'{minute} {hour} * * * /usr/bin/python3 {script} >> {logfile} 2>&1'",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(cron_line(30, 2, '/srv/jobs/stock_report.py', '/srv/logs/stock.log'))\nfor args in [(60, 2, '/a', '/b'), (0, 24, '/a', '/b'), (0, 2, 'a.py', '/b'), (0, 2, '/a', 'log.txt'), (1.5, 2, '/a', '/b')]:\n    try:\n        cron_line(*args)\n    except ValueError as err:\n        print(err)",
+            "starter": "# Write cron_line below.",
+            "output": "30 2 * * * /usr/bin/python3 /srv/jobs/stock_report.py >> /srv/logs/stock.log 2>&1\nbad minute\nbad hour\nuse absolute paths\nuse absolute paths\nbad minute",
+            "must_have": [
+              "def ",
+              "2>&1"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "What does the crontab line `30 2 * * 1-5 job` mean?",
+          "options": [
+            "Every 30 minutes on 2 days",
+            "At 02:30 on days 1 to 5 of the week",
+            "At 2:30 on the 30th",
+            "Every 2 hours at minute 30"
+          ],
+          "correct_index": 1,
+          "explanation": "The fields are minute 30, hour 2, any day of month, any month, day-of-week 1-5 (Monday to Friday)."
+        },
+        {
+          "question": "What does the step `*/15` in the minute field select?",
+          "options": [
+            "Minutes 0, 15, 30 and 45",
+            "Only minute 15",
+            "Every minute but 15",
+            "15 times an hour at random"
+          ],
+          "correct_index": 0,
+          "explanation": "A step of 15 over 0-59 selects 0, 15, 30 and 45."
+        },
+        {
+          "question": "Why give a cron job full paths and redirect its output to a log file?",
+          "options": [
+            "Because unattended jobs do not run from your folder and nobody sees their screen",
+            "Because Python needs it",
+            "To make the job run faster",
+            "Because cron deletes short paths"
+          ],
+          "correct_index": 0,
+          "explanation": "A scheduled job does not run in your folder or your terminal, so be explicit and keep a record of what it printed."
+        },
+        {
+          "question": "A job failed silently for nine days although it sends an email on failure. What rule would have caught it?",
+          "options": [
+            "Alert when no successful run has been logged within a limit such as 26 hours",
+            "Alert only on ERROR lines",
+            "Alert on every INFO line",
+            "Delete the log"
+          ],
+          "correct_index": 0,
+          "explanation": "A job that never starts writes no ERROR line; only a check on the age of the last success notices that."
+        },
+        {
+          "question": "In the GitLab postmortem, why were the team never aware of the failing backups?",
+          "options": [
+            "The failure notification emails from the scheduled job were rejected by the receiver",
+            "The backups were turned off by design",
+            "The log file was too large",
+            "Nobody had a backup"
+          ],
+          "correct_index": 0,
+          "explanation": "The postmortem says DMARC was not enabled for the cronjob emails, so they were rejected and nobody was told."
+        }
+      ]
+    },
+    {
+      "id": "web-ethics-law",
+      "title": "Collecting Web Data Responsibly: Terms, Privacy and Kenya's Data Protection Act",
+      "description": "Four checks before you collect: robots.txt, site terms, copyright and privacy, with the Kenya Data Protection Act 2019 as quoted from the ODPC site, practised on fake records. Not legal advice.",
+      "level": "intermediate",
+      "prerequisites": [
+        "web-dynamic"
+      ],
+      "estimated_min": 60,
+      "sort_order": 19,
+      "theory_md": "## Hook\nA school in Kisumu asks you to build a list of parents' phone numbers from a public sports-league page, \"since it is all public anyway\". A competitor's price page is public too. The same ten lines of Python fetch both. Whether you should, and what you may keep, is a different question from whether you can, and the answers differ.\n\n## Predict\nYou can download every field on a public page: names, phones, prices, photos. For a price-comparison job, which do you need, and what happens to the rest if you keep it \"just in case\"?\n\n## Plain words\nCollecting data from the web has four separate checks. Passing one does not pass the others.\n\n1. **robots.txt.** The site owner's request about which paths automated visitors should not fetch (see the HTML lesson). It is a request, not a lock, and not a statement of what is lawful.\n2. **Site terms.** The terms of use may forbid automated collection or reuse. Read them, and when they are unclear, ask the site owner in writing.\n3. **Copyright and database rights.** Text, photos and compiled lists may belong to someone. Facts such as a price are different from a creative text, but this lesson does not interpret the law, so for any real reuse ask a lawyer.\n4. **Privacy.** If the data is about a person, a data protection law may apply, even when the page is public.\n\nIn Kenya that law is the **Data Protection Act, 2019**. This lesson draws on the Act as published by the Office of the Data Protection Commissioner (ODPC):\n- **\"personal data\"** means any information relating to an identified or identifiable natural person (section 2). A phone number next to a name is personal data.\n- **Section 18(1)** says no person shall act as a data controller or data processor unless registered with the Data Commissioner. Whether you must register is a question for the Commissioner's guidance and a lawyer.\n- **Section 25** sets principles for processing. In the Act's wording, data must be collected for specified and legitimate purposes, be adequate, relevant and limited to what is necessary, and be kept in identifiable form no longer than necessary.\n\nThis is a short extract. Read the Act itself and the ODPC guidance before acting. Nothing here is legal advice.\n\nThree habits follow, and they are good engineering anyway: **purpose first** (write down why you need the data), **minimise** (a price job needs product and price, not the seller's phone) and **retention** (decide how long you keep it, then delete). And collect **authorised data only**: what the owner publishes for that use, or ask, or use an official API or download.\n\n## Diagram\n```diagram\n{\"title\":\"A collection gate, before any code runs\",\"nodes\":[{\"id\":\"need\",\"label\":\"Business question\",\"side\":\"business\"},{\"id\":\"purpose\",\"label\":\"Write the purpose down\",\"side\":\"bridge\"},{\"id\":\"rob\",\"label\":\"robots.txt allows the path?\",\"side\":\"tech\"},{\"id\":\"terms\",\"label\":\"Site terms allow it?\",\"side\":\"tech\"},{\"id\":\"pers\",\"label\":\"Any personal data in the fields?\",\"side\":\"tech\"},{\"id\":\"min\",\"label\":\"Keep only fields the purpose needs\",\"side\":\"tech\"},{\"id\":\"ret\",\"label\":\"Set a deletion date\",\"side\":\"tech\"},{\"id\":\"go\",\"label\":\"Collect, or ask first\",\"side\":\"business\"}],\"edges\":[[\"need\",\"purpose\"],[\"purpose\",\"rob\"],[\"rob\",\"terms\"],[\"terms\",\"pers\"],[\"pers\",\"min\"],[\"min\",\"ret\"],[\"ret\",\"go\"]]}\n```\n\n## Worked example\nA made-up record from a public sports page: `{\"team\": \"Lake FC\", \"player\": \"A. Otieno\", \"phone\": \"07xx xxx xxx\", \"match_date\": \"2026-11-20\", \"score\": \"2-1\"}`. The purpose written down is \"publish league results\". The five fields sort like this. `player` and `phone` relate to an identifiable person, so they are personal data. `team`, `match_date` and `score` do not. The purpose needs the last three only, so the minimised record has three fields and the two personal ones are never stored.\n\nRetention with figures: suppose you decide to keep scraped price rows for 90 days. A row collected on 2026-09-01 is 101 days old on 2026-12-11 (29 days left in September, then 31, 30 and 11: 29 + 31 + 30 + 11 = 101). That is more than 90, so it is due for deletion.\n\n## Case\nKenya's Data Protection Act came into force within weeks of being signed.\n```evidence\ncase-py3-kenya-dpa-2019\n```\nFor your scrapers: public does not mean free of rules. If a field is about a person, ask what the purpose is, take only what you need, and plan its deletion.\n\n## Bridge\n**Technology side:** fields can be classified, cut down to the purpose and dated for deletion by a few lines of code before anything is stored. **Business side:** a client trusts you with data because you can state why each field is held and when it goes; a \"just in case\" column is a liability, not an asset.\n\n## Try it\nThe five practicals use fake records: classify columns as personal or not, keep only the fields a purpose needs, list fields that exceed a purpose, decide stop, ask or go, and find records past retention.\n\n## Say it back\nIn two or three sentences, explain in your own words why a page being public does not settle whether you may collect and keep its data, naming two of the checks.\n\n## Use it\nThis week, pick one dataset you collect or hold. For each column write whether it is personal data, the purpose it serves, and the date it will be deleted. Remove one column that serves no purpose.\n",
+      "exercises": [
+        {
+          "id": "py-eth-e1",
+          "title": "Classify columns as personal or not",
+          "prompt": "Write `classify_columns(columns)`. It returns a dict that maps each column name to 'personal' or 'other'. A column is 'personal' if its lower-case name contains any of these words: name, phone, email, address, id_number, dob, photo. Otherwise it is 'other'. (This is a first-pass screen on names; a person still has to review it.)",
+          "hint_1": "Loop over the columns and test each keyword with `in col.lower()`.",
+          "hint_2": "any(k in col.lower() for k in KEYWORDS)",
+          "hint_3": "def classify_columns(columns):\n    keys = ['name', 'phone', 'email', 'address', 'id_number', 'dob', 'photo']\n    return {c: ('personal' if any(k in c.lower() for k in keys) else 'other') for c in columns}",
+          "solution": "def classify_columns(columns):\n    keys = ['name', 'phone', 'email', 'address', 'id_number', 'dob', 'photo']\n    return {c: ('personal' if any(k in c.lower() for k in keys) else 'other') for c in columns}",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "r = classify_columns(['player_name', 'Phone', 'score', 'match_date', 'email_address', 'price', 'team'])\nfor k in r:\n    print(k, r[k])\nprint(classify_columns([]))",
+            "starter": "# Write classify_columns(columns) below.",
+            "output": "player_name personal\nPhone personal\nscore other\nmatch_date other\nemail_address personal\nprice other\nteam other\n{}",
+            "must_have": [
+              "def ",
+              "personal"
+            ]
+          }
+        },
+        {
+          "id": "py-eth-e2",
+          "title": "Keep only the fields the purpose needs",
+          "prompt": "Write `minimise(records, keep)`. `records` is a list of dicts and `keep` is a list of field names. Return a new list of dicts that hold only the keep fields, in the order of `keep`. A record that lacks a keep field gets None for it. The input list must not be changed.",
+          "hint_1": "Build a new dict for each record with a comprehension over keep.",
+          "hint_2": "{k: rec.get(k) for k in keep}",
+          "hint_3": "def minimise(records, keep):\n    return [{k: rec.get(k) for k in keep} for rec in records]",
+          "solution": "def minimise(records, keep):\n    return [{k: rec.get(k) for k in keep} for rec in records]",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "R = [{'team': 'Lake FC', 'player': 'A. Otieno', 'phone': '0700', 'score': '2-1'}, {'team': 'Hill FC', 'score': '0-0'}]",
+            "check": "out = minimise(R, ['team', 'score', 'match_date'])\nprint(out)\nprint(R[0]['phone'])\nprint(minimise([], ['a']))",
+            "starter": "# Write minimise(records, keep) below.",
+            "output": "[{'team': 'Lake FC', 'score': '2-1', 'match_date': None}, {'team': 'Hill FC', 'score': '0-0', 'match_date': None}]\n0700\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "py-eth-e3",
+          "title": "Which requested fields exceed the purpose?",
+          "prompt": "Write `excess_fields(requested, purpose, allowed)`. `allowed` maps each purpose name to a set of field names that purpose needs. Return a sorted list of the requested fields that the purpose does not need. If the purpose is not in `allowed`, every requested field is excess (so the list is sorted requested fields).",
+          "hint_1": "allowed.get(purpose, set()) gives the needed fields, or an empty set.",
+          "hint_2": "sorted(set(requested) - needed)",
+          "hint_3": "def excess_fields(requested, purpose, allowed):\n    needed = allowed.get(purpose, set())\n    return sorted(set(requested) - needed)",
+          "solution": "def excess_fields(requested, purpose, allowed):\n    needed = allowed.get(purpose, set())\n    return sorted(set(requested) - needed)",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "ALLOWED = {'price_comparison': {'product', 'price', 'shop', 'date'}, 'league_results': {'team', 'score', 'match_date'}}",
+            "check": "print(excess_fields(['product', 'price', 'seller_phone', 'photo'], 'price_comparison', ALLOWED))\nprint(excess_fields(['team', 'score'], 'league_results', ALLOWED))\nprint(excess_fields(['b', 'a'], 'marketing', ALLOWED))\nprint(excess_fields([], 'league_results', ALLOWED))",
+            "starter": "# Write excess_fields(requested, purpose, allowed) below.",
+            "output": "['photo', 'seller_phone']\n[]\n['a', 'b']\n[]",
+            "must_have": [
+              "def ",
+              "set"
+            ]
+          }
+        },
+        {
+          "id": "py-eth-e4",
+          "title": "Stop, ask or go",
+          "prompt": "Write `gate(robots_allows, terms_allow, has_personal)`. `robots_allows` is True or False. `terms_allow` is True, False, or None when you have not found or understood the terms. `has_personal` is True or False. Return 'stop' if robots_allows is False or terms_allow is False. Otherwise return 'ask' if terms_allow is None or has_personal is True. Otherwise return 'go'. (This is your own team checklist, not legal advice.)",
+          "hint_1": "Test the stop conditions first, then the ask conditions.",
+          "hint_2": "terms_allow is None needs `is None`, because False must still mean stop.",
+          "hint_3": "def gate(robots_allows, terms_allow, has_personal):\n    if robots_allows is False or terms_allow is False:\n        return 'stop'\n    if terms_allow is None or has_personal:\n        return 'ask'\n    return 'go'",
+          "solution": "def gate(robots_allows, terms_allow, has_personal):\n    if robots_allows is False or terms_allow is False:\n        return 'stop'\n    if terms_allow is None or has_personal:\n        return 'ask'\n    return 'go'",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(gate(True, True, False))\nprint(gate(False, True, False))\nprint(gate(True, False, False))\nprint(gate(True, None, False))\nprint(gate(True, True, True))\nprint(gate(False, None, True))",
+            "starter": "# Write gate(robots_allows, terms_allow, has_personal) below.",
+            "output": "go\nstop\nstop\nask\nask\nstop",
+            "must_have": [
+              "def ",
+              "None"
+            ]
+          }
+        },
+        {
+          "id": "py-eth-e5",
+          "title": "Which records are past retention?",
+          "prompt": "Write `expired(records, today, days)`. Each record is a dict with `id` and `collected` (text 'YYYY-MM-DD'). `today` is also 'YYYY-MM-DD'. Return the list of ids of records that are MORE than `days` days old on `today` (exactly `days` old is not yet expired), in input order.",
+          "hint_1": "from datetime import date; date.fromisoformat(text) parses the text.",
+          "hint_2": "(today_date - collected_date).days > days",
+          "hint_3": "from datetime import date\n\ndef expired(records, today, days):\n    now = date.fromisoformat(today)\n    return [r['id'] for r in records if (now - date.fromisoformat(r['collected'])).days > days]",
+          "solution": "from datetime import date\n\ndef expired(records, today, days):\n    now = date.fromisoformat(today)\n    return [r['id'] for r in records if (now - date.fromisoformat(r['collected'])).days > days]",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "RECS = [{'id': 1, 'collected': '2026-09-01'}, {'id': 2, 'collected': '2026-09-12'}, {'id': 3, 'collected': '2026-12-01'}, {'id': 4, 'collected': '2026-09-13'}]",
+            "check": "print((__import__('datetime').date(2026, 12, 11) - __import__('datetime').date(2026, 9, 1)).days)\nprint(expired(RECS, '2026-12-11', 90))\nprint(expired(RECS, '2026-12-11', 365))\nprint(expired([], '2026-12-11', 90))",
+            "starter": "from datetime import date\n# Write expired(records, today, days) below.",
+            "output": "101\n[1]\n[]\n[]",
+            "must_have": [
+              "def ",
+              "days"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "A web page is public. What follows?",
+          "options": [
+            "You may collect and keep anything on it",
+            "Nothing is settled: robots.txt, site terms, copyright and privacy law are separate checks",
+            "It is automatically personal data",
+            "It is automatically free of rules"
+          ],
+          "correct_index": 1,
+          "explanation": "Public access does not settle what you may collect or keep; each check is separate."
+        },
+        {
+          "question": "How does the Kenya Data Protection Act 2019 define personal data (section 2)?",
+          "options": [
+            "Any information relating to an identified or identifiable natural person",
+            "Only a name and an ID number",
+            "Only data held by the government",
+            "Data stored outside Kenya"
+          ],
+          "correct_index": 0,
+          "explanation": "The Act, as published on the ODPC website, defines it as any information relating to an identified or identifiable natural person."
+        },
+        {
+          "question": "A price-comparison job also collects each seller's phone number. What is the problem?",
+          "options": [
+            "None, more data is always better",
+            "The phone number relates to a person and the purpose does not need it, so it should not be collected",
+            "Phone numbers cannot be stored in text",
+            "Prices become inaccurate"
+          ],
+          "correct_index": 1,
+          "explanation": "Collect only what the stated purpose needs; extra personal fields add risk with no benefit."
+        },
+        {
+          "question": "Which is a good first step before writing any scraper?",
+          "options": [
+            "Write down the purpose and the fields it needs",
+            "Download everything and decide later",
+            "Remove the robots.txt check",
+            "Ask for a bigger server"
+          ],
+          "correct_index": 0,
+          "explanation": "A written purpose lets you minimise the fields and set a retention date."
+        },
+        {
+          "question": "Records collected on 2026-09-01 are kept for 90 days. On 2026-12-11 are they past the limit?",
+          "options": [
+            "No, only 30 days",
+            "No, exactly 90 days",
+            "Yes, they are 101 days old",
+            "Yes, but only by one day"
+          ],
+          "correct_index": 2,
+          "explanation": "From 2026-09-01 to 2026-12-11 is 101 days, which is more than 90."
+        }
+      ]
     }
   ]
 }

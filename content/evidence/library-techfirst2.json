@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "note": "Cases and history for the Technology First Principles academy, second set (setup, command line, Git, the web).",
+  "entries": [
+    {
+      "id": "history-tf2-twelve-factor-config",
+      "kind": "history",
+      "title": "The twelve-factor app: keep config out of the code",
+      "text": "The Twelve-Factor App is a methodology for building web services, written by Adam Wiggins; the page on config was last updated in 2017. It says the twelve-factor app stores config in environment variables, and that these are easy to change between deploys without changing any code. It gives a test for whether config is properly separated: whether the codebase could be made open source at any moment without compromising any credentials. It warns that it is easy to mistakenly check a config file into the repository, and that config files tend to be scattered across places and formats.",
+      "takeaway": "Code and secrets have different lifetimes and different audiences. Keep the secret outside the repository, read it when the program starts, and ask: could I publish this folder today without leaking anything?",
+      "concepts": [
+        "access-control"
+      ],
+      "source": {
+        "publisher": "The Twelve-Factor App (Adam Wiggins)",
+        "title": "III. Config",
+        "url": "https://12factor.net/config"
+      },
+      "checked": "2026-12-12"
+    },
+    {
+      "id": "history-tf2-unix-1974",
+      "kind": "history",
+      "title": "1974: the UNIX paper describes files, permission bits, pipes and the shell",
+      "text": "In July 1974 Dennis Ritchie and Ken Thompson of Bell Laboratories published The UNIX Time-Sharing System in Communications of the ACM. They say that from the user's point of view there are three kinds of files: ordinary disk files, directories and special files, and that each input/output device is associated with at least one special file. A new file gets a set of seven protection bits; six of them give read, write and execute permission independently for the owner and for all other users. The paper describes the Shell as a command line interpreter, with redirection using the signs less-than and greater-than, and a pipeline: commands separated by vertical bars. A program that copies its standard input to its standard output with processing is called a filter.",
+      "takeaway": "The ls -l permission string, the pipe and the shell are old, deliberate design choices: everything is a file, each file says who may read, write or run it, and small programs are joined by pipes.",
+      "concepts": [
+        "file-formats",
+        "access-control"
+      ],
+      "source": {
+        "publisher": "Communications of the ACM (copy hosted by UC Berkeley)",
+        "title": "The UNIX Time-Sharing System",
+        "url": "https://dsf.berkeley.edu/cs262/unix.pdf"
+      },
+      "checked": "2026-12-12"
+    },
+    {
+      "id": "case-tf2-toyota-github-2022",
+      "kind": "case",
+      "title": "Toyota, 2022: an access key in code on a public GitHub repository",
+      "text": "TechCrunch reported on 12 October 2022 what Toyota had announced. A subcontractor developing the T-Connect website uploaded part of its source code to a public GitHub repository in December 2017. The code contained an access key to a server that stored customer email addresses and customer management numbers. The repository was closed on 15 September 2022, so the code was public for nearly five years. Toyota said 296,019 email addresses could have been accessed. It changed the server's access key on 17 September 2022 and said no other data, such as names, phone numbers or credit card information, was affected. Toyota said it could not completely deny that the data had been accessed.",
+      "takeaway": "A secret committed once stays in the history and can be read by anyone while the repository is public. Closing the repository is not enough: the key must be changed (rotated), and the team must assume it was copied.",
+      "concepts": [
+        "access-control",
+        "data-quality"
+      ],
+      "source": {
+        "publisher": "TechCrunch",
+        "title": "Toyota says customer email addresses were exposed after a code leak",
+        "url": "https://techcrunch.com/2022/10/12/toyota-customer-email-addresses-exposed/"
+      },
+      "checked": "2026-12-12"
+    },
+    {
+      "id": "case-tf2-facebook-dns-2021",
+      "kind": "case",
+      "title": "Facebook, 4 October 2021: DNS servers disappeared from the internet",
+      "text": "In a post dated 5 October 2021, Facebook's Santosh Janardhan explains the 4 October outage. During routine maintenance a command meant to assess the availability of global backbone capacity instead took down all connections in the backbone network, disconnecting Facebook's data centres around the world; an audit tool that should have stopped the command had a bug. DNS servers translate web names into IP addresses, and Facebook's authoritative name servers are advertised to the internet through BGP. When the DNS servers could not reach the data centres they withdrew those advertisements, so the servers stayed running but became unreachable and the rest of the internet could not find them. Loss of DNS also broke internal tools engineers would use to diagnose the problem, and engineers had to go on site to restart systems.",
+      "takeaway": "When the name cannot be looked up, the service is gone for users even if every server is healthy. DNS is a dependency of everything else, including the tools you use to fix it.",
+      "concepts": [
+        "client-server",
+        "scale-cost"
+      ],
+      "source": {
+        "publisher": "Engineering at Meta",
+        "title": "More details about the October 4 outage",
+        "url": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/"
+      },
+      "checked": "2026-12-12"
+    }
+  ]
+}

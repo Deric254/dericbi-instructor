@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "note": "Cases and history for the Python academy, third set (APIs, loading to a database, HTML).",
+  "entries": [
+    {
+      "id": "case-py3-aws-jitter-2015",
+      "kind": "case",
+      "title": "AWS, 2015: when every client retries together, add jitter",
+      "text": "Marc Brooker of the AWS Architecture Blog, writing on 4 March 2015, describes many clients updating one object with optimistic concurrency control. If N clients start together and retry the same contended operation, one succeeds per round, so completion time grows linearly with N and total work grows with N squared. Capped exponential backoff helps only a little because the retries still cluster. He compares unjittered backoff with three jitter variants (Full, Equal and Decorrelated) in a simulation with a mean network delay of 10 ms. With 100 contending clients, the post says jitter cut the number of calls by more than half compared with unjittered backoff and improved completion time. A May 2023 update says most AWS SDKs now support exponential backoff with jitter in their standard and adaptive retry modes.",
+      "takeaway": "Waiting longer after each failure is not enough if every client waits the same time. Add randomness to the wait, cap the number of retries, and expect a shared service to push back.",
+      "concepts": [
+        "client-server",
+        "scale-cost"
+      ],
+      "source": {
+        "publisher": "AWS Architecture Blog",
+        "title": "Exponential Backoff And Jitter",
+        "url": "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/"
+      },
+      "checked": "2026-12-12"
+    },
+    {
+      "id": "case-py3-stripe-idempotency-2017",
+      "kind": "case",
+      "title": "Stripe, 2017: making a retry safe with an idempotency key",
+      "text": "Brandur Leach of Stripe, writing on 22 February 2017, explains that networks fail in ways that leave a client unsure whether an operation succeeded: the connection may fail before the request arrives, fail midway through processing, or succeed with the response lost. In the last case retrying is only safe if the operation can be repeated without side effects. Stripe's answer is that the client generates a unique ID for each operation and sends it with the request, as an Idempotency-Key header on mutating (POST) calls. On a retry the client sends the same ID, and the server either processes the request for the first time or returns the cached result, so a customer is charged only once. The post also recommends exponential backoff with random jitter so clients that fail together do not retry in sync.",
+      "takeaway": "You cannot always know whether a failed job got half-way. Design the operation so doing it again is safe, with a stable key that identifies each piece of work.",
+      "concepts": [
+        "duplicates",
+        "tables-keys"
+      ],
+      "source": {
+        "publisher": "Stripe",
+        "title": "Designing robust and predictable APIs with idempotency",
+        "url": "https://stripe.com/blog/idempotency"
+      },
+      "checked": "2026-12-12"
+    },
+    {
+      "id": "case-py3-rfc9309-robots-2022",
+      "kind": "history",
+      "title": "robots.txt, 1994 to 2022: a convention becomes a standard",
+      "text": "RFC 9309, the Robots Exclusion Protocol, was published in September 2022 as a Proposed Standard on the IETF Internet Standards Track. Its abstract says it specifies and extends the robots exclusion method originally defined by Martijn Koster in 1994, which site owners use to control whether automated crawlers may access their content. The document adds definitions, error handling and caching instructions. It states that the rules are requests that crawlers honor and that \"These rules are not a form of access authorization.\" Crawlers should impose a parsing limit that must be at least 500 kibibytes. If the file returns a 400 to 499 status it is treated as unavailable and a crawler may access any resources; if it cannot be reached because of 500 to 599 errors, the crawler must assume a complete disallow.",
+      "takeaway": "robots.txt is a long-used convention that is now written down: it states what a site owner asks of automated visitors. Read it and follow it, and remember it is not a statement of what is legal or permitted.",
+      "concepts": [
+        "file-formats",
+        "client-server"
+      ],
+      "source": {
+        "publisher": "IETF (RFC Editor)",
+        "title": "RFC 9309: Robots Exclusion Protocol",
+        "url": "https://www.rfc-editor.org/rfc/rfc9309"
+      },
+      "checked": "2026-12-12"
+    },
+    {
+      "id": "case-py3-scrapy-autothrottle",
+      "kind": "case",
+      "title": "Scrapy's AutoThrottle: let the site's speed set your pace",
+      "text": "The Scrapy documentation describes AutoThrottle, an extension that automatically throttles crawling speed based on the load of both the Scrapy server and the website being crawled. A spider starts with a download delay equal to AUTOTHROTTLE_START_DELAY, which defaults to 5.0 seconds. After each response the target delay is the response latency divided by AUTOTHROTTLE_TARGET_CONCURRENCY (default 1.0), and the delay for the next requests becomes the average of the previous delay and the target delay. Latencies of non-200 responses are not allowed to decrease the delay. The delay stays between DOWNLOAD_DELAY and AUTOTHROTTLE_MAX_DELAY, which defaults to 60.0 seconds.",
+      "takeaway": "A good scraper slows down when the site slows down, never speeds up after an error, and keeps a floor and a ceiling on its delay.",
+      "concepts": [
+        "client-server",
+        "scale-cost"
+      ],
+      "source": {
+        "publisher": "Scrapy documentation",
+        "title": "AutoThrottle extension",
+        "url": "https://docs.scrapy.org/en/latest/topics/autothrottle.html"
+      },
+      "checked": "2026-12-12"
+    },
+    {
+      "id": "case-py3-gitlab-backups-2017",
+      "kind": "case",
+      "title": "GitLab, 2017: backups that failed without anyone being told",
+      "text": "GitLab's postmortem of its database outage of 31 January 2017 lists four backup mechanisms: a daily pg_dump uploaded to Amazon S3, a daily LVM snapshot, Azure disk snapshots once per 24 hours (enabled for NFS servers but not database servers) and replication, which was used for failover and not for disaster recovery. The pg_dump procedure used version 9.2 while the database ran PostgreSQL 9.6, and the S3 bucket was empty. The postmortem says DMARC was not enabled for the cronjob emails, so they were rejected by the receiver, and that the team was never aware of the backups failing until it was too late. Recovery used an LVM snapshot created about 6 hours before the outage. GitLab estimated it lost at least 5000 projects, 5000 comments and roughly 700 users, and says GitLab.com was down for about 18 hours.",
+      "takeaway": "A scheduled job proves nothing until you can see a recent success. Check that the output exists, and test that the alert reaches a person.",
+      "concepts": [
+        "monitor",
+        "debugging-method"
+      ],
+      "source": {
+        "publisher": "GitLab",
+        "title": "Postmortem of database outage of January 31",
+        "url": "https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/"
+      },
+      "checked": "2026-12-12"
+    },
+    {
+      "id": "case-py3-kenya-dpa-2019",
+      "kind": "history",
+      "title": "Kenya, 2019: the Data Protection Act is assented to and commences",
+      "text": "The Data Protection Act, 2019 (Act No. 24 of 2019), as published on the website of the Office of the Data Protection Commissioner, shows a date of assent of 8 November 2019 and a date of commencement of 25 November 2019. Section 2 defines personal data as any information relating to an identified or identifiable natural person. Section 18(1) says no person shall act as a data controller or data processor unless registered with the Data Commissioner, and subsection (2) lets the Commissioner set thresholds for mandatory registration. Section 25 sets out principles of processing, including that personal data be collected for specified, legitimate purposes, be adequate, relevant and limited to what is necessary, and be kept in identifiable form no longer than necessary.",
+      "takeaway": "Kenyan law gives personal data a definition and sets principles of purpose, minimisation and limited retention. Use them as design rules for any collection job, and read the Act and ODPC guidance for your own case.",
+      "concepts": [
+        "compliance",
+        "access-control"
+      ],
+      "source": {
+        "publisher": "Office of the Data Protection Commissioner, Kenya",
+        "title": "The Data Protection Act, No. 24 of 2019",
+        "url": "https://www.odpc.go.ke/wp-content/uploads/2024/02/TheDataProtectionAct__No24of2019.pdf"
+      },
+      "checked": "2026-12-12"
+    }
+  ]
+}

@@ -22,7 +22,7 @@ const grade = (id, user, solution) => sql.validateSQLAnswer({ sandboxId: `ex_${i
 
 test('the course is seeded as its own module with 20 lessons and does not add a skill or change the others', () => {
   const g = db.getDb()
-  assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'dataeng'").get().c, 21)
+  assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'dataeng'").get().c, 29)
   assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'sql'").get().c, 18)
   assert.equal(g.prepare("SELECT DISTINCT exercise_type t FROM exercises WHERE lesson_id LIKE 'de-%'").all().map((r) => r.t).sort().join(), 'python_code,sql_query')
   assert.equal(g.prepare("SELECT COUNT(*) c FROM skill_ratings WHERE skill = 'dataeng'").get().c, 0)
@@ -78,7 +78,7 @@ test('a student upgrading from the previous version: Data Engineering opens at l
 
   const list = (m) => app.invoke('lessons:list', { userId: 'old', module: m })
   const de = await list('dataeng')
-  assert.equal(de.length, 21)
+  assert.equal(de.length, 29)
   assert.equal(de[0].id, 'de-foundations')
   assert.notEqual(de[0].user_status, 'locked', 'lesson 1 must be open')
   assert.ok(de.slice(1).every((l) => l.user_status === 'locked' || !l.user_status), 'the rest wait for their prerequisites')
@@ -128,8 +128,11 @@ test('the course is a full path: the new lessons are chained in order, finish at
   lessons.forEach((l, i) => {
     assert.equal(l.sort_order, i + 1)
     // A straight chain, with the programme's two re-chains: Python pipelines follows the ETL lesson, and governance follows observability so the optional AI lessons never block it.
-    const expected = l.id === 'de-ai-features' || l.id === 'de-governance' ? ['de-observability'] : i ? [lessons[i - 1].id] : []
-    assert.deepEqual(l.prerequisites, expected, l.id)
+    if (l.sort_order > 20 && l.id !== 'de-capstone') assert.ok(l.prerequisites.length === 1 && ids.includes(l.prerequisites[0]), `${l.id}: one real prerequisite (the lab lessons are chained by the master track)`)
+    else {
+      const expected = l.id === 'de-capstone' ? ['de-scale'] : l.id === 'de-ai-features' || l.id === 'de-governance' ? ['de-observability'] : i ? [lessons[i - 1].id] : []
+      assert.deepEqual(l.prerequisites, expected, l.id)
+    }
     assert.ok(l.theory_md.length > 800 && l.quiz.length >= 3 && l.exercises.length >= 3, l.id)
   })
   assert.equal(new Set(exercises().map((e) => e.id)).size, exercises().length, 'exercise ids are unique')

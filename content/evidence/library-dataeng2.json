@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "note": "Cases for the Data Engineering academy, part 3 (labs). Each entry was written from a page that was opened and read on the date in 'checked'.",
+  "entries": [
+    {
+      "id": "case-de-dbt-layers",
+      "kind": "case",
+      "title": "dbt Labs: building a project in staging, intermediate and marts layers",
+      "text": "The dbt Developer Hub, in its best-practices guide on how dbt Labs structures projects, describes three primary layers in the models directory that build on each other. Staging creates the initial modular building blocks from source data (the page calls them atoms). Intermediate stacks layers of logic with clear, specific purposes to prepare the staging models to join into the entities wanted. Marts bring the modular pieces together into wide, rich entities the organisation cares about. The page's file tree shows staging files prefixed stg_, for example stg_customers.sql, and marts named for entities such as customers and orders. The page says it updates an earlier post by Claire Carroll on the same topic.",
+      "takeaway": "Teams that run analytics at scale separate the layers: source-shaped building blocks first, business entities last. A three-schema lab in PostgreSQL follows the same order of work.",
+      "concepts": [
+        "data-quality",
+        "tables-keys"
+      ],
+      "source": {
+        "publisher": "dbt Labs (dbt Developer Hub)",
+        "title": "How we structure our dbt projects: guide overview",
+        "url": "https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview"
+      },
+      "checked": "2026-12-09"
+    },
+    {
+      "id": "case-de-excel-gene-names-2016",
+      "kind": "case",
+      "title": "2016: gene names turned into dates in supplementary Excel files",
+      "text": "Ziemann, Eren and El-Osta, in Genome Biology in 2016, screened 35,175 supplementary Excel files from 18 journals published between 2005 and 2015. They found 7,467 gene lists attached to 3,597 papers, and confirmed gene-name errors (symbols converted by Excel, for example into dates) in 987 files from 704 articles. That meant 19.6 percent of the papers with Excel gene lists were affected. In the GEO database, 228 of 574 Excel files with gene lists (39.7 percent) had errors. The authors reported that errors were growing faster than the number of papers, and suggested that journals and researchers screen files with scripts and that reviewers sort gene columns to spot converted symbols.",
+      "takeaway": "A spreadsheet can silently change identifiers into dates or numbers, and the damage was found at scale only by scanning the files with a script. Check what you loaded, not only that it loaded.",
+      "concepts": [
+        "file-formats",
+        "data-quality"
+      ],
+      "source": {
+        "publisher": "Genome Biology (BioMed Central)",
+        "title": "Gene name errors are widespread in the scientific literature",
+        "url": "https://genomebiology.biomedcentral.com/articles/10.1186/s13059-016-1044-7"
+      },
+      "checked": "2026-12-09"
+    },
+    {
+      "id": "history-de-12factor-parity",
+      "kind": "history",
+      "title": "The Twelve-Factor App: keep development and production as similar as possible",
+      "text": "The Twelve-Factor App, a methodology page by Adam Wiggins (last updated 2017), names three gaps between development and production: a time gap (code can take days, weeks or months to reach production), a personnel gap (developers write code, operations engineers deploy it) and a tools gap (a developer might use Nginx, SQLite and OS X while production uses Apache, MySQL and Linux). On backing services it notes that developers often like a lightweight local service, such as SQLite locally and PostgreSQL in production, but argues that even with adapters small incompatibilities can make code that passed in development fail in production. It recommends using the same type and version of each backing service in every deploy, and lists Docker among tools that help run local environments that closely match production.",
+      "takeaway": "The advice behind containers is older than the tool: use the same kind and version of each service everywhere. For a data team, that means the same PostgreSQL version on the laptop and on the server.",
+      "concepts": [
+        "client-server",
+        "debugging-method"
+      ],
+      "source": {
+        "publisher": "The Twelve-Factor App (Adam Wiggins)",
+        "title": "X. Dev/prod parity",
+        "url": "https://12factor.net/dev-prod-parity"
+      },
+      "checked": "2026-12-09"
+    },
+    {
+      "id": "history-de-kimball-scd-2008",
+      "kind": "history",
+      "title": "2008: Ralph Kimball on slowly changing dimensions, Type 2 and Type 3",
+      "text": "In a column titled Slowly Changing Dimensions, Part 2, dated 22 September 2008, Ralph Kimball describes the Type 2 and Type 3 responses to changing attributes, and refers back to Type 1 as overwriting the changed information. For Type 2 he uses the example of issuing a new employee record for himself effective on a given date, and says to create completely artificial primary keys that are simply sequentially assigned integers. The most current dimension record must have an end-effective date-time equal to a fictitious date-time far in the future, and the end date of one record must equal the begin date of the next change. Type 3 adds an alternate field that holds the previous value while the main field is overwritten, which suits attributes with more than one valid view and does not scale beyond a few alternates.",
+      "takeaway": "The Type 2 design in this lesson is Kimball's: a new row per change, a surrogate key and an end date that is far in the future for the current row. Type 3 keeps only one earlier value.",
+      "concepts": [
+        "tables-keys",
+        "model"
+      ],
+      "source": {
+        "publisher": "Kimball Group",
+        "title": "Slowly Changing Dimensions, Part 2",
+        "url": "https://www.kimballgroup.com/2008/09/slowly-changing-dimensions-part-2/"
+      },
+      "checked": "2026-12-09"
+    },
+    {
+      "id": "history-de-airflow-docs-dag",
+      "kind": "history",
+      "title": "Apache Airflow documentation: a DAG describes a whole workflow",
+      "text": "The Apache Airflow documentation on DAGs says that a Dag is a model that encapsulates everything needed to execute a workflow. It calls the >> and << operators the recommended way to declare task dependencies, with examples such as first_task >> [second_task, third_task] and third_task << fourth_task. It says a DAG is concerned with how tasks are run, including how many times to retry them, and shows retries set through default_args, for example default_args={\"retries\": 2}. It states that DAGs do not require a schedule but it is very common to define one, with the example schedule=\"@daily\".",
+      "takeaway": "A scheduler adds what cron lacks: declared dependencies, retries and a schedule that belong to one workflow. The task graph is plain data you can reason about and test before you install anything.",
+      "concepts": [
+        "program-steps",
+        "monitor"
+      ],
+      "source": {
+        "publisher": "Apache Airflow documentation",
+        "title": "Dags (core concepts)",
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html"
+      },
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "case-de-dbt-data-tests",
+      "kind": "case",
+      "title": "dbt: data tests are assertions that pass when they return zero failing rows",
+      "text": "The dbt documentation on data tests says they are assertions you make about your models and other resources, such as sources, seeds and snapshots. When you run dbt test, dbt tells you whether each test passes or fails, and a test that returns zero failing rows passes. The page says dbt ships four generic data tests out of the box: unique, not_null, accepted_values and relationships. Its examples use an orders model: order_id should be unique and not null, status should be one of placed, shipped, completed or returned, and each customer_id should exist as an id in the customers table, which it calls referential integrity.",
+      "takeaway": "A data test is a query for bad rows, and four kinds cover most first problems: duplicates, gaps, unexpected values and broken references. Teams write them as code so they run on every load.",
+      "concepts": [
+        "data-quality",
+        "tables-keys"
+      ],
+      "source": {
+        "publisher": "dbt Labs (dbt Developer Hub)",
+        "title": "Data tests",
+        "url": "https://docs.getdbt.com/docs/build/data-tests"
+      },
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "case-de-duckdb-why",
+      "kind": "case",
+      "title": "DuckDB's own account of why it exists: an embedded, analytical database",
+      "text": "The DuckDB documentation page Why DuckDB says that by default DuckDB does not run as a separate process but is completely embedded within a host process. It says DuckDB is designed to support analytical query workloads, also known as online analytical processing (OLAP), and that it uses a columnar-vectorized query execution engine in which a large batch of values is processed in one operation. It describes DuckDB as a relational DBMS that supports SQL, lists Parquet among its features implemented as extensions, names JSON, HTTP(S) and S3 as other supported sources, and says its native format is a single-file database. It adds that in some cases DuckDB can process foreign data without copying, for example by running queries directly on Pandas data.",
+      "takeaway": "An analytical database can live inside your own program and read files where they sit, so a small team needs no server to analyse files too big for a spreadsheet.",
+      "concepts": [
+        "database-purpose",
+        "file-formats"
+      ],
+      "source": {
+        "publisher": "DuckDB documentation",
+        "title": "Why DuckDB",
+        "url": "https://duckdb.org/why_duckdb.html"
+      },
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "case-de-fabric-trial",
+      "kind": "case",
+      "title": "Microsoft Fabric trial: 60 days, a named capacity and a storage allowance",
+      "text": "Microsoft's Fabric documentation says the trial capacity gives free access for 60 days to explore almost everything Fabric offers, and that the trial lasts 60 days unless you cancel it earlier. It is configured as either an F4 capacity (4 capacity units) or an F64 capacity (64 capacity units), complemented with a Power BI Individual Trial if you do not already have a Power BI Premium Per User licence. Within the trial you can store up to 1 TB of data in OneLake.",
+      "takeaway": "A free tier is a fixed offer: a capacity size, a storage allowance and an end date. Read them first, write down the end date and plan how to export your work before it arrives.",
+      "concepts": [
+        "scale-cost",
+        "client-server"
+      ],
+      "source": {
+        "publisher": "Microsoft Learn",
+        "title": "Fabric trial capacity",
+        "url": "https://learn.microsoft.com/en-us/fabric/get-started/fabric-trial"
+      },
+      "checked": "2026-12-11"
+    }
+  ]
+}

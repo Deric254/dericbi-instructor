@@ -971,6 +971,721 @@
         }
       ],
       "mastery_required": true
+    },
+    {
+      "id": "lab-setup",
+      "title": "Your Working Lab: Folders, Environments and Secrets",
+      "description": "Set up the tools and habits every data project needs: a project folder, a virtual environment, pinned libraries, a .env file for secrets and clear file names, practised on text.",
+      "level": "beginner",
+      "prerequisites": [
+        "tf-data"
+      ],
+      "estimated_min": 55,
+      "theory_md": "## Hook\nA new analyst joins your team on Monday. By Wednesday she still cannot run the stock report: her Python is a different version, one library is missing, and the database password is in a message on someone's phone. Nothing is wrong with the analysis. The lab around it was never written down.\n\n## Predict\nA teammate saves an API token in the script as `TOKEN = \"k9x2...\"` and commits it to a private repository that three people can read. Is the token safe, or what has already gone wrong?\n\n## Plain words\nYour **lab** is the set of tools and rules you work in. The app cannot install or run any of these tools. You set them up on your own machine; the practicals check your reading of the files.\n\n- **VS Code** is an editor for code and text files. **Python** runs your scripts. A **virtual environment (venv)** is a folder with its own copy of Python and its own libraries, one per project, so a new version for one project does not break another.\n- **Git** keeps the history of your files (next lessons). **PostgreSQL** is a database server that runs on a machine and answers queries. **DBeaver** is a program that connects to such a server so you can browse tables and run SQL.\n\nTypical setup commands (names differ by system, check the documentation of each tool):\n```\npython -m venv .venv\nsource .venv/bin/activate          (Windows: .venv\\Scripts\\activate)\npip install -r requirements.txt\npip freeze > requirements.txt\n```\n\n**Folders.** One project, one folder, the same layout every time:\n```\nstock_lab/\n  README.md          what this is and how to run it\n  requirements.txt   libraries and exact versions\n  .gitignore         files Git must not track\n  .env               real settings and secrets (never committed)\n  .env.example       same names, fake values (committed)\n  data/raw/  data/clean/  src/  reports/\n```\n**Names.** Lower case, digits, underscores, no spaces or symbols, and dates as year-month-day (`sales_2026-12-01.csv`) so an alphabetical list is also a time-ordered list.\n\n**Pinning.** `pandas==2.2.3` fixes a version; `requests` or `numpy>=1.26` does not.\n\n**Secrets.** A **secret** is a password, token or key that lets someone act as you. A **.env** file holds `NAME=value` lines; the program reads them at start and the code only mentions the names. `.env.example` shows the names with placeholders.\n\n## Diagram\n```diagram\n{\"title\":\"A lab anyone can rebuild\",\"nodes\":[{\"id\":\"need\",\"label\":\"New person runs the report in an hour\",\"side\":\"business\"},{\"id\":\"readme\",\"label\":\"README and folder layout\",\"side\":\"bridge\"},{\"id\":\"venv\",\"label\":\"venv + pinned requirements.txt\",\"side\":\"tech\"},{\"id\":\"git\",\"label\":\"Git repository\",\"side\":\"tech\"},{\"id\":\"ign\",\"label\":\".gitignore\",\"side\":\"tech\"},{\"id\":\"env\",\"label\":\".env: real secrets, local only\",\"side\":\"tech\"},{\"id\":\"ex\",\"label\":\".env.example: fake values\",\"side\":\"tech\"},{\"id\":\"db\",\"label\":\"PostgreSQL + DBeaver\",\"side\":\"tech\"},{\"id\":\"safe\",\"label\":\"Nothing secret leaves the machine\",\"side\":\"business\"}],\"edges\":[[\"need\",\"readme\"],[\"readme\",\"venv\"],[\"venv\",\"git\"],[\"git\",\"ign\"],[\"ign\",\"env\"],[\"git\",\"ex\"],[\"env\",\"db\"],[\"env\",\"safe\"]]}\n```\n\n## Worked example\nSuppose this is your `.env` (the values are invented):\n```\n# lab settings\nDB_HOST=localhost\nDB_PORT=5432\nDB_USER=analyst\nDB_PASSWORD=\"s3cret pass\"\nMPESA_TOKEN=\n```\nReading it as text, the comment line is skipped, so the file holds **5 settings**. The password is `s3cret pass` once the quotes are removed; `MPESA_TOKEN` is empty. A scan for names containing PASSWORD, SECRET, TOKEN or KEY finds **2** names, but only **1** is a real literal secret: `DB_PASSWORD`.\n\nNow a hypothetical `requirements.txt` with 4 libraries: `pandas==2.2.3`, `requests`, `numpy>=1.26`, `matplotlib==3.9.2`. Two lines are pinned and **2 of 4** are not, so a rebuild may not match your machine.\n\n## Case\nThe Twelve-Factor App is a well-known set of rules for building web services, and its chapter on config says where secrets belong.\n```evidence\nhistory-tf2-twelve-factor-config\n```\nUse its test on your own folder: if you published it today, would a credential leak? If not a clear no, the secret is in the wrong place.\n\n## Bridge\n**Technology side:** a venv, a pinned requirements file, a fixed folder layout, a `.env` outside Git and a `.env.example` inside it make a project rebuild the same way on any machine. **Business side:** hours are lost when a new person or laptop cannot reproduce last month's report, and worse when a client's password sits in a repository; settle these rules before the first leak.\n\n## Try it\nFive graded practicals work on text, never on your machine: read a .env file into settings, check a file name against the convention, flag secrets in lines about to be committed, check a requirements.txt for unpinned or repeated libraries, and audit a file list for missing and forbidden files.\n\n## Say it back\nIn two or three sentences, explain to a new teammate why the password lives in `.env` and why `.env.example` is committed instead. Use your own words.\n\n## Use it\nThis week, set up one project folder on your own machine the way this lesson describes: a venv, a pinned requirements.txt, a `.gitignore` that lists `.env`, and a `.env.example`. Install the real tools yourself and follow each tool's documentation. Then ask a colleague to rebuild it from the README alone and note where they got stuck.\n",
+      "quiz": [
+        {
+          "question": "Why does a project keep passwords in a .env file and list .env in .gitignore?",
+          "options": [
+            "The secret stays on your machine and out of the repository history, while the code that reads it can be shared",
+            "Git cannot store text files",
+            "A .env file makes Python run faster",
+            "So that the whole team can read the password in the repository"
+          ],
+          "correct_index": 0,
+          "explanation": "The code is shared and the secret is not. .gitignore tells Git not to track the file that holds it."
+        },
+        {
+          "question": "What does a virtual environment (venv) give a project?",
+          "options": [
+            "Its own set of installed packages, separate from other projects",
+            "A faster computer",
+            "A copy of the database",
+            "Permission to skip testing"
+          ],
+          "correct_index": 0,
+          "explanation": "Each project installs the library versions it needs in its own folder, so projects do not break each other."
+        },
+        {
+          "question": "Which file name follows a clear convention for data files?",
+          "options": [
+            "sales_2026-12-01.csv",
+            "Sales Report (final).CSV",
+            "final FINAL v3.csv",
+            "sales#1.csv"
+          ],
+          "correct_index": 0,
+          "explanation": "Lower case, no spaces or symbols, and a year-month-day date that sorts in time order."
+        },
+        {
+          "question": "Which file belongs in the repository so a new teammate knows which settings to create?",
+          "options": [
+            ".env.example with placeholder values",
+            ".env with the real password",
+            "The database backup",
+            "Your browser history"
+          ],
+          "correct_index": 0,
+          "explanation": ".env.example lists the names with fake values. The real .env stays on each machine."
+        },
+        {
+          "question": "A real API key was committed and pushed. What is the right first step?",
+          "options": [
+            "Revoke and replace the key, then clean up the repository",
+            "Delete the file in the next commit and carry on",
+            "Rename the repository",
+            "Wait to see if anyone uses it"
+          ],
+          "correct_index": 0,
+          "explanation": "The old key is still in the history and may have been copied, so it must be replaced. Removing the file later does not undo that."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "tf-10-e1",
+          "title": "Read a .env file",
+          "prompt": "Write `parse_env(text)`. `text` is the content of a .env file. Return a dict of name to value. Skip blank lines and lines whose first non-space character is `#`. Split each other line at the FIRST `=`, strip spaces around the name and the value, and remove one pair of matching single or double quotes around a value. Later lines override earlier ones. Raise ValueError for a line with no `=` or a name that is not letters, digits and underscores starting with a letter or underscore. This practical reads text only; you load a real .env on your own machine.",
+          "hint_1": "Loop over text.splitlines(); strip each line and skip empty or # lines.",
+          "hint_2": "Use line.split('=', 1) so a value such as a URL can contain '='. Check the name with re.fullmatch.",
+          "hint_3": "import re\ndef parse_env(text):\n    out = {}\n    for n, line in enumerate(text.splitlines(), 1):\n        s = line.strip()\n        if not s or s.startswith('#'):\n            continue\n        if '=' not in s:\n            raise ValueError('line %d: no =' % n)\n        key, value = s.split('=', 1)\n        key = key.strip()\n        if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', key):\n            raise ValueError('line %d: bad name' % n)\n        value = value.strip()\n        if len(value) >= 2 and value[0] == value[-1] and value[0] in '\"\\'':\n            value = value[1:-1]\n        out[key] = value\n    return out",
+          "solution": "import re\ndef parse_env(text):\n    out = {}\n    for n, line in enumerate(text.splitlines(), 1):\n        s = line.strip()\n        if not s or s.startswith('#'):\n            continue\n        if '=' not in s:\n            raise ValueError('line %d: no =' % n)\n        key, value = s.split('=', 1)\n        key = key.strip()\n        if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', key):\n            raise ValueError('line %d: bad name' % n)\n        value = value.strip()\n        if len(value) >= 2 and value[0] == value[-1] and value[0] in '\"\\'':\n            value = value[1:-1]\n        out[key] = value\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "t = '# lab settings\\nDB_HOST=localhost\\nDB_PORT=5432\\nDB_USER=analyst\\nDB_PASSWORD=\"s3cret pass\"\\nMPESA_TOKEN=\\n'\nd = parse_env(t)\nprint(len(d), d['DB_HOST'], d['DB_PORT'], d['DB_PASSWORD'], repr(d['MPESA_TOKEN']))\nprint(parse_env(\"A = 1\\n\\n  # note\\nB='x y'\\nURL=postgres://u:p@h/db?x=1\\nA=2\"))\nfor bad in ['NOEQUALS', '1ABC=x', 'MY KEY=x']:\n    try:\n        parse_env(bad)\n    except ValueError:\n        print('error', bad)",
+            "starter": "# Write parse_env(text) below.",
+            "output": "5 localhost 5432 s3cret pass ''\n{'A': '2', 'B': 'x y', 'URL': 'postgres://u:p@h/db?x=1'}\nerror NOEQUALS\nerror 1ABC=x\nerror MY KEY=x",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "tf-10-e2",
+          "title": "Check a file name",
+          "prompt": "Write `name_problems(name)`. Return a list, in this order, of the problems found in a data file name: 'space' if it contains a space, 'upper' if it contains an upper-case letter, 'symbol' if it contains any character that is not a letter, digit, underscore, dot, hyphen or space, and 'no_extension' if there is no dot followed by an extension with something before the dot. Return an empty list for a good name.",
+          "hint_1": "Build the list with four separate if statements so the order is fixed.",
+          "hint_2": "name.rpartition('.') gives the text before the last dot, the dot, and the extension.",
+          "hint_3": "def name_problems(name):\n    out = []\n    if ' ' in name:\n        out.append('space')\n    if any(ch.isupper() for ch in name):\n        out.append('upper')\n    if any(not (ch.isalnum() or ch in '_.- ') for ch in name):\n        out.append('symbol')\n    base, dot, ext = name.rpartition('.')\n    if not dot or not ext or not base:\n        out.append('no_extension')\n    return out",
+          "solution": "def name_problems(name):\n    out = []\n    if ' ' in name:\n        out.append('space')\n    if any(ch.isupper() for ch in name):\n        out.append('upper')\n    if any(not (ch.isalnum() or ch in '_.- ') for ch in name):\n        out.append('symbol')\n    base, dot, ext = name.rpartition('.')\n    if not dot or not ext or not base:\n        out.append('no_extension')\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "for n in ['sales_2026-12.csv', 'Sales Report (final).XLSX', 'notes', 'q4 data.csv', 'stock_v2.', 'Report#1.pdf', '.env', 'a-b_c.d.txt']:\n    print(n, name_problems(n))",
+            "starter": "# Write name_problems(name) below.",
+            "output": "sales_2026-12.csv []\nSales Report (final).XLSX ['space', 'upper', 'symbol']\nnotes ['no_extension']\nq4 data.csv ['space']\nstock_v2. ['no_extension']\nReport#1.pdf ['upper', 'symbol']\n.env ['no_extension']\na-b_c.d.txt []",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "tf-10-e3",
+          "title": "Catch a secret before it is committed",
+          "prompt": "Write `find_secrets(text)` for the lines about to be committed. Return a list of (line number, name) tuples, line numbers starting at 1. A line is a finding when it has the shape `NAME = value` or `NAME: value` (spaces optional, the name is letters, digits and underscores), the name contains PASSWORD, SECRET, TOKEN, KEY or PWD in any letter case, and the value, after removing surrounding quotes, is a real literal: not empty, not starting with `<` or `${`, not starting with your_, changeme or xxx in any case, and not containing getenv or environ. Lines that read the secret from the environment are safe.",
+          "hint_1": "Use re.match to pull out the name and the value; skip the line if there is no match.",
+          "hint_2": "Make the checks on the name with name.upper() and the placeholder checks on value.lower().",
+          "hint_3": "import re\nHINTS = ('PASSWORD', 'SECRET', 'TOKEN', 'KEY', 'PWD')\ndef find_secrets(text):\n    found = []\n    for n, line in enumerate(text.splitlines(), 1):\n        m = re.match(r'\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*[=:]\\s*(.*?)\\s*$', line)\n        if not m:\n            continue\n        key, value = m.group(1), m.group(2).strip('\"\\'')\n        if not any(h in key.upper() for h in HINTS):\n            continue\n        low = value.lower()\n        if (not value or value.startswith('<') or value.startswith('${')\n                or low.startswith(('your_', 'changeme', 'xxx'))\n                or 'getenv' in low or 'environ' in low):\n            continue\n        found.append((n, key))\n    return found",
+          "solution": "import re\nHINTS = ('PASSWORD', 'SECRET', 'TOKEN', 'KEY', 'PWD')\ndef find_secrets(text):\n    found = []\n    for n, line in enumerate(text.splitlines(), 1):\n        m = re.match(r'\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*[=:]\\s*(.*?)\\s*$', line)\n        if not m:\n            continue\n        key, value = m.group(1), m.group(2).strip('\"\\'')\n        if not any(h in key.upper() for h in HINTS):\n            continue\n        low = value.lower()\n        if (not value or value.startswith('<') or value.startswith('${')\n                or low.startswith(('your_', 'changeme', 'xxx'))\n                or 'getenv' in low or 'environ' in low):\n            continue\n        found.append((n, key))\n    return found",
+          "evaluation_mode": "python_output",
+          "points": 35,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "diff = \"\"\"import os\nDB_HOST = \"localhost\"\nDB_PASSWORD = \"s3cret pass\"\napi_key: abc123def456\nTOKEN = os.getenv(\"MPESA_TOKEN\")\nCLIENT_SECRET = ''\nSMTP_PWD=\"<put it here>\"\nexport_key_count = 7\nMY_SECRET=${VAULT_VALUE}\nSTRIPE_KEY = 'your_key_here'\nSecret_Token = 'k9x2'\n\"\"\"\nprint(find_secrets(diff))\nprint(find_secrets('A=1\\nB=2'))",
+            "starter": "# Write find_secrets(text) below.",
+            "output": "[(3, 'DB_PASSWORD'), (4, 'api_key'), (8, 'export_key_count'), (11, 'Secret_Token')]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "tf-10-e4",
+          "title": "Check requirements.txt",
+          "prompt": "Write `check_requirements(text)` for the text of a requirements.txt. Ignore blank lines and anything after a `#`. A good line is a name, `==` and a version of digits separated by dots, like `pandas==2.2.3`. Return a list of (line number, reason) for the others, line numbers from 1: reason 'unpinned' when the line is not in that form (for example `requests` or `numpy>=1.26`), and 'duplicate' when the name, compared in lower case, already appeared on an earlier good line.",
+          "hint_1": "Remove the comment with line.split('#', 1)[0] before you test the line.",
+          "hint_2": "Keep a set of lower-case names seen so far; add to it only for good lines.",
+          "hint_3": "import re\ndef check_requirements(text):\n    problems = []\n    seen = set()\n    for n, line in enumerate(text.splitlines(), 1):\n        s = line.split('#', 1)[0].strip()\n        if not s:\n            continue\n        m = re.fullmatch(r'([A-Za-z0-9_.\\-]+)==(\\d+(\\.\\d+)*)', s)\n        if not m:\n            problems.append((n, 'unpinned'))\n            continue\n        name = m.group(1).lower()\n        if name in seen:\n            problems.append((n, 'duplicate'))\n        seen.add(name)\n    return problems",
+          "solution": "import re\ndef check_requirements(text):\n    problems = []\n    seen = set()\n    for n, line in enumerate(text.splitlines(), 1):\n        s = line.split('#', 1)[0].strip()\n        if not s:\n            continue\n        m = re.fullmatch(r'([A-Za-z0-9_.\\-]+)==(\\d+(\\.\\d+)*)', s)\n        if not m:\n            problems.append((n, 'unpinned'))\n            continue\n        name = m.group(1).lower()\n        if name in seen:\n            problems.append((n, 'duplicate'))\n        seen.add(name)\n    return problems",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "t = \"\"\"# analysis lab\npandas==2.2.3\nrequests\nnumpy>=1.26\n\nPandas==2.1.0  # old copy\nmatplotlib==3.9.2 # charts\nopenpyxl==3.1\npsycopg2-binary\n\"\"\"\nprint(check_requirements(t))\nprint(check_requirements(\"pandas==2.2.3\\nnumpy==1.26.4\\n\"))",
+            "starter": "# Write check_requirements(text) below.",
+            "output": "[(3, 'unpinned'), (4, 'unpinned'), (6, 'duplicate'), (9, 'unpinned')]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "tf-10-e5",
+          "title": "Audit the project folder",
+          "prompt": "Write `audit_project(files, required)`. `files` is a list of paths in a project (like the output of listing the repository), `required` is a list of paths that must exist. Return a dict with two sorted lists: 'missing' (required paths not in files) and 'forbidden' (paths in files that must not be committed). A file is forbidden when its name, the part after the last `/`, is `.env`, or starts with `.env.` but is not `.env.example`, or ends with `.pem`.",
+          "hint_1": "Compare the required list with set(files) for 'missing'.",
+          "hint_2": "Take the name with path.rsplit('/', 1)[-1] before testing it.",
+          "hint_3": "def audit_project(files, required):\n    present = set(files)\n    missing = sorted(r for r in required if r not in present)\n    forbidden = []\n    for f in files:\n        base = f.rsplit('/', 1)[-1]\n        if base == '.env' or (base.startswith('.env.') and base != '.env.example') or base.endswith('.pem'):\n            forbidden.append(f)\n    return {'missing': missing, 'forbidden': sorted(forbidden)}",
+          "solution": "def audit_project(files, required):\n    present = set(files)\n    missing = sorted(r for r in required if r not in present)\n    forbidden = []\n    for f in files:\n        base = f.rsplit('/', 1)[-1]\n        if base == '.env' or (base.startswith('.env.') and base != '.env.example') or base.endswith('.pem'):\n            forbidden.append(f)\n    return {'missing': missing, 'forbidden': sorted(forbidden)}",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "req = ['README.md', '.gitignore', 'requirements.txt', '.env.example']\nfiles = ['README.md', 'requirements.txt', '.env', 'src/load.py', 'config/.env.local', 'keys/server.pem', 'data/raw/sales.csv']\nprint(audit_project(files, req))\nprint(audit_project(['README.md', '.gitignore', 'requirements.txt', '.env.example', 'notes/.env.example', 'src/a.py'], req))\nprint(audit_project([], ['README.md']))",
+            "starter": "# Write audit_project(files, required) below.",
+            "output": "{'missing': ['.env.example', '.gitignore'], 'forbidden': ['.env', 'config/.env.local', 'keys/server.pem']}\n{'missing': [], 'forbidden': []}\n{'missing': ['README.md'], 'forbidden': []}",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ],
+      "mastery_required": true,
+      "sort_order": 10
+    },
+    {
+      "id": "cli-linux",
+      "title": "The Command Line: Shell, Files, Permissions and Jobs",
+      "description": "Read and use the command line on Linux, Windows and WSL: paths, pipes, permission strings, processes, scheduled jobs and SSH keys, practised on text.",
+      "level": "beginner",
+      "prerequisites": [
+        "tf-files"
+      ],
+      "estimated_min": 55,
+      "theory_md": "## Hook\nIt is 02:30 and the backup script has not run for a week. On the server you get \"permission denied\" on one file and \"No such file or directory\" on another. Servers, schedulers and data tools are controlled from the command line, and reading what it says is a skill.\n\n## Predict\nA file shows `-rw-r--r--` and a colleague's script, running as a different user, fails to change it. Which part of that string told you it would fail, and who could change the file?\n\n## Plain words\nA **shell** reads typed commands and runs them. On Linux and macOS it is usually **bash**; on Windows it is **PowerShell**. **WSL** (Windows Subsystem for Linux) runs a Linux system with bash inside Windows; your Windows drives appear under `/mnt/c`. The app cannot run a shell, so the practicals work on text; you run the real commands on your own machine.\n\n**Paths.** `/srv/data` is absolute (from the root). `data/raw` is relative (from where you are). `..` is the folder above, `~` is your home folder. Windows paths look like `C:\\Users\\deric`.\n\n**Commands** (PowerShell has its own names, such as `Get-ChildItem`; check the documentation): `pwd` where am I, `ls -l` list with details, `cd` change folder, `cat` show a file, `grep` keep lines containing text, `wc -l` count lines, `head -3` first three lines, `ps aux` list processes, `kill PID` ask a process to stop.\n\n**Pipes.** `a | b` sends the output of `a` into `b`. `ls /srv/data | grep 2026 | wc -l` lists names, keeps those containing 2026, and counts them.\n\n**Permissions.** In `ls -l` the first column has ten characters: the kind (`-` file, `d` directory, `l` link), then three triples for the **owner**, the **group** and **everyone else**, each `r` (read), `w` (write), `x` (run, or enter a directory) or `-`. Add r=4, w=2, x=1 per triple: `rwxr-x---` is 750. `chmod 600 file` sets owner read and write only. The system picks ONE triple: owner if you are the owner, else group if you belong to it, else other.\n\n**Scheduling.** cron (Linux, macOS) and Task Scheduler (Windows) start jobs at set times. Use full paths and write a log. The Python academy scheduling lesson goes deeper.\n\n**SSH.** `ssh user@host` opens a shell on another machine. In a key pair the private key stays with you, readable only by you (mode 600); the public key goes to the server.\n\n## Diagram\n```diagram\n{\"title\":\"From a typed command to an unattended job\",\"nodes\":[{\"id\":\"need\",\"label\":\"A nightly job must run without you\",\"side\":\"business\"},{\"id\":\"sh\",\"label\":\"Shell: bash or PowerShell\",\"side\":\"tech\"},{\"id\":\"path\",\"label\":\"Paths: absolute and relative\",\"side\":\"tech\"},{\"id\":\"perm\",\"label\":\"Permissions: owner, group, other\",\"side\":\"tech\"},{\"id\":\"pipe\",\"label\":\"Pipes join small commands\",\"side\":\"tech\"},{\"id\":\"proc\",\"label\":\"Processes: ps, kill\",\"side\":\"tech\"},{\"id\":\"cron\",\"label\":\"cron or Task Scheduler\",\"side\":\"tech\"},{\"id\":\"ssh\",\"label\":\"SSH reaches the server\",\"side\":\"bridge\"},{\"id\":\"log\",\"label\":\"A log line someone reads\",\"side\":\"business\"}],\"edges\":[[\"need\",\"sh\"],[\"sh\",\"path\"],[\"sh\",\"perm\"],[\"sh\",\"pipe\"],[\"pipe\",\"proc\"],[\"perm\",\"cron\"],[\"path\",\"cron\"],[\"ssh\",\"sh\"],[\"cron\",\"log\"]]}\n```\n\n## Worked example\nSuppose `ls -l` in `/srv/data` shows four entries:\n```\n-rw-r--r--  1 deric staff 48213 Dec 11 sales_2026-12.csv\n-rwxr-x---  1 deric staff   912 Dec 11 backup.sh\ndrwxr-xr-x  2 deric staff  4096 Dec 10 reports\n-rw-------  1 deric staff  1679 Dec  2 id_ed25519\n```\n`sales_2026-12.csv` is **644**: the owner reads and writes, everyone else reads. `backup.sh` is **750**: the owner runs it, the group can run it, others cannot. `reports` is a directory at **755**. `id_ed25519` is **600**, as a private key needs. Now ask: may the user `otieno`, who is not the owner and is not in group `staff`, run `backup.sh`? He gets the other triple, `---`, so no.\n\nNow a pipe on a fake folder of 6 names: `sales_2026-12.csv`, `stock_2026-12.csv`, `notes.txt`, `sales_2026-11.csv`, `backup.sh`, `sales_2025-12.csv`. `ls | grep 2026` keeps 3 of the 6 names and `wc -l` prints **3**.\n\n## Case\nThe shell, the permission bits and the pipe are all described in the 1974 paper that introduced UNIX.\n```evidence\nhistory-tf2-unix-1974\n```\nThe paper has two classes (owner and all other users); modern systems add the group triple (check your system's documentation).\n\n## Bridge\n**Technology side:** a shell command, a path, a ten-character permission string and a crontab line are short, exact text that a person or a program can check. **Business side:** a scheduled report that fails silently, or a key readable by everyone, is an operational and security risk, and most such faults show in a few lines of text.\n\n## Try it\nFive graded practicals work on text, never a real shell: read a permission string into its octal mode, decide who may read, write or run a file, run a small pipe over a fake folder, audit a crontab, and find the busiest processes in a listing.\n\n## Say it back\nIn two or three sentences, explain what `-rwxr-x---` allows and to whom, and why a script that works when you type it may fail under cron. Use your own words.\n\n## Use it\nThis week, on your own machine, open a terminal and run `pwd`, `ls -l` and `ps aux` (or the PowerShell equivalents). Write the octal mode of three files. Then list your scheduled jobs (crontab or Task Scheduler) and note which use full paths and which write a log.\n",
+      "quiz": [
+        {
+          "question": "In `ls -l` the string `-rwxr-x---` means:",
+          "options": [
+            "A file: the owner can read, write and run it, the group can read and run it, others have no access",
+            "A directory open to everyone",
+            "A file only the group can change",
+            "A link to another file"
+          ],
+          "correct_index": 0,
+          "explanation": "The first character `-` is a file; then owner rwx, group r-x, others ---."
+        },
+        {
+          "question": "What octal mode is `rw-------`?",
+          "options": [
+            "600",
+            "644",
+            "755",
+            "006"
+          ],
+          "correct_index": 0,
+          "explanation": "Owner r+w is 4+2=6, group and others 0. This is the mode private SSH keys usually need."
+        },
+        {
+          "question": "What does `ls /srv/data | grep csv | wc -l` print?",
+          "options": [
+            "The number of names in /srv/data that contain csv",
+            "The csv files' contents",
+            "A list of all folders",
+            "Nothing, pipes are not allowed"
+          ],
+          "correct_index": 0,
+          "explanation": "ls lists names, grep keeps those containing csv, wc -l counts the lines. Each pipe feeds one command's output into the next."
+        },
+        {
+          "question": "A cron job runs `python3 report.py` and fails with 'file not found' although it works when you type it. Most likely why?",
+          "options": [
+            "Cron does not start in your folder, so the script needs a full path",
+            "Python is too slow in cron",
+            "Cron cannot run Python",
+            "The file is too large"
+          ],
+          "correct_index": 0,
+          "explanation": "Unattended jobs start with a small environment and a different working folder. Use full paths."
+        },
+        {
+          "question": "What does WSL give a Windows user?",
+          "options": [
+            "A Linux environment inside Windows, with a Linux shell",
+            "A faster internet connection",
+            "A way to run only PowerShell",
+            "An antivirus"
+          ],
+          "correct_index": 0,
+          "explanation": "Windows Subsystem for Linux lets you use bash and Linux tools on a Windows machine. Check Microsoft's documentation for how to install it."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "tf-11-e1",
+          "title": "Read a permission string",
+          "prompt": "Write `parse_perms(s)` for the first column of `ls -l`, for example `-rwxr-xr--`. Return a dict with 'kind' ('file' for `-`, 'directory' for `d`, 'link' for `l`), 'mode' (three octal digits as text, where r is 4, w is 2 and x is 1 for owner, group and other in that order), and 'owner', 'group' and 'other' (the three-letter triples as written). Raise ValueError if the string is not 10 characters, the first character is not -, d or l, or any later character is not the right letter (r, w or x in its place) or `-`. This reads text only; you run `ls -l` yourself on your own machine.",
+          "hint_1": "Slice the string: s[1:4] is the owner triple, s[4:7] the group, s[7:10] the other.",
+          "hint_2": "For each triple add 4 if the first letter is r, 2 if the second is w, 1 if the third is x.",
+          "hint_3": "def parse_perms(s):\n    if len(s) != 10 or s[0] not in '-dl':\n        raise ValueError('bad string')\n    kinds = {'-': 'file', 'd': 'directory', 'l': 'link'}\n    want = 'rwx' * 3\n    for i, ch in enumerate(s[1:]):\n        if ch not in (want[i], '-'):\n            raise ValueError('bad bit')\n    parts = [s[1:4], s[4:7], s[7:10]]\n    digits = ''\n    for p in parts:\n        digits += str((4 if p[0] == 'r' else 0) + (2 if p[1] == 'w' else 0) + (1 if p[2] == 'x' else 0))\n    return {'kind': kinds[s[0]], 'mode': digits, 'owner': parts[0], 'group': parts[1], 'other': parts[2]}",
+          "solution": "def parse_perms(s):\n    if len(s) != 10 or s[0] not in '-dl':\n        raise ValueError('bad string')\n    kinds = {'-': 'file', 'd': 'directory', 'l': 'link'}\n    want = 'rwx' * 3\n    for i, ch in enumerate(s[1:]):\n        if ch not in (want[i], '-'):\n            raise ValueError('bad bit')\n    parts = [s[1:4], s[4:7], s[7:10]]\n    digits = ''\n    for p in parts:\n        digits += str((4 if p[0] == 'r' else 0) + (2 if p[1] == 'w' else 0) + (1 if p[2] == 'x' else 0))\n    return {'kind': kinds[s[0]], 'mode': digits, 'owner': parts[0], 'group': parts[1], 'other': parts[2]}",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "for s in ['-rw-r--r--', '-rwxr-x---', 'drwxr-xr-x', '-rw-------', 'lrwxrwxrwx']:\n    d = parse_perms(s)\n    print(d['kind'], d['mode'], d['owner'], d['group'], d['other'])\nfor bad in ['rw-r--r--', '-rwxr-xr-', '-rwxr-xr-s', '-wrxr-x---', 'xrwxr-xr-x']:\n    try:\n        parse_perms(bad)\n    except ValueError:\n        print('error', bad)",
+            "starter": "# Write parse_perms(s) below.",
+            "output": "file 644 rw- r-- r--\nfile 750 rwx r-x ---\ndirectory 755 rwx r-x r-x\nfile 600 rw- --- ---\nlink 777 rwx rwx rwx\nerror rw-r--r--\nerror -rwxr-xr-\nerror -rwxr-xr-s\nerror -wrxr-x---\nerror xrwxr-xr-x",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "tf-11-e2",
+          "title": "Who may do what",
+          "prompt": "Write `can_access(perms, owner, group, user, user_groups, action)`. `perms` is a 10-character string such as `-rw-r-----`, `owner` and `group` are the file's owner and group, `user` is who is asking, `user_groups` is the list of groups that user belongs to, and `action` is 'r', 'w' or 'x'. Return True or False. Use the owner triple when the user is the owner (and no other triple), else the group triple when the file's group is in user_groups, else the other triple.",
+          "hint_1": "Pick exactly one triple first: owner, else group, else other. Do not combine them.",
+          "hint_2": "Position 0 of the triple is r, 1 is w, 2 is x; allowed means the letter is there, not `-`.",
+          "hint_3": "def can_access(perms, owner, group, user, user_groups, action):\n    triples = {'r': 0, 'w': 1, 'x': 2}\n    if user == owner:\n        part = perms[1:4]\n    elif group in user_groups:\n        part = perms[4:7]\n    else:\n        part = perms[7:10]\n    return part[triples[action]] == action",
+          "solution": "def can_access(perms, owner, group, user, user_groups, action):\n    triples = {'r': 0, 'w': 1, 'x': 2}\n    if user == owner:\n        part = perms[1:4]\n    elif group in user_groups:\n        part = perms[4:7]\n    else:\n        part = perms[7:10]\n    return part[triples[action]] == action",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "p = '-rw-r-----'\nprint(can_access(p, 'deric', 'finance', 'deric', ['deric'], 'w'))\nprint(can_access(p, 'deric', 'finance', 'amina', ['amina', 'finance'], 'r'))\nprint(can_access(p, 'deric', 'finance', 'amina', ['amina', 'finance'], 'w'))\nprint(can_access(p, 'deric', 'finance', 'otieno', ['otieno'], 'r'))\nprint(can_access('-r--rw-rw-', 'deric', 'finance', 'deric', ['deric', 'finance'], 'w'))\nprint(can_access('-rwxr-xr-x', 'deric', 'finance', 'otieno', ['otieno'], 'x'))",
+            "starter": "# Write can_access(...) below.",
+            "output": "True\nTrue\nFalse\nFalse\nFalse\nTrue",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "tf-11-e3",
+          "title": "A tiny pipe interpreter",
+          "prompt": "Write `run_pipeline(cmd, fs)`. `fs` is a dict from a directory path to the list of names inside it. `cmd` is a command line of up to several parts separated by `|`. The first part must be `ls PATH` (the sorted names in that directory). Later parts take the lines from the part before: `grep TEXT` keeps lines that contain TEXT, `sort` sorts them, `head -N` keeps the first N, and `wc -l` gives a one-item list holding the number of lines as text. Return the final list of lines. Raise ValueError for an unknown directory, an unknown command or wrong arguments, a first part that is not `ls`, or `ls` in a later part.",
+          "hint_1": "Split on '|', then split each part into words. Keep a variable `lines` that each part replaces.",
+          "hint_2": "Return [str(len(lines))] for wc -l; use int(args[0][1:]) for head -N.",
+          "hint_3": "def run_pipeline(cmd, fs):\n    lines = None\n    for i, part in enumerate(cmd.split('|')):\n        words = part.split()\n        if not words:\n            raise ValueError('empty command')\n        name, args = words[0], words[1:]\n        if name == 'ls':\n            if i != 0 or len(args) != 1 or args[0] not in fs:\n                raise ValueError('bad ls')\n            lines = sorted(fs[args[0]])\n        elif lines is None:\n            raise ValueError('no input')\n        elif name == 'grep' and len(args) == 1:\n            lines = [x for x in lines if args[0] in x]\n        elif name == 'sort' and not args:\n            lines = sorted(lines)\n        elif name == 'head' and len(args) == 1 and args[0].startswith('-'):\n            lines = lines[:int(args[0][1:])]\n        elif name == 'wc' and args == ['-l']:\n            lines = [str(len(lines))]\n        else:\n            raise ValueError('unknown command')\n    return lines",
+          "solution": "def run_pipeline(cmd, fs):\n    lines = None\n    for i, part in enumerate(cmd.split('|')):\n        words = part.split()\n        if not words:\n            raise ValueError('empty command')\n        name, args = words[0], words[1:]\n        if name == 'ls':\n            if i != 0 or len(args) != 1 or args[0] not in fs:\n                raise ValueError('bad ls')\n            lines = sorted(fs[args[0]])\n        elif lines is None:\n            raise ValueError('no input')\n        elif name == 'grep' and len(args) == 1:\n            lines = [x for x in lines if args[0] in x]\n        elif name == 'sort' and not args:\n            lines = sorted(lines)\n        elif name == 'head' and len(args) == 1 and args[0].startswith('-'):\n            lines = lines[:int(args[0][1:])]\n        elif name == 'wc' and args == ['-l']:\n            lines = [str(len(lines))]\n        else:\n            raise ValueError('unknown command')\n    return lines",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "fs = {'/srv/data': ['sales_2026-12.csv', 'stock_2026-12.csv', 'notes.txt', 'sales_2026-11.csv', 'backup.sh', 'sales_2025-12.csv'], '/srv/empty': []}\nprint(run_pipeline('ls /srv/data', fs))\nprint(run_pipeline('ls /srv/data | grep sales', fs))\nprint(run_pipeline('ls /srv/data | grep 2026 | wc -l', fs))\nprint(run_pipeline('ls /srv/data | grep csv | head -2', fs))\nprint(run_pipeline('ls /srv/empty | wc -l', fs))\nprint(run_pipeline('ls /srv/data | grep zzz', fs))\nfor bad in ['ls /nope', 'grep csv', 'ls /srv/data | rm', 'ls /srv/data | wc', 'ls /srv/data | ls /srv/empty']:\n    try:\n        run_pipeline(bad, fs)\n    except ValueError:\n        print('error', bad)",
+            "starter": "# Write run_pipeline(cmd, fs) below.",
+            "output": "['backup.sh', 'notes.txt', 'sales_2025-12.csv', 'sales_2026-11.csv', 'sales_2026-12.csv', 'stock_2026-12.csv']\n['sales_2025-12.csv', 'sales_2026-11.csv', 'sales_2026-12.csv']\n['3']\n['sales_2025-12.csv', 'sales_2026-11.csv']\n['0']\n[]\nerror ls /nope\nerror grep csv\nerror ls /srv/data | rm\nerror ls /srv/data | wc\nerror ls /srv/data | ls /srv/empty",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "tf-11-e4",
+          "title": "Audit a crontab",
+          "prompt": "Write `audit_crontab(text)`. Skip blank lines, lines starting with `#`, and environment lines of the form `NAME=value` (such as `MAILTO=ops@example.co.ke`). Every other line should have five time fields and then a command. Return a list of (line number, problem) tuples, line numbers from 1, in line order. Problems per line, in this order: 'too_short' when there is no command after five fields (then no other problem for that line), 'relative_path' when the command does not start with `/`, and 'no_log' when the command has no `>` in it. Cron runs with a small environment, so a program and a log with full paths matter.",
+          "hint_1": "Use line.split(None, 5): the sixth piece is the whole command, spaces included.",
+          "hint_2": "Check too_short first and `continue`; then test cmd.startswith('/') and '>' in cmd.",
+          "hint_3": "import re\ndef audit_crontab(text):\n    problems = []\n    for n, line in enumerate(text.splitlines(), 1):\n        s = line.strip()\n        if not s or s.startswith('#') or re.match(r'[A-Za-z_][A-Za-z0-9_]*=', s):\n            continue\n        parts = s.split(None, 5)\n        if len(parts) < 6:\n            problems.append((n, 'too_short'))\n            continue\n        cmd = parts[5]\n        if not cmd.startswith('/'):\n            problems.append((n, 'relative_path'))\n        if '>' not in cmd:\n            problems.append((n, 'no_log'))\n    return problems",
+          "solution": "import re\ndef audit_crontab(text):\n    problems = []\n    for n, line in enumerate(text.splitlines(), 1):\n        s = line.strip()\n        if not s or s.startswith('#') or re.match(r'[A-Za-z_][A-Za-z0-9_]*=', s):\n            continue\n        parts = s.split(None, 5)\n        if len(parts) < 6:\n            problems.append((n, 'too_short'))\n            continue\n        cmd = parts[5]\n        if not cmd.startswith('/'):\n            problems.append((n, 'relative_path'))\n        if '>' not in cmd:\n            problems.append((n, 'no_log'))\n    return problems",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "t = \"\"\"MAILTO=ops@example.co.ke\n# nightly backup\n30 2 * * * /srv/jobs/backup.sh >> /srv/logs/backup.log 2>&1\n0 7 * * 1-5 python3 report.py\n*/15 * * * * /usr/bin/python3 /srv/jobs/poll.py\n\n15 3 * * *\nPATH=/usr/bin:/bin\n0 1 * * 0 cleanup.sh > /srv/logs/clean.log\n\"\"\"\nprint(audit_crontab(t))\nprint(audit_crontab('# nothing here\\n'))",
+            "starter": "# Write audit_crontab(text) below.",
+            "output": "[(4, 'relative_path'), (4, 'no_log'), (5, 'no_log'), (7, 'too_short'), (9, 'relative_path')]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "tf-11-e5",
+          "title": "Busiest processes",
+          "prompt": "Write `top_cpu(text, n)`. `text` is a process listing: a header line starting with `USER`, then lines `USER PID %CPU %MEM COMMAND` where the command can contain spaces. Return the n busiest as a list of (pid, cpu, command) tuples, where pid is an int and cpu a float, ordered by cpu from high to low, with ties ordered by the smaller pid first. Ignore the header and blank lines. If there are fewer than n processes return all of them.",
+          "hint_1": "Use line.split(None, 4) so everything after the fourth column stays in one piece.",
+          "hint_2": "Sort with key=lambda r: (-r[1], r[0]) and slice [:n].",
+          "hint_3": "def top_cpu(text, n):\n    rows = []\n    for line in text.splitlines():\n        if not line.strip() or line.startswith('USER'):\n            continue\n        parts = line.split(None, 4)\n        rows.append((int(parts[1]), float(parts[2]), parts[4]))\n    rows.sort(key=lambda r: (-r[1], r[0]))\n    return rows[:n]",
+          "solution": "def top_cpu(text, n):\n    rows = []\n    for line in text.splitlines():\n        if not line.strip() or line.startswith('USER'):\n            continue\n        parts = line.split(None, 4)\n        rows.append((int(parts[1]), float(parts[2]), parts[4]))\n    rows.sort(key=lambda r: (-r[1], r[0]))\n    return rows[:n]",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "t = \"\"\"USER       PID %CPU %MEM COMMAND\nroot         1  0.0  0.1 /sbin/init\nderic     4021 37.5  2.4 python3 /srv/jobs/stock_report.py\npostgres   812  4.2 11.0 postgres: analyst stockdb\nderic     4100 37.5  0.3 bash\nwww-data   930  0.3  0.8 nginx: worker process\n\"\"\"\nprint(top_cpu(t, 3))\nprint(top_cpu(t, 1))\nprint(top_cpu('USER PID %CPU %MEM COMMAND\\n', 2))",
+            "starter": "# Write top_cpu(text, n) below.",
+            "output": "[(4021, 37.5, 'python3 /srv/jobs/stock_report.py'), (4100, 37.5, 'bash'), (812, 4.2, 'postgres: analyst stockdb')]\n[(4021, 37.5, 'python3 /srv/jobs/stock_report.py')]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ],
+      "mastery_required": true,
+      "sort_order": 11
+    },
+    {
+      "id": "git-github",
+      "title": "Git and GitHub: History, Branches and Never Committing Secrets",
+      "description": "Record the history of your work with commits and branches, review it with pull requests, keep secrets out of the repository and read a simple CI workflow, practised on log text, diffs and data.",
+      "level": "beginner",
+      "prerequisites": [
+        "tf-tables"
+      ],
+      "estimated_min": 60,
+      "theory_md": "## Hook\nTwo analysts edit the same stock report script. One emails her copy to the other, who pastes it over his own. Wednesday's fix disappears and nobody can say who changed the date format. Then someone pastes the database password into the script \"just for testing\". Version control fixes the first problem. Habits fix the second.\n\n## Predict\nYou commit a file with a live API token to a public repository, then delete the file in the next commit. Is the token now safe?\n\n## Plain words\n**Git** is a program on your machine that records the history of a folder. A **repository** is the folder plus its history. A **commit** is a saved snapshot with a message and a pointer to its parent commit; the chain of parents is the history. A **branch** is a movable label on a commit, so you can work away from `main` and not disturb it. A **merge** brings one branch's commits into another: when the target has nothing new, Git just moves it forward (**fast-forward**); when both sides have new commits it makes a **merge commit** with two parents, and you resolve any conflict by hand.\n\n**GitHub** is a service that hosts a shared copy (the **remote**). You `clone` it, `push` your commits and `pull` others'. A **pull request** asks to merge a branch into `main`, so a colleague can review it first. The app cannot run Git; the practicals work on text and data. You run the real commands yourself (check the Git documentation):\n```\ngit status\ngit switch -c fix-dates\ngit add src/load.py\ngit commit -m \"Fix date format in loader\"\ngit push origin fix-dates\ngit log --oneline\n```\n**.gitignore** lists files Git should not track, such as `.env`, `.venv/`, `__pycache__/` and `*.csv` data. It does not affect files already committed.\n\n**Secrets.** Never commit a password, token or key. Git keeps every commit, so deleting the line later does not remove it from history. If a secret was pushed, treat it as exposed: replace it first, clean up second.\n\n**CI** (continuous integration) runs checks automatically on every push or pull request. On GitHub it is a workflow file in `.github/workflows/`: a trigger (`on`), jobs, each with `runs-on` and `steps` such as `run: python -m pytest`. Secrets go in the service's secret store and are read as `${{ secrets.NAME }}`.\n\n## Diagram\n```diagram\n{\"title\":\"From a change to a reviewed merge\",\"nodes\":[{\"id\":\"need\",\"label\":\"Know who changed what, and why\",\"side\":\"business\"},{\"id\":\"branch\",\"label\":\"Branch: fix-dates\",\"side\":\"tech\"},{\"id\":\"commit\",\"label\":\"Commits with messages\",\"side\":\"tech\"},{\"id\":\"ign\",\"label\":\".gitignore keeps secrets out\",\"side\":\"tech\"},{\"id\":\"push\",\"label\":\"Push to GitHub\",\"side\":\"tech\"},{\"id\":\"pr\",\"label\":\"Pull request and review\",\"side\":\"bridge\"},{\"id\":\"ci\",\"label\":\"CI workflow runs the tests\",\"side\":\"tech\"},{\"id\":\"merge\",\"label\":\"Merge into main\",\"side\":\"tech\"},{\"id\":\"safe\",\"label\":\"A trail, and no leaked key\",\"side\":\"business\"}],\"edges\":[[\"need\",\"branch\"],[\"branch\",\"commit\"],[\"ign\",\"commit\"],[\"commit\",\"push\"],[\"push\",\"pr\"],[\"pr\",\"ci\"],[\"ci\",\"merge\"],[\"merge\",\"safe\"]]}\n```\n\n## Worked example\nSuppose a tiny history: `a1` is the first commit; `b2` follows it; then the work splits: `c3` and `d4` both have parent `b2`; `e5` merges them (parents `c3` and `d4`); `f6` follows `d4`.\n\nMerging `d4` into a `main` that sits at `b2`: `d4`'s history is `d4, b2, a1`, `b2`'s is `b2, a1`. One commit is new (`d4`) and `main` has nothing the branch lacks, so it is a **fast-forward**. Merging `d4` into `c3`: `c3` has one commit `d4` lacks and `d4` has one that `c3` lacks (ahead 1, behind 1), so Git needs a **merge commit**.\n\nNow a hypothetical diff that adds `DB_PASSWORD = \"s3cret-pass\"` on new line 3 of `src/load.py` and `TOKEN = os.environ[\"MPESA_TOKEN\"]` on line 5. A scan of added lines flags **1** of the 2: the literal password. The token reads from the environment, so no secret is in the file.\n\n## Case\nIn 2022 a subcontractor's source code, with an access key in it, sat in a public GitHub repository for almost five years.\n```evidence\ncase-tf2-toyota-github-2022\n```\nToyota also had to change the key, and could not rule out that the data had been reached. A .gitignore and a diff check are the cheap way to avoid that.\n\n## Bridge\n**Technology side:** a commit chain, branches, a pull request and a CI workflow give every change an author, a message, a review and a test run, and `.gitignore` plus a diff check keep secrets out of the history. **Business side:** a shared repository is a shared record. It saves lost work and arguments over who changed a figure; its biggest risk is that a mistake, such as a client's key, lives in it permanently.\n\n## Try it\nFive graded practicals work on text and data structures, not on Git itself: read a `git log` into commits, plan a merge on a commit graph (ahead, behind, fast-forward or merge commit), flag secrets in a diff with the right line numbers, decide which paths a .gitignore ignores, and audit a CI workflow read as a dict.\n\n## Say it back\nIn two or three sentences, explain why deleting a committed password does not make it safe, and what you do instead. Use your own words.\n\n## Use it\nThis week, put one real project of yours under Git on your own machine. Write the .gitignore first (`.env`, `.venv/`, data files), make three commits with clear messages, and push to a private repository. Before every commit, read `git diff` for anything that looks like a password or key.\n",
+      "quiz": [
+        {
+          "question": "What is the difference between Git and GitHub?",
+          "options": [
+            "Git is the tool that records history on your machine; GitHub is a service that hosts repositories and adds pull requests and automation",
+            "They are the same program",
+            "GitHub is a database; Git is a spreadsheet",
+            "Git only works on GitHub"
+          ],
+          "correct_index": 0,
+          "explanation": "Git is the version-control tool. GitHub (like other hosts) stores a shared copy and adds reviews and workflows around it."
+        },
+        {
+          "question": "What is a branch?",
+          "options": [
+            "A movable name pointing at a commit, so work can proceed separately",
+            "A copy of the whole internet",
+            "A kind of password",
+            "A deleted commit"
+          ],
+          "correct_index": 0,
+          "explanation": "A branch is a label on a commit; new commits move it forward. Branches let you work without disturbing main."
+        },
+        {
+          "question": "main is at commit b2. A feature branch is at d4, whose parent is b2. What kind of merge is this?",
+          "options": [
+            "A fast-forward: main has nothing the feature lacks",
+            "A merge conflict that cannot be solved",
+            "A merge that needs a new merge commit",
+            "Nothing can be merged"
+          ],
+          "correct_index": 0,
+          "explanation": "main's whole history is already inside the feature's history, so main just moves forward to d4."
+        },
+        {
+          "question": "A real password was committed and pushed in a public repository, then deleted in the next commit. What now?",
+          "options": [
+            "Replace the password at once; it stays readable in the history and may be copied",
+            "Nothing, the next commit removed it",
+            "Wait for someone to report it",
+            "Rename the repository"
+          ],
+          "correct_index": 0,
+          "explanation": "History keeps every commit. Treat a pushed secret as exposed and change it, then clean up."
+        },
+        {
+          "question": "What does a .gitignore line `.env` do?",
+          "options": [
+            "Tells Git not to track a file named .env, so it is not committed by accident",
+            "Deletes the .env file",
+            "Encrypts .env",
+            "Uploads .env to GitHub"
+          ],
+          "correct_index": 0,
+          "explanation": "The file stays on your machine but Git leaves it out. It does not help for a file that was already committed."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "tf-12-e1",
+          "title": "Read a git log",
+          "prompt": "Write `parse_log(text)` for the text printed by plain `git log`. Each commit starts with a line `commit <40-character hash>`, followed by optional `Merge:` line, an `Author: Name <email>` line, a `Date:` line, a blank line and the message indented by four spaces. Return a list of (short hash, author name, subject) tuples in the order they appear: the short hash is the first 7 characters of the hash, the author is the name without the email, and the subject is the first non-blank message line, without its indent. This reads text only; you run Git on your own machine.",
+          "hint_1": "Start a new entry on each line that begins with 'commit ' and fill it in as later lines arrive.",
+          "hint_2": "Use re.sub or split('<') to drop the email; the subject is the first line starting with four spaces that is not empty.",
+          "hint_3": "import re\ndef parse_log(text):\n    out = []\n    cur = None\n    for line in text.splitlines():\n        if line.startswith('commit '):\n            cur = [line.split()[1][:7], '', '']\n            out.append(cur)\n        elif cur is None:\n            continue\n        elif line.startswith('Author:'):\n            cur[1] = re.sub(r'\\s*<.*$', '', line[len('Author:'):]).strip()\n        elif line.startswith('    ') and line.strip() and not cur[2]:\n            cur[2] = line.strip()\n    return [tuple(c) for c in out]",
+          "solution": "import re\ndef parse_log(text):\n    out = []\n    cur = None\n    for line in text.splitlines():\n        if line.startswith('commit '):\n            cur = [line.split()[1][:7], '', '']\n            out.append(cur)\n        elif cur is None:\n            continue\n        elif line.startswith('Author:'):\n            cur[1] = re.sub(r'\\s*<.*$', '', line[len('Author:'):]).strip()\n        elif line.startswith('    ') and line.strip() and not cur[2]:\n            cur[2] = line.strip()\n    return [tuple(c) for c in out]",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "log = \"\"\"commit 9f2c1ab4e0d7c3b1a2f5e6d8c9b0a1234567890a\nAuthor: Amina Otieno <amina@example.co.ke>\nDate:   Fri Dec 11 10:02:11 2026 +0300\n\n    Add stock report query\n\n    Uses the 2026 price table.\n\ncommit 3b7d4e5f60718293a4b5c6d7e8f901234567abcd\nMerge: 1a2b3c4 5d6e7f8\nAuthor: Brian Kamau <brian@example.co.ke>\nDate:   Thu Dec 10 16:40:00 2026 +0300\n\n    Merge branch 'fix-dates'\n\ncommit 77aa88bb99cc00dd11ee22ff33445566778899aa\nAuthor: Brian Kamau <brian@example.co.ke>\nDate:   Wed Dec 9 09:15:30 2026 +0300\n\n    Fix date format in loader\n\"\"\"\nfor c in parse_log(log):\n    print(c)\nprint(len(parse_log(log)), parse_log(''))",
+            "starter": "# Write parse_log(text) below.",
+            "output": "('9f2c1ab', 'Amina Otieno', 'Add stock report query')\n('3b7d4e5', 'Brian Kamau', \"Merge branch 'fix-dates'\")\n('77aa88b', 'Brian Kamau', 'Fix date format in loader')\n3 []",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "tf-12-e2",
+          "title": "Plan a merge",
+          "prompt": "A repository is a dict `commits` that maps each commit id to the list of its parent ids (a root commit has an empty list; a merge commit has two). Write `merge_plan(commits, target, source)` for merging commit `source` into commit `target`. A commit's history is itself plus all its ancestors. Return a tuple (ahead, behind, kind): ahead is the number of commits in source's history that are not in target's history, behind is the number in target's history that are not in source's, and kind is 'up_to_date' when ahead is 0, otherwise 'fast_forward' when behind is 0, otherwise 'merge_commit'.",
+          "hint_1": "Write a helper that collects a commit and all its ancestors into a set by following the parent lists.",
+          "hint_2": "ahead is len(source_set - target_set); behind is len(target_set - source_set).",
+          "hint_3": "def merge_plan(commits, target, source):\n    def seen(tip):\n        out, todo = set(), [tip]\n        while todo:\n            c = todo.pop()\n            if c not in out:\n                out.add(c)\n                todo.extend(commits[c])\n        return out\n    t, s = seen(target), seen(source)\n    ahead, behind = len(s - t), len(t - s)\n    if ahead == 0:\n        kind = 'up_to_date'\n    elif behind == 0:\n        kind = 'fast_forward'\n    else:\n        kind = 'merge_commit'\n    return (ahead, behind, kind)",
+          "solution": "def merge_plan(commits, target, source):\n    def seen(tip):\n        out, todo = set(), [tip]\n        while todo:\n            c = todo.pop()\n            if c not in out:\n                out.add(c)\n                todo.extend(commits[c])\n        return out\n    t, s = seen(target), seen(source)\n    ahead, behind = len(s - t), len(t - s)\n    if ahead == 0:\n        kind = 'up_to_date'\n    elif behind == 0:\n        kind = 'fast_forward'\n    else:\n        kind = 'merge_commit'\n    return (ahead, behind, kind)",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "commits = {'a1': [], 'b2': ['a1'], 'c3': ['b2'], 'd4': ['b2'], 'e5': ['c3', 'd4'], 'f6': ['d4'], 'g7': ['f6']}\nprint(merge_plan(commits, 'b2', 'd4'))\nprint(merge_plan(commits, 'c3', 'd4'))\nprint(merge_plan(commits, 'd4', 'b2'))\nprint(merge_plan(commits, 'c3', 'c3'))\nprint(merge_plan(commits, 'e5', 'g7'))\nprint(merge_plan(commits, 'a1', 'e5'))",
+            "starter": "# Write merge_plan(commits, target, source) below.",
+            "output": "(1, 0, 'fast_forward')\n(1, 1, 'merge_commit')\n(0, 1, 'up_to_date')\n(0, 0, 'up_to_date')\n(2, 2, 'merge_commit')\n(4, 0, 'fast_forward')",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "tf-12-e3",
+          "title": "Stop a secret in a diff",
+          "prompt": "Write `diff_secrets(diff)` for the text of a unified diff (what `git diff` prints). Track the file from the `+++ b/path` line (drop the `b/`) and the new-file line number from each `@@ -a,b +c,d @@` header: the number starts at c, and every context line (starting with a space) and every added line (starting with `+`) moves it on by one; removed lines (starting with `-`) do not. Only look at added lines. Return (path, new line number, kind) for each finding, in order: kind 'private_key' when the added text contains `PRIVATE KEY-----`, otherwise 'assignment' when the text matches a name containing password, secret, token, api_key or apikey (any case), then `=` or `:`, then a value of six or more characters that does not start with `<` or `$`, and the line does not contain getenv or environ.",
+          "hint_1": "Keep three variables as you loop: the current path, the new-file line number and whether you are inside a hunk.",
+          "hint_2": "A regular expression such as (password|secret|token|api_?key)\\w*\\s*[=:]\\s*[\"']?[^\\s\"'<$]{6,} with re.I finds the assignments.",
+          "hint_3": "import re\nSECRET = re.compile(r'(password|secret|token|api_?key)\\w*\\s*[=:]\\s*[\"\\']?[^\\s\"\\'<$]{6,}', re.I)\ndef diff_secrets(diff):\n    out = []\n    path, n, in_hunk = None, 0, False\n    for line in diff.splitlines():\n        if line.startswith('diff --git'):\n            in_hunk = False\n        elif not in_hunk and line.startswith('+++ '):\n            path = line[4:].strip()\n            if path.startswith('b/'):\n                path = path[2:]\n        elif line.startswith('@@'):\n            in_hunk = True\n            n = int(re.match(r'@@ -\\d+(?:,\\d+)? \\+(\\d+)', line).group(1))\n        elif in_hunk and line.startswith('+'):\n            text = line[1:]\n            if 'PRIVATE KEY-----' in text:\n                out.append((path, n, 'private_key'))\n            elif 'getenv' not in text and 'environ' not in text and SECRET.search(text):\n                out.append((path, n, 'assignment'))\n            n += 1\n        elif in_hunk and line.startswith(' '):\n            n += 1\n    return out",
+          "solution": "import re\nSECRET = re.compile(r'(password|secret|token|api_?key)\\w*\\s*[=:]\\s*[\"\\']?[^\\s\"\\'<$]{6,}', re.I)\ndef diff_secrets(diff):\n    out = []\n    path, n, in_hunk = None, 0, False\n    for line in diff.splitlines():\n        if line.startswith('diff --git'):\n            in_hunk = False\n        elif not in_hunk and line.startswith('+++ '):\n            path = line[4:].strip()\n            if path.startswith('b/'):\n                path = path[2:]\n        elif line.startswith('@@'):\n            in_hunk = True\n            n = int(re.match(r'@@ -\\d+(?:,\\d+)? \\+(\\d+)', line).group(1))\n        elif in_hunk and line.startswith('+'):\n            text = line[1:]\n            if 'PRIVATE KEY-----' in text:\n                out.append((path, n, 'private_key'))\n            elif 'getenv' not in text and 'environ' not in text and SECRET.search(text):\n                out.append((path, n, 'assignment'))\n            n += 1\n        elif in_hunk and line.startswith(' '):\n            n += 1\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "d = \"\"\"diff --git a/src/load.py b/src/load.py\n--- a/src/load.py\n+++ b/src/load.py\n@@ -1,4 +1,6 @@\n import os\n+import requests\n+DB_PASSWORD = \"s3cret-pass\"\n DB_HOST = os.getenv(\"DB_HOST\")\n-OLD_TOKEN = \"abc123xyz\"\n+TOKEN = os.environ[\"MPESA_TOKEN\"]\n def run():\n@@ -20,2 +22,3 @@ def run():\n     pass\n+api_key: 9a8b7c6d5e\ndiff --git a/deploy/key.txt b/deploy/key.txt\nnew file mode 100644\n--- /dev/null\n+++ b/deploy/key.txt\n@@ -0,0 +1,3 @@\n+-----BEGIN RSA PRIVATE KEY-----\n+MIIEowIBAAKCAQEA\n+SECRET_NOTE = <fill in>\n\"\"\"\nprint(diff_secrets(d))\nprint(diff_secrets(''))",
+            "starter": "# Write diff_secrets(diff) below.",
+            "output": "[('src/load.py', 3, 'assignment'), ('src/load.py', 23, 'assignment'), ('deploy/key.txt', 1, 'private_key')]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "tf-12-e4",
+          "title": "Read a .gitignore",
+          "prompt": "Write `is_ignored(patterns, path)`. `patterns` is the list of lines of a .gitignore and `path` is a file path with `/` separators. Use these simplified rules. Skip blank lines and lines starting with `#`. A pattern ending in `/` matches when that name is one of the folders in the path (not the file name itself). A pattern starting with `*.` matches when the file name ends with the rest (case-sensitive). Any other pattern matches when it equals any one part of the path. A leading `!` makes a matching pattern un-ignore. The last matching pattern wins; if none match the file is not ignored. Return True or False.",
+          "hint_1": "Split the path with path.split('/'). The file name is the last part, the folders are the others.",
+          "hint_2": "Loop over all patterns and keep a result variable: set it to True on a match, or False on a match that starts with !.",
+          "hint_3": "def is_ignored(patterns, path):\n    parts = path.split('/')\n    result = False\n    for p in patterns:\n        p = p.strip()\n        if not p or p.startswith('#'):\n            continue\n        negate = p.startswith('!')\n        if negate:\n            p = p[1:]\n        if p.endswith('/'):\n            hit = p[:-1] in parts[:-1]\n        elif p.startswith('*.'):\n            hit = parts[-1].endswith(p[1:])\n        else:\n            hit = p in parts\n        if hit:\n            result = not negate\n    return result",
+          "solution": "def is_ignored(patterns, path):\n    parts = path.split('/')\n    result = False\n    for p in patterns:\n        p = p.strip()\n        if not p or p.startswith('#'):\n            continue\n        negate = p.startswith('!')\n        if negate:\n            p = p[1:]\n        if p.endswith('/'):\n            hit = p[:-1] in parts[:-1]\n        elif p.startswith('*.'):\n            hit = parts[-1].endswith(p[1:])\n        else:\n            hit = p in parts\n        if hit:\n            result = not negate\n    return result",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "pats = ['# local files', '.env', '*.csv', '!reports.csv', 'data/', '__pycache__/', '.venv', '']\nfor p in ['.env', 'src/.env', '.env.example', 'sales.csv', 'reports.csv', 'data/raw/a.txt', 'src/data/x.py', 'src/__pycache__/m.pyc', 'src/main.py', 'notes.CSV', '.venv/bin/python', 'mydata/x.txt']:\n    print(p, is_ignored(pats, p))",
+            "starter": "# Write is_ignored(patterns, path) below.",
+            "output": ".env True\nsrc/.env True\n.env.example False\nsales.csv True\nreports.csv False\ndata/raw/a.txt True\nsrc/data/x.py True\nsrc/__pycache__/m.pyc True\nsrc/main.py False\nnotes.CSV False\n.venv/bin/python True\nmydata/x.txt False",
+            "must_have": [
+              "def "
+            ]
+          }
+        },
+        {
+          "id": "tf-12-e5",
+          "title": "Audit a CI workflow",
+          "prompt": "A CI workflow file is read into a dict, like the YAML of a GitHub Actions workflow: keys `name`, `on` (when it runs) and `jobs`, where each job has `runs-on` and a list of `steps`, and each step may have `uses`, `run` and `env`. Write `audit_workflow(wf)` returning a list of (where, problem) tuples: ('workflow', 'no_trigger') first when `on` is missing or empty; then for each job in alphabetical order: 'no_runs_on' if it has no `runs-on`, 'no_tests' if no step has a `run` containing the text `test`, and for each step env item whose name contains PASSWORD, SECRET, TOKEN or KEY (any case) and whose value does not start with `${{ secrets.`, 'plaintext_secret:' followed by the name. This practical reads a dict; the real workflow runs on GitHub.",
+          "hint_1": "Use wf.get('on'), wf.get('jobs', {}) and sorted(...) for the job names; use s.get('run', '') so steps without run do not fail.",
+          "hint_2": "Check the three job problems in the stated order: runs-on, tests, then the env items step by step.",
+          "hint_3": "def audit_workflow(wf):\n    out = []\n    if not wf.get('on'):\n        out.append(('workflow', 'no_trigger'))\n    for name in sorted(wf.get('jobs', {})):\n        job = wf['jobs'][name]\n        steps = job.get('steps', [])\n        if 'runs-on' not in job:\n            out.append((name, 'no_runs_on'))\n        if not any('test' in s.get('run', '') for s in steps):\n            out.append((name, 'no_tests'))\n        for s in steps:\n            for k, v in s.get('env', {}).items():\n                if any(w in k.upper() for w in ('PASSWORD', 'SECRET', 'TOKEN', 'KEY')) and not str(v).startswith('${{ secrets.'):\n                    out.append((name, 'plaintext_secret:' + k))\n    return out",
+          "solution": "def audit_workflow(wf):\n    out = []\n    if not wf.get('on'):\n        out.append(('workflow', 'no_trigger'))\n    for name in sorted(wf.get('jobs', {})):\n        job = wf['jobs'][name]\n        steps = job.get('steps', [])\n        if 'runs-on' not in job:\n            out.append((name, 'no_runs_on'))\n        if not any('test' in s.get('run', '') for s in steps):\n            out.append((name, 'no_tests'))\n        for s in steps:\n            for k, v in s.get('env', {}).items():\n                if any(w in k.upper() for w in ('PASSWORD', 'SECRET', 'TOKEN', 'KEY')) and not str(v).startswith('${{ secrets.'):\n                    out.append((name, 'plaintext_secret:' + k))\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "good = {'name': 'checks', 'on': {'push': {'branches': ['main']}, 'pull_request': {}},\n        'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [\n            {'uses': 'actions/checkout@v4'},\n            {'run': 'pip install -r requirements.txt'},\n            {'run': 'python -m pytest', 'env': {'DB_PASSWORD': '${{ secrets.DB_PASSWORD }}', 'DB_HOST': 'localhost'}}]}}}\nprint(audit_workflow(good))\nbad = {'name': 'checks', 'jobs': {\n    'lint': {'steps': [{'run': 'ruff check .'}]},\n    'test': {'runs-on': 'ubuntu-latest', 'steps': [{'run': 'pytest', 'env': {'API_TOKEN': 'abc123', 'REGION': 'ke'}}]}}}\nprint(audit_workflow(bad))\nprint(audit_workflow({'on': 'push', 'jobs': {}}))",
+            "starter": "# Write audit_workflow(wf) below.",
+            "output": "[]\n[('workflow', 'no_trigger'), ('lint', 'no_runs_on'), ('lint', 'no_tests'), ('test', 'plaintext_secret:API_TOKEN')]\n[]",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ],
+      "mastery_required": true,
+      "sort_order": 12
+    },
+    {
+      "id": "net-http",
+      "title": "How the Web Works: DNS, HTTP and Status Codes",
+      "description": "Follow one request from a name to an answer: DNS, ports, HTTPS, headers and status codes, and read them in browser tools, practised on addresses, headers, a fake DNS zone and a fake HAR.",
+      "level": "beginner",
+      "prerequisites": [
+        "tf-messy"
+      ],
+      "estimated_min": 55,
+      "theory_md": "## Hook\nAt 07:00 your dashboard shows \"cannot reach api.shop.co.ke\". Your colleague says \"the internet is down\", but other sites load. Between your browser and the data are separate steps (a name lookup, a connection, a secure handshake, a request with an answer) and each fails in its own way.\n\n## Predict\nA page loads when you type its IP address but fails when you type its name. Which step of the journey is broken, and does the server owner or the name owner have to fix it?\n\n## Plain words\nThe journey, in order:\n\n1. **DNS** (Domain Name System) turns a name into an address. A resolver asks name servers, and answers are cached for a **TTL** (time to live, in seconds). A zone is a text list of records: `A` gives an IPv4 address, `CNAME` says \"this name is an alias of that name\", `MX` names the mail server, `TXT` holds free text.\n2. A **connection** is made to the address and a **port**. Web ports are usually 80 for http and 443 for https.\n3. **HTTPS** is HTTP inside TLS: the traffic is encrypted and the server shows a certificate to prove it is who it says. It protects the journey, not the correctness of the data.\n4. The **request**: a method (`GET` asks, `POST` sends), a path, **headers** (`Name: value` lines such as `Authorization` or `Accept`) and sometimes a body.\n5. The **response**: a status line (`HTTP/1.1 200 OK`), headers (`Content-Type`, `Location`, `Set-Cookie`, `Cache-Control`) and a body.\n\nAn address splits as `https://api.shop.co.ke:8443/v1/products?id=7`: scheme `https`, host `api.shop.co.ke`, port `8443`, path `/v1/products`, query `id=7`. With no port written, the scheme chooses 443 or 80.\n\n**Status codes** by first digit: 1xx information, 2xx success, 3xx redirect (look at `Location`), 4xx the request is at fault, 5xx the server failed.\n\nIn a browser, the developer tools (often F12, **Network** tab) show every request of a page with its status, headers and timing, and can save a **HAR** file, a JSON record of them (check your browser's documentation). A HAR can contain tokens and cookies, so do not post one in a chat. The app cannot make network calls; the practicals use text, a fake zone and a fake HAR.\n\n## Diagram\n```diagram\n{\"title\":\"The journey of one request\",\"nodes\":[{\"id\":\"need\",\"label\":\"Dashboard needs data from an API\",\"side\":\"business\"},{\"id\":\"dns\",\"label\":\"DNS: name to address\",\"side\":\"tech\"},{\"id\":\"conn\",\"label\":\"Connect to address and port\",\"side\":\"tech\"},{\"id\":\"tls\",\"label\":\"HTTPS: encrypt and verify\",\"side\":\"tech\"},{\"id\":\"req\",\"label\":\"Request: method, path, headers\",\"side\":\"tech\"},{\"id\":\"res\",\"label\":\"Response: status, headers, body\",\"side\":\"tech\"},{\"id\":\"tools\",\"label\":\"Browser Network tab shows each step\",\"side\":\"bridge\"},{\"id\":\"act\",\"label\":\"Report to the right owner\",\"side\":\"business\"}],\"edges\":[[\"need\",\"dns\"],[\"dns\",\"conn\"],[\"conn\",\"tls\"],[\"tls\",\"req\"],[\"req\",\"res\"],[\"res\",\"tools\"],[\"tools\",\"act\"]]}\n```\n\n## Worked example\nTake `https://api.shop.co.ke:8443/v1/products?id=7&fmt=json`. Scheme https, host `api.shop.co.ke`, port 8443, path `/v1/products`, query `id` = 7 and `fmt` = json. Leave the port out and it would be 443.\n\nA fake zone (addresses from the range reserved for documentation) says `api.shop.co.ke. 300 IN A 203.0.113.20` and a second `A` record `203.0.113.21`, and `www.shop.co.ke. 300 IN CNAME shop.co.ke.` Looking up `api` gives **2** addresses. Looking up `www` finds no `A` record, follows the alias, and gives the one address of `shop.co.ke`. A name with no record gives an empty list.\n\nNow a fake HAR with 6 requests: statuses 200, 200, 304, 500, 404, 200 and sizes 18,200, 96,400, unknown (-1), 120, 0 and 2,048 bytes. Counting the unknown size as 0, the total is 18,200 + 96,400 + 0 + 120 + 0 + 2,048 = **116,768 bytes**. **2** responses are errors: the 500 on `/v1/products?id=7` (which is also the slowest, at 1,840.7 ms) and the 404 on `favicon.ico`. The 500 goes to the API owner; the 404 is a missing icon.\n\n## Case\nFacebook's outage on 4 October 2021 is a clear example of the first step failing while the servers were running.\n```evidence\ncase-tf2-facebook-dns-2021\n```\nIts name servers became unreachable, so the internet could not find the services even though machines were up. Test the lookup separately from the server.\n\n## Bridge\n**Technology side:** a name lookup, a connection, TLS, a request and a status code are separate steps, each with its own text you can read, and the first digit of the status says which side to look at. **Business side:** a precise report (\"the name resolves, the API returns 500 on one path\") sends the problem to the right owner in minutes,.\n\n## Try it\nFive graded practicals work on text and data, not on the network: take an address apart, count status codes by class, read a response head into a status and headers, look a name up in a fake DNS zone including an alias, and summarise a fake HAR capture.\n\n## Say it back\nIn two or three sentences, explain the difference between a DNS failure and a 500, and who you would tell about each. Use your own words.\n\n## Use it\nThis week, open the developer tools on a page you use for work, reload it, and look at the Network tab. Find one request, and write down its host, path, status and time. Look up one of your own domains with a tool such as `nslookup` or `dig` and note its record types.\n",
+      "quiz": [
+        {
+          "question": "What does DNS do?",
+          "options": [
+            "Turns a name such as shop.co.ke into the address of a server",
+            "Encrypts the connection",
+            "Stores your files",
+            "Makes pages load faster by itself"
+          ],
+          "correct_index": 0,
+          "explanation": "DNS is the internet's phone book: names to IP addresses. If it fails, the server may be fine but nobody can find it."
+        },
+        {
+          "question": "In `https://api.shop.co.ke/v1/products?id=7`, what is `/v1/products`?",
+          "options": [
+            "The path: which thing on the server is wanted",
+            "The host",
+            "The protocol",
+            "The password"
+          ],
+          "correct_index": 0,
+          "explanation": "https is the scheme, api.shop.co.ke is the host, /v1/products the path and ?id=7 the query."
+        },
+        {
+          "question": "A request returns 503. Where do you look first?",
+          "options": [
+            "At the server side: 5xx means the server could not do it",
+            "At your typing: 5xx means a bad address",
+            "Nowhere, it is a success",
+            "At your keyboard layout"
+          ],
+          "correct_index": 0,
+          "explanation": "4xx points at the request, 5xx at the server. A 503 is a server-side problem you report to its owner."
+        },
+        {
+          "question": "What does HTTPS add to HTTP?",
+          "options": [
+            "The connection is encrypted and the server proves who it is with a certificate",
+            "The page becomes correct",
+            "Requests become free",
+            "Status codes are no longer needed"
+          ],
+          "correct_index": 0,
+          "explanation": "HTTPS is HTTP over TLS: others on the network cannot read it, and you know you reached the right site. It does not make the data correct."
+        },
+        {
+          "question": "Why should you not post a saved HAR file or a header dump in a chat?",
+          "options": [
+            "It can contain tokens and cookies that let someone act as you",
+            "It is too large to read",
+            "It changes the website",
+            "HAR files are illegal"
+          ],
+          "correct_index": 0,
+          "explanation": "Requests carry Authorization headers and cookies. Remove them before sharing."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "tf-13-e1",
+          "title": "Take an address apart",
+          "prompt": "Write `parse_url(url)` for addresses that start with `http://` or `https://`. Return a dict with 'scheme', 'host' (lower case), 'port' (an int: the number after the host's colon if there is one, otherwise 443 for https and 80 for http), 'path' (starting with `/`; just `/` when the address has none) and 'query' (a dict from each name in the part after `?` to its value, or an empty string when there is no `=`). Ignore anything after `#`. Raise ValueError for any other scheme, a missing `://`, or an empty host. This reads text only; no network is used.",
+          "hint_1": "Split step by step with str.partition: scheme at '://', then drop '#...', then split off '?...', then the host part from the path at the first '/'.",
+          "hint_2": "Split the host part at ':' for the port; split the query at '&' and each pair at the first '='.",
+          "hint_3": "def parse_url(url):\n    scheme, sep, rest = url.partition('://')\n    if not sep or scheme not in ('http', 'https'):\n        raise ValueError('bad scheme')\n    rest, _, _frag = rest.partition('#')\n    rest, _, query = rest.partition('?')\n    hostport, slash, path = rest.partition('/')\n    path = '/' + path\n    host, colon, port = hostport.partition(':')\n    if not host:\n        raise ValueError('no host')\n    port = int(port) if colon else (443 if scheme == 'https' else 80)\n    params = {}\n    for pair in query.split('&'):\n        if pair:\n            k, _, v = pair.partition('=')\n            params[k] = v\n    return {'scheme': scheme, 'host': host.lower(), 'port': port, 'path': path, 'query': params}",
+          "solution": "def parse_url(url):\n    scheme, sep, rest = url.partition('://')\n    if not sep or scheme not in ('http', 'https'):\n        raise ValueError('bad scheme')\n    rest, _, _frag = rest.partition('#')\n    rest, _, query = rest.partition('?')\n    hostport, slash, path = rest.partition('/')\n    path = '/' + path\n    host, colon, port = hostport.partition(':')\n    if not host:\n        raise ValueError('no host')\n    port = int(port) if colon else (443 if scheme == 'https' else 80)\n    params = {}\n    for pair in query.split('&'):\n        if pair:\n            k, _, v = pair.partition('=')\n            params[k] = v\n    return {'scheme': scheme, 'host': host.lower(), 'port': port, 'path': path, 'query': params}",
+          "evaluation_mode": "python_output",
+          "points": 35,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "for u in ['https://api.shop.co.ke:8443/v1/products?id=7&fmt=json#top', 'http://Example.CO.KE', 'https://shop.co.ke/a/b/?q=x&flag&n=', 'https://shop.co.ke?x=1']:\n    d = parse_url(u)\n    print(d['scheme'], d['host'], d['port'], d['path'], sorted(d['query'].items()))\nfor bad in ['ftp://x.com/a', 'shop.co.ke/a', 'https:///path']:\n    try:\n        parse_url(bad)\n    except ValueError:\n        print('error', bad)",
+            "starter": "# Write parse_url(url) below.",
+            "output": "https api.shop.co.ke 8443 /v1/products [('fmt', 'json'), ('id', '7')]\nhttp example.co.ke 80 / []\nhttps shop.co.ke 443 /a/b/ [('flag', ''), ('n', ''), ('q', 'x')]\nhttps shop.co.ke 443 / [('x', '1')]\nerror ftp://x.com/a\nerror shop.co.ke/a\nerror https:///path",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "tf-13-e2",
+          "title": "Sort the status codes",
+          "prompt": "Write `status_report(codes)`. `codes` is a list of HTTP status codes from a day of requests. Return a dict that counts them by class: 'info' (1xx), 'success' (2xx), 'redirect' (3xx), 'client_error' (4xx), 'server_error' (5xx). Only classes that occur appear in the dict. Raise ValueError for a code below 100 or above 599.",
+          "hint_1": "The first digit is code // 100.",
+          "hint_2": "Map the first digit to a name with a dict, and count with out.get(name, 0) + 1.",
+          "hint_3": "def status_report(codes):\n    names = {1: 'info', 2: 'success', 3: 'redirect', 4: 'client_error', 5: 'server_error'}\n    out = {}\n    for c in codes:\n        if not 100 <= c <= 599:\n            raise ValueError('bad status')\n        k = names[c // 100]\n        out[k] = out.get(k, 0) + 1\n    return out",
+          "solution": "def status_report(codes):\n    names = {1: 'info', 2: 'success', 3: 'redirect', 4: 'client_error', 5: 'server_error'}\n    out = {}\n    for c in codes:\n        if not 100 <= c <= 599:\n            raise ValueError('bad status')\n        k = names[c // 100]\n        out[k] = out.get(k, 0) + 1\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "d = status_report([200, 200, 301, 404, 500, 200, 503, 404, 404, 101])\nprint(sorted(d.items()))\nprint(status_report([]))\nprint(status_report([204]))\nfor bad in [99, 600, 0]:\n    try:\n        status_report([200, bad])\n    except ValueError:\n        print('error', bad)",
+            "starter": "# Write status_report(codes) below.",
+            "output": "[('client_error', 3), ('info', 1), ('redirect', 1), ('server_error', 2), ('success', 3)]\n{}\n{'success': 1}\nerror 99\nerror 600\nerror 0",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "tf-13-e3",
+          "title": "Read response headers",
+          "prompt": "Write `parse_response_head(text)` for the start of an HTTP response: a status line like `HTTP/1.1 200 OK`, then header lines `Name: value`, then possibly a blank line and a body. Return (status, headers): status as an int, headers as a dict with lower-case names and values stripped of spaces. If a name appears more than once, join its values with ', ' in order. Stop at the first blank line. Raise ValueError if the status line is not `HTTP/...` followed by a number, or a header line has no colon.",
+          "hint_1": "Split the first line with split(None, 2); the number is the second piece.",
+          "hint_2": "Use line.partition(':') for each header and stop the loop when a line is blank.",
+          "hint_3": "def parse_response_head(text):\n    lines = text.strip().splitlines()\n    parts = lines[0].split(None, 2)\n    if len(parts) < 2 or not parts[0].startswith('HTTP/') or not parts[1].isdigit():\n        raise ValueError('bad status line')\n    headers = {}\n    for line in lines[1:]:\n        if not line.strip():\n            break\n        name, colon, value = line.partition(':')\n        if not colon:\n            raise ValueError('bad header')\n        name, value = name.strip().lower(), value.strip()\n        headers[name] = headers[name] + ', ' + value if name in headers else value\n    return int(parts[1]), headers",
+          "solution": "def parse_response_head(text):\n    lines = text.strip().splitlines()\n    parts = lines[0].split(None, 2)\n    if len(parts) < 2 or not parts[0].startswith('HTTP/') or not parts[1].isdigit():\n        raise ValueError('bad status line')\n    headers = {}\n    for line in lines[1:]:\n        if not line.strip():\n            break\n        name, colon, value = line.partition(':')\n        if not colon:\n            raise ValueError('bad header')\n        name, value = name.strip().lower(), value.strip()\n        headers[name] = headers[name] + ', ' + value if name in headers else value\n    return int(parts[1]), headers",
+          "evaluation_mode": "python_output",
+          "points": 35,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "t = \"\"\"HTTP/1.1 200 OK\nContent-Type: application/json; charset=utf-8\nContent-Length: 512\nSet-Cookie: a=1\nSet-Cookie: b=2\nCache-Control: max-age=60\n\n{\"id\": 7}\n\"\"\"\ncode, h = parse_response_head(t)\nprint(code, sorted(h.items()))\nprint(parse_response_head('HTTP/2 404\\nLocation:  /new \\n')) \nfor bad in ['200 OK', 'HTTP/1.1 OK\\nA: b', 'HTTP/1.1 200 OK\\nnocolon']:\n    try:\n        parse_response_head(bad)\n    except ValueError:\n        print('error', bad.splitlines()[0])",
+            "starter": "# Write parse_response_head(text) below.",
+            "output": "200 [('cache-control', 'max-age=60'), ('content-length', '512'), ('content-type', 'application/json; charset=utf-8'), ('set-cookie', 'a=1, b=2')]\n(404, {'location': '/new'})\nerror 200 OK\nerror HTTP/1.1 OK\nerror HTTP/1.1 200 OK",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "tf-13-e4",
+          "title": "Look up a name in a zone",
+          "prompt": "A DNS zone is text, one record per line: `name TTL IN TYPE value`, for example `api.shop.co.ke. 300 IN A 203.0.113.20`. Text after `;` is a comment and blank lines are ignored. Write `resolve(zone, name, rtype='A')`. Names are compared in lower case. Return the list of values of the records with that name and type, in file order. If the name has no record of that type but has a CNAME record, follow the CNAME to the target name and look there (up to 6 steps; raise ValueError if it never ends). Return an empty list when nothing is found.",
+          "hint_1": "Parse each line with split(None, 4) after cutting the comment; keep (name, type, value) tuples.",
+          "hint_2": "Loop: look for the type at the current name; else look for a CNAME and switch to its value; else return [].",
+          "hint_3": "def resolve(zone, name, rtype='A'):\n    recs = []\n    for line in zone.splitlines():\n        line = line.split(';', 1)[0].strip()\n        if not line:\n            continue\n        n, ttl, cls, t, value = line.split(None, 4)\n        recs.append((n.lower(), t.upper(), value.strip()))\n    name = name.lower()\n    for _ in range(6):\n        direct = [v for n, t, v in recs if n == name and t == rtype]\n        if direct:\n            return direct\n        alias = [v for n, t, v in recs if n == name and t == 'CNAME']\n        if not alias:\n            return []\n        name = alias[0].lower()\n    raise ValueError('CNAME loop')",
+          "solution": "def resolve(zone, name, rtype='A'):\n    recs = []\n    for line in zone.splitlines():\n        line = line.split(';', 1)[0].strip()\n        if not line:\n            continue\n        n, ttl, cls, t, value = line.split(None, 4)\n        recs.append((n.lower(), t.upper(), value.strip()))\n    name = name.lower()\n    for _ in range(6):\n        direct = [v for n, t, v in recs if n == name and t == rtype]\n        if direct:\n            return direct\n        alias = [v for n, t, v in recs if n == name and t == 'CNAME']\n        if not alias:\n            return []\n        name = alias[0].lower()\n    raise ValueError('CNAME loop')",
+          "evaluation_mode": "python_output",
+          "points": 40,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "zone = \"\"\"\n; zone for shop.co.ke\nshop.co.ke.      3600 IN A     203.0.113.5\nshop.co.ke.      3600 IN MX    10 mail.shop.co.ke.\nwww.shop.co.ke.  300  IN CNAME shop.co.ke.\napi.shop.co.ke.  300  IN A     203.0.113.20\napi.shop.co.ke.  300  IN A     203.0.113.21\nshop.co.ke.      3600 IN TXT   \"v=spf1 -all\"\na.shop.co.ke.    300  IN CNAME b.shop.co.ke.\nb.shop.co.ke.    300  IN CNAME a.shop.co.ke.\n\"\"\"\nprint(resolve(zone, 'api.shop.co.ke.'))\nprint(resolve(zone, 'WWW.shop.co.ke.'))\nprint(resolve(zone, 'shop.co.ke.', 'MX'))\nprint(resolve(zone, 'shop.co.ke.', 'TXT'))\nprint(resolve(zone, 'missing.shop.co.ke.'))\nprint(resolve(zone, 'www.shop.co.ke.', 'MX'))\ntry:\n    resolve(zone, 'a.shop.co.ke.')\nexcept ValueError:\n    print('loop')",
+            "starter": "# Write resolve(zone, name, rtype='A') below.",
+            "output": "['203.0.113.20', '203.0.113.21']\n['203.0.113.5']\n['10 mail.shop.co.ke.']\n['\"v=spf1 -all\"']\n[]\n['10 mail.shop.co.ke.']\nloop",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "tf-13-e5",
+          "title": "Summarise a HAR capture",
+          "prompt": "A browser's developer tools can save the requests of a page load as a HAR file; read as JSON it becomes a dict: `har['log']['entries']` is a list, each entry with `request` (`method`, `url`), `response` (`status`, `content` with `size` in bytes, where -1 means unknown) and `time` in milliseconds. Write `har_summary(har)` returning (number of requests, total bytes counting an unknown size as 0, the url of the slowest request (the first one if tied), list of (status, url) for every response with status 400 or more in order). With no entries, the slowest url is None. This works on a fake HAR; you capture a real one in your own browser.",
+          "hint_1": "Loop over the entries once and keep running values: total, slowest entry, errors list.",
+          "hint_2": "Use max(size, 0) for the byte count and compare with > so the first of a tie stays slowest.",
+          "hint_3": "def har_summary(har):\n    entries = har['log']['entries']\n    total = 0\n    slow = None\n    errors = []\n    for e in entries:\n        size = e['response']['content']['size']\n        total += max(size, 0)\n        if slow is None or e['time'] > slow['time']:\n            slow = e\n        if e['response']['status'] >= 400:\n            errors.append((e['response']['status'], e['request']['url']))\n    return (len(entries), total, slow['request']['url'] if slow else None, errors)",
+          "solution": "def har_summary(har):\n    entries = har['log']['entries']\n    total = 0\n    slow = None\n    errors = []\n    for e in entries:\n        size = e['response']['content']['size']\n        total += max(size, 0)\n        if slow is None or e['time'] > slow['time']:\n            slow = e\n        if e['response']['status'] >= 400:\n            errors.append((e['response']['status'], e['request']['url']))\n    return (len(entries), total, slow['request']['url'] if slow else None, errors)",
+          "evaluation_mode": "python_output",
+          "points": 35,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "def entry(url, status, size, ms, method='GET'):\n    return {'request': {'method': method, 'url': url}, 'response': {'status': status, 'content': {'size': size}}, 'time': ms}\nhar = {'log': {'version': '1.2', 'entries': [\n    entry('https://shop.co.ke/', 200, 18200, 240.5),\n    entry('https://shop.co.ke/app.js', 200, 96400, 610.0),\n    entry('https://shop.co.ke/logo.png', 304, -1, 35.2),\n    entry('https://api.shop.co.ke/v1/products?id=7', 500, 120, 1840.7),\n    entry('https://shop.co.ke/favicon.ico', 404, 0, 52.0),\n    entry('https://api.shop.co.ke/v1/orders', 200, 2048, 1840.7, 'POST')]}}\nprint(har_summary(har))\nprint(har_summary({'log': {'entries': []}}))",
+            "starter": "# Write har_summary(har) below.",
+            "output": "(6, 116768, 'https://api.shop.co.ke/v1/products?id=7', [(500, 'https://api.shop.co.ke/v1/products?id=7'), (404, 'https://shop.co.ke/favicon.ico')])\n(0, 0, None, [])",
+            "must_have": [
+              "def "
+            ]
+          }
+        }
+      ],
+      "mastery_required": true,
+      "sort_order": 13
     }
   ]
 }

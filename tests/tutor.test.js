@@ -58,7 +58,7 @@ test('what the tutor is told about the app is generated: every academy with its 
   const total = rows.reduce((a, r) => a + r.n, 0)
   assert.match(d, new RegExp(`with ${total} lessons in these academies`))
   for (const r of rows) assert.ok(d.includes(`${cfgFile.modules[r.module].label} (${r.n} lessons`), `${r.module} count`)
-  assert.match(d, /Technology First Principles \(9 lessons/)
+  assert.match(d, /Technology First Principles \(13 lessons/)
   const track = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/path/master-track.json'), 'utf8'))
   for (const p of track.phases) assert.ok(d.includes(p.title), `phase ${p.id}`)
   assert.match(d, /provisional/); assert.match(d, /never state them as current law/); assert.match(d, /Northwind Global/); assert.match(d, /Mwangi Trading Co\./)

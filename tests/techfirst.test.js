@@ -52,11 +52,12 @@ const WRONG = {
   'tf-9-e3': "SELECT 0 AS overstated",
 }
 const h = bootWithIpc({ prefix: 'dbi-techfirst' })
-let db, sql, lessons
+let db, sql, lessons, allLessons
 test.before(async () => {
   db = await h.start(); makeUser(db, 'u')
   sql = h.req('services/sql.service')
-  lessons = JSON.parse(fs.readFileSync(path.join(h.ROOT, 'content/techfirst/curriculum.json'), 'utf8')).lessons
+  allLessons = JSON.parse(fs.readFileSync(path.join(h.ROOT, 'content/techfirst/curriculum.json'), 'utf8')).lessons
+  lessons = allLessons.filter((l) => IDS.includes(l.id)) // the nine original, gated lessons; the four tool labs have their own test below
 })
 const exercises = () => lessons.flatMap((l) => l.exercises)
 const byId = () => Object.fromEntries(exercises().map((e) => [e.id, e]))
@@ -70,9 +71,9 @@ const grade = (id, user, solution) => sql.validateSQLAnswer({ sandboxId: `ex_${i
 test('the academy is its own module of 9 gated lessons and does not change the others', () => {
   const g = db.getDb()
   const count = (m) => g.prepare('SELECT COUNT(*) c FROM lessons WHERE module = ?').get(m).c
-  assert.equal(count('techfirst'), 9)
+  assert.equal(count('techfirst'), 13)
   assert.equal(count('foundations'), 8); assert.equal(count('founder'), 12); assert.equal(count('aiml'), 12); assert.equal(count('sql'), 18)
-  assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'techfirst' AND mastery_required = 1").get().c, 9)
+  assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'techfirst' AND mastery_required = 1").get().c, 13, 'every lesson needs a quiz pass and passed practicals; the nine original ones also need the explain-back')
 })
 
 test('a straight path: each lesson needs the one before, has the whole template, 5 quiz questions and 3 graded practicals', () => {
@@ -179,4 +180,26 @@ test('the academy is wired into every place a course lives', () => {
   assert.match(src('electron/services/fieldwork.ts'), /'## Use it', '## Do this in real life'/, 'every academy sets its task in its own Use it section')
   assert.match(src('electron/services/progress.service.ts'), /'techfirst'/)
   assert.match(src('src/styles/globals.css'), /--tf-color:\s+#38bdf8/); assert.match(src('src/styles/globals.css'), /--tf-color:\s+#0369a1/)
+})
+
+test('the four tool labs: chained after the nine, five graded Python practicals each, the real grader accepts every solution and rejects the starter and hard-coded output', async () => {
+  const { requireTs } = require('./helpers/ts')
+  const { runPythonGraded } = requireTs('src/lib/pythonRunner.ts')
+  const py = await require('pyodide').loadPyodide()
+  const labs = allLessons.filter((l) => !IDS.includes(l.id))
+  assert.deepEqual(labs.map((l) => l.id).sort(), ['cli-linux', 'git-github', 'lab-setup', 'net-http'])
+  const known = new Set(allLessons.map((l) => l.id))
+  makeLearner(h, db, 'labs')
+  for (const l of labs) {
+    assert.ok(l.prerequisites.length <= 1 && l.prerequisites.every((p) => known.has(p)), `${l.id}: its prerequisite is a real lesson (the master track chains the labs)`)
+    assert.ok(l.theory_md.includes('## Hook') && l.quiz.length === 5 && l.exercises.length === 5, l.id)
+    for (const e of l.exercises) {
+      assert.equal(e.evaluation_mode, 'python_output', e.id)
+      const run = (code) => { const r = runPythonGraded(py, { setup: e.expected_output.setup, code, check: e.expected_output.check }); return { checkOutput: r.checkOutput, error: r.error } }
+      const submit = (code, pythonRun) => h.invoke('exercises:submit', { userId: 'labs', exerciseId: e.id, answer: code, pythonRun })
+      assert.equal((await submit(e.solution, run(e.solution))).validation.correct, true, `${e.id}: its own solution was refused`)
+      assert.equal((await submit(e.expected_output.starter, run(e.expected_output.starter))).validation.correct, false, `${e.id}: the untouched starter was accepted`)
+      assert.equal((await submit(`print(${JSON.stringify(e.expected_output.output)})`, { checkOutput: e.expected_output.output, error: null })).validation.correct, false, `${e.id}: hard-coded output was accepted`)
+    }
+  }
 })

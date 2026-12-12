@@ -28,25 +28,13 @@
       "gate": "a bi-lab repository on GitHub with a README and a daily commit habit.",
       "items": [
         {
-          "planned": "lab-setup",
-          "side": "tech",
-          "summary": "VS Code, Python and venv, Git, PostgreSQL, DBeaver, folder and naming conventions, secrets in .env."
-        },
-        {
-          "planned": "cli-linux",
-          "side": "tech",
-          "summary": "command line in bash and PowerShell, WSL, files, permissions, processes, cron and Task Scheduler, SSH basics."
-        },
-        {
-          "planned": "git-github",
-          "side": "tech",
-          "summary": "commit, branch, merge, pull request, .gitignore, never committing secrets, a simple CI workflow."
-        },
-        {
           "lesson": "fd-value"
         },
         {
           "lesson": "tf-data"
+        },
+        {
+          "lesson": "lab-setup"
         },
         {
           "lesson": "fd-tables"
@@ -55,10 +43,16 @@
           "lesson": "tf-files"
         },
         {
+          "lesson": "cli-linux"
+        },
+        {
           "lesson": "fd-profit"
         },
         {
           "lesson": "tf-tables"
+        },
+        {
+          "lesson": "git-github"
         },
         {
           "lesson": "econ-decisions"
@@ -220,39 +214,25 @@
       "gate": "unattended runs for seven days with logs, no duplicates after reruns, and a written statement of what you are allowed to collect.",
       "items": [
         {
-          "planned": "net-http",
-          "side": "tech",
-          "summary": "how the internet works, DNS, HTTP and HTTPS, status codes, headers, browser developer tools."
+          "lesson": "net-http"
         },
         {
-          "planned": "api-rest",
-          "side": "tech",
-          "summary": "GET, POST, PUT, DELETE, the requests library, JSON, API keys, OAuth 2 fundamentals, pagination, rate limits, retry with backoff, webhooks."
+          "lesson": "api-rest"
         },
         {
-          "planned": "api-to-postgres",
-          "side": "tech",
-          "summary": "psycopg or SQLAlchemy, idempotent upserts, pull 10,000 records from a public API into PostgreSQL."
+          "lesson": "api-to-postgres"
         },
         {
-          "planned": "web-html-dom",
-          "side": "tech",
-          "summary": "HTML and CSS, the DOM, selectors, BeautifulSoup."
+          "lesson": "web-html-dom"
         },
         {
-          "planned": "web-dynamic",
-          "side": "tech",
-          "summary": "Playwright for dynamic pages, Scrapy, pagination, throttling."
+          "lesson": "web-dynamic"
         },
         {
-          "planned": "web-ethics-law",
-          "side": "tech",
-          "summary": "robots.txt, site terms, copyright, privacy, Kenya Data Protection Act 2019, collecting only authorised data."
+          "lesson": "web-ethics-law"
         },
         {
-          "planned": "schedule-jobs",
-          "side": "tech",
-          "summary": "cron or Task Scheduler, logging, failure alerts."
+          "lesson": "schedule-jobs"
         },
         {
           "lesson": "mkt-segments-funnel"
@@ -298,19 +278,13 @@
           "lesson": "de-python-pipelines"
         },
         {
-          "planned": "de-postgres-pipeline-lab",
-          "side": "tech",
-          "summary": "staging, clean and mart layers in PostgreSQL, fed from files and an API."
+          "lesson": "de-postgres-pipeline-lab"
         },
         {
-          "planned": "de-formats",
-          "side": "tech",
-          "summary": "Parquet, multi-sheet Excel, XML, fixed-width files, tables inside PDFs."
+          "lesson": "de-formats"
         },
         {
-          "planned": "de-docker-basics",
-          "side": "tech",
-          "summary": "containers for a repeatable PostgreSQL and repeatable pipelines."
+          "lesson": "de-docker-basics"
         },
         {
           "lesson": "de-modeling"
@@ -319,9 +293,7 @@
           "lesson": "de-warehouse"
         },
         {
-          "planned": "de-scd-lab",
-          "side": "tech",
-          "summary": "slowly changing dimensions built and tested in PostgreSQL."
+          "lesson": "de-scd-lab"
         },
         {
           "lesson": "de-trends"
@@ -330,9 +302,7 @@
           "lesson": "de-orchestration"
         },
         {
-          "planned": "de-airflow-lab",
-          "side": "tech",
-          "summary": "a real scheduler with retries, SLAs and failure alerts running your pipeline."
+          "lesson": "de-airflow-lab"
         },
         {
           "lesson": "de-streaming"
@@ -341,22 +311,16 @@
           "lesson": "de-testing"
         },
         {
-          "planned": "de-dq-tools",
-          "side": "tech",
-          "summary": "data-quality checks as code, freshness and reconciliation reports."
+          "lesson": "de-dq-tools"
         },
         {
           "lesson": "de-observability"
         },
         {
-          "planned": "de-duckdb-elt",
-          "side": "tech",
-          "summary": "DuckDB and ELT, analysing large files without a server."
+          "lesson": "de-duckdb-elt"
         },
         {
-          "planned": "de-cloud-tour",
-          "side": "tech",
-          "summary": "lakehouse ideas, Microsoft Fabric and Databricks free tiers, cloud storage basics."
+          "lesson": "de-cloud-tour"
         },
         {
           "lesson": "bp-model"
