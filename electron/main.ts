@@ -1,9 +1,5 @@
 import { app, BrowserWindow, shell, ipcMain, dialog, protocol } from 'electron'
-import { autoUpdater } from 'electron-updater'
 import path from 'path'
-import { initDb, closeDb, backupDb } from './db/database'
-import { registerAllHandlers } from './ipc/handlers'
-import { runFirstTimeSetup } from './services/setup.service'
 import { PY_SCHEME, resolvePyodideFile } from './pyodide-protocol'
 import fs from 'fs'
 
@@ -19,6 +15,9 @@ protocol.registerSchemesAsPrivileged([{ scheme: PY_SCHEME, privileges: { standar
 
 let mainWindow: BrowserWindow | null = null
 let splashWindow: BrowserWindow | null = null
+// The database, the IPC handlers, the content setup and the updater are heavy. They are loaded only after the splash is on screen, so the
+// learner sees the app start at once instead of a blank wait.
+let dbModule: typeof import('./db/database') | null = null
 
 // ─────────────────────────────────────────────
 // SPLASH SCREEN
@@ -187,8 +186,9 @@ function registerWindowHandlers(): void {
 
 let isManualUpdateCheck = false
 
-function setupUpdater(): void {
+async function setupUpdater(): Promise<void> {
   if (!app.isPackaged) return // never runs from source — only in the built/installed app
+  const { autoUpdater } = await import('electron-updater')
 
   autoUpdater.autoDownload = false        // never pull bytes without asking first
   autoUpdater.autoInstallOnAppQuit = true // if they said yes, install silently next quit — no forced restart mid-work
@@ -292,7 +292,8 @@ app.whenReady().then(async () => {
 
   // Init DB (async with sql.js — loads WASM binary)
   try {
-    await initDb()
+    dbModule = await import('./db/database')
+    await dbModule.initDb()
   } catch (err) {
     console.error('[Main] DB init failed:', err)
     closeSplash()
@@ -303,6 +304,7 @@ app.whenReady().then(async () => {
   updateSplash(25, 'Loading content…')
 
   // Run first-time setup (datasets + seeding) — fully automatic
+  const { runFirstTimeSetup } = await import('./services/setup.service')
   await runFirstTimeSetup((msg: string) => {
     console.log('[Setup]', msg)
     // Map messages to progress %
@@ -322,6 +324,7 @@ app.whenReady().then(async () => {
   updateSplash(96, 'Registering services…')
 
   // Register IPC handlers
+  const { registerAllHandlers } = await import('./ipc/handlers')
   registerAllHandlers()
   registerWindowHandlers()
 
@@ -330,12 +333,12 @@ app.whenReady().then(async () => {
   // Create main window (splash closes when window is ready-to-show)
   createWindow()
 
-  setupUpdater()
+  setupUpdater().catch((e) => console.error('[Updater] setup failed:', e))
 })
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
-    closeDb()
+    dbModule?.closeDb()
     app.quit()
   }
 })
@@ -345,8 +348,8 @@ app.on('activate', () => {
 })
 
 app.on('before-quit', () => {
-  try { backupDb() } catch (e) { console.error('[Main] Backup failed:', e) }
-  closeDb()
+  try { dbModule?.backupDb() } catch (e) { console.error('[Main] Backup failed:', e) }
+  dbModule?.closeDb()
 })
 
 app.on('second-instance', () => {
