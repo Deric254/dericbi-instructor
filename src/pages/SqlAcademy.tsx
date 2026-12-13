@@ -420,6 +420,51 @@ function LessonView({ lessonId, onBack, onComplete }: {
   )
 }
 
+/**
+ * The graded practicals (SQL on the practice companies, Python in the app's own Python) of a lesson, for the screens that have their own
+ * lesson page (Python, Business, Power BI). Those lessons carry the same graded practicals as the SQL screen; without this panel they would
+ * exist in the content and never reach the learner. Written exercises are left to the screen's own written-exercise box.
+ */
+export const isGradedExercise = (ex: any) => ex?.exercise_type === 'sql_query' || ex?.exercise_type === 'python_code'
+
+export function GradedPracticals({ lessonId }: { lessonId: string }) {
+  const { user } = useAuthStore()
+  const [exercises, setExercises] = useState<any[]>([])
+  const [idx, setIdx] = useState(0)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (!user) return
+    let live = true
+    setIdx(0); setFailed(false)
+    window.api.lessons.get(user.id, lessonId)
+      .then((d: any) => { if (live) setExercises((d?.exercises ?? []).filter(isGradedExercise)) })
+      .catch((err: any) => { if (live) { setFailed(true); reportApiError('load the practicals', err) } })
+    return () => { live = false }
+  }, [lessonId, user])
+
+  if (failed) return <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 16 }}>The practicals could not be loaded. Go back and open the lesson again.</p>
+  if (exercises.length === 0) return null
+  return (
+    <div style={{ marginTop: 24 }}>
+      <h3 style={{ fontSize: 15, marginBottom: 8 }}>Practicals</h3>
+      <div style={{ height: 640, display: 'flex', flexDirection: 'column', border: '1px solid var(--border)', borderRadius: 'var(--radius)', overflow: 'hidden', background: 'var(--bg-surface)' }}>
+        <div style={{ display: 'flex', gap: 4, padding: '8px 16px', borderBottom: '1px solid var(--border)', overflowX: 'auto', flexShrink: 0 }}>
+          {exercises.map((ex: any, i: number) => (
+            <button key={ex.id} onClick={() => setIdx(i)} style={{
+              padding: '4px 12px', borderRadius: 'var(--radius-full)', cursor: 'pointer', fontSize: 11, fontWeight: 500, whiteSpace: 'nowrap',
+              border: `1px solid ${idx === i ? 'var(--accent)' : 'var(--border)'}`, background: idx === i ? 'var(--accent-dim)' : 'transparent',
+              color: idx === i ? 'var(--accent)' : 'var(--text-muted)',
+            }}>Ex {i + 1}</button>
+          ))}
+        </div>
+        <ExerciseSolver key={exercises[idx]?.id} exercise={exercises[idx]} lessonModule="sql"
+          onNext={idx < exercises.length - 1 ? () => setIdx((i) => i + 1) : undefined} />
+      </div>
+    </div>
+  )
+}
+
 // ─────────────────────────────────────────────
 // EXERCISE SOLVER
 // ─────────────────────────────────────────────

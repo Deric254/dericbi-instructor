@@ -8,6 +8,7 @@ import { useAuthStore, useUIStore, notify } from '../store'
 import { usePendingLesson } from '../hooks/usePendingLesson'
 import LessonTheory from '../components/ui/LessonTheory'
 import LessonQuiz from '../components/ui/LessonQuiz'
+import { GradedPracticals } from './SqlAcademy'
 import { PageError } from '../components/ui/PageState'
 import { preparePythonEditor, useEditorTheme } from '../lib/editorTheme'
 import { reportApiError } from '../lib/apiError'
@@ -100,6 +101,7 @@ export default function PythonAcademy() {
                 <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
                   <LessonTheory markdown={lessons.find(l => l.id === activeLessonId)?.theory_md ?? ''} />
                   <LessonQuiz quizJson={lessons.find(l => l.id === activeLessonId)?.quiz} lessonId={activeLessonId ?? undefined} accentColor="var(--python-color)" />
+                  {activeLessonId && <GradedPracticals key={activeLessonId} lessonId={activeLessonId} />}
                 </div>
                 <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border)', flexShrink: 0 }}>
                   <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={async () => {

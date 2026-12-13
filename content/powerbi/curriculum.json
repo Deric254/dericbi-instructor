@@ -704,6 +704,602 @@
           "explanation": "An App presents a clean, curated experience to consumers — hiding the workspace's in-progress reports, drafts, and build clutter that collaborators see."
         }
       ]
+    },
+    {
+      "id": "bi-date-time-intel",
+      "module": "powerbi",
+      "title": "The Date Table and Time Intelligence",
+      "description": "Build one date table and use it for year to date, same period last year and rolling averages, tested first in SQL.",
+      "level": "advanced",
+      "prerequisites": [
+        "powerbi-datamodel"
+      ],
+      "estimated_min": 60,
+      "sort_order": 11,
+      "theory_md": "## Hook\nThe owner of Mwangi Trading asks a plain question: \"Are we ahead of this time last year, and how is the year going so far?\" Your reports give a total for a month, but not year to date and not a comparison with last year, and December looks great only because December is a big month.\n\n## Predict\nThe shop data runs from 1 January to 31 December 2025 and nothing earlier. What would a report show for \"same period last year\" for March 2025, and why?\n\n## Plain words\nA **date table** (a calendar) has one row for every day in a range, with no day missing, and columns for year, quarter, month and so on. The sales table relates to it by date: one date, many sales, the same one-to-many shape as in the data modelling lesson.\n\nWhy not use the date column in the sales table? It only has rows for days when something was sold, so a calculation that walks from day to day silently skips the days with no sales. The calendar supplies them.\n\nIn Power BI Desktop, time intelligence functions such as DATESYTD, TOTALYTD, SAMEPERIODLASTYEAR and DATEADD need a proper date table: complete years, one row per day, no gaps, with the table marked as the date table in the model. Check the Microsoft documentation for the exact requirements and arguments.\n\nThree patterns cover most questions:\n\n- **Year to date (YTD):** the running total from 1 January to now. Each month's YTD is last month's plus this month.\n- **Same period last year (SPLY):** the same month one year earlier, and the percentage change against it. With one year of data there is nothing to compare with, and a correct report shows a blank, not zero.\n- **Rolling average:** the average of the last N periods, for example 3 months. It smooths one big month so you can see the direction.\n\nTest the logic in SQL before you build it in DAX. A running total is `SUM(x) OVER (ORDER BY month)`; a rolling 3-month average is `AVG(x) OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)`; a calendar comes from a recursive query. If SQL and the report disagree, look for a gap in the calendar or a wrong relationship.\n\n## Diagram\n```diagram\n{\"title\":\"One calendar, many time questions\",\"nodes\":[{\"id\":\"q\",\"label\":\"Are we ahead of last year?\",\"side\":\"business\"},{\"id\":\"cal\",\"label\":\"Date table: a row for every day\",\"side\":\"tech\"},{\"id\":\"fact\",\"label\":\"Sales: one row per sale\",\"side\":\"tech\"},{\"id\":\"ytd\",\"label\":\"Year to date\",\"side\":\"bridge\"},{\"id\":\"sply\",\"label\":\"Same period last year\",\"side\":\"bridge\"},{\"id\":\"roll\",\"label\":\"Rolling 3-month average\",\"side\":\"bridge\"},{\"id\":\"a\",\"label\":\"A trend the manager can trust\",\"side\":\"business\"}],\"edges\":[[\"q\",\"cal\"],[\"cal\",\"fact\"],[\"fact\",\"ytd\"],[\"fact\",\"sply\"],[\"fact\",\"roll\"],[\"ytd\",\"a\"],[\"sply\",\"a\"],[\"roll\",\"a\"]]}\n```\n\n## Worked example\nA recursive calendar from 1 January to 31 December 2025 has 365 days: 90 in the first quarter, 91 in the second, 92 in each of the third and fourth. Joined to `shop_sales`, every day has at least one sale, so this shop has no empty days; a shop closed on Sundays would.\n\nAs a running total, monthly sales reach 31,524,349 by December, the total of all sales. After February it is 4,978,717; after June, 15,045,378.\n\nDecember alone is 3,523,987 against 2,528,261 in November. The rolling 3-month average for March is 2,446,242, the mean of January, February and March. It starts in March because the first full window ends there; January and February would average only one or two months.\n\nSame period last year cannot be computed from this data: there is no 2024. Imagine a shop that sold 2,000,000 in March 2025 and 1,600,000 in March 2024: the change is (2,000,000 - 1,600,000) / 1,600,000 = 25.0 percent. That example is made up; the 2025 figures come from queries on the shop tables.\n\n## Case\n```evidence\ncase-pbi2-zune-leap-day-2008\n```\nThe failure was on the 366th day of a leap year, a day the code did not handle. A date table lists every day once and is tested once, so edge days are handled in one place, not in every formula.\n\n## Bridge\n**Technology side:** one date table with every day, related one-to-many to the fact table and marked as the date table, carries the YTD, last-year and rolling measures; test each with SQL first. **Business side:** \"are we ahead of last year?\" needs an exact meaning (which months, which measure), and a blank for a year with no history is the honest answer, not a zero.\n\n## Try it\nDo the five practicals below the lesson. Three are SQL on the shop tables: days per quarter in a calendar, a year-to-date running total, and a rolling 3-month average. Two are Python: find the missing days in a list of dates, and compute same period last year. None runs Power BI; they check the logic, and you build the DAX in Power BI Desktop on your own machine in \"Use it\".\n\n## Say it back\nIn two or three sentences, explain why a date table has a row for every day, and what \"same period last year\" should show when there is no earlier year.\n\n## Use it\nIn Power BI Desktop on your own machine, load a sales table, create a date table, relate it to sales and mark it as the date table. Add three measures: year to date, same period last year and a rolling 3-month average. Check the last month's year to date against a SQL or Excel total, and find out why before sharing if they differ.\n",
+      "exercises": [
+        {
+          "id": "fd-bi-dt-e1",
+          "title": "Build a calendar and test it for gaps",
+          "prompt": "Generate a calendar with one row for every day from 2025-01-01 to 2025-12-31 using a recursive query. Join it to shop_sales on the date and return one row per quarter with the columns quarter (1 to 4), days (the number of calendar days in that quarter) and days_with_sales (how many of those days have at least one sale). Order by quarter.",
+          "hint_1": "Start with WITH RECURSIVE cal(d) AS (SELECT '2025-01-01' UNION ALL SELECT date(d, '+1 day') FROM cal WHERE d < '2025-12-31').",
+          "hint_2": "Quarter is (month number + 2) / 3 with integer maths. LEFT JOIN shop_sales on the date, and count DISTINCT dates, because one day has many sales.",
+          "hint_3": "WITH RECURSIVE cal(d) AS (SELECT '2025-01-01' UNION ALL SELECT date(d, '+1 day') FROM cal WHERE d < '2025-12-31')\nSELECT (CAST(strftime('%m', cal.d) AS INTEGER) + 2) / 3 AS quarter, COUNT(DISTINCT cal.d) AS days, COUNT(DISTINCT s.sale_date) AS days_with_sales\nFROM cal LEFT JOIN shop_sales s ON s.sale_date = cal.d\nGROUP BY quarter ORDER BY quarter",
+          "solution": "WITH RECURSIVE cal(d) AS (SELECT '2025-01-01' UNION ALL SELECT date(d, '+1 day') FROM cal WHERE d < '2025-12-31')\nSELECT (CAST(strftime('%m', cal.d) AS INTEGER) + 2) / 3 AS quarter, COUNT(DISTINCT cal.d) AS days, COUNT(DISTINCT s.sale_date) AS days_with_sales\nFROM cal LEFT JOIN shop_sales s ON s.sale_date = cal.d\nGROUP BY quarter ORDER BY quarter",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "fd-bi-dt-e2",
+          "title": "Year to date by month",
+          "prompt": "From shop_sales, return one row per month of 2025 with the columns month (as YYYY-MM), month_sales (the sum of total) and ytd_sales (the running total of month_sales from January to that month). Order by month.",
+          "hint_1": "First sum total by strftime('%Y-%m', sale_date) in a CTE.",
+          "hint_2": "On top of the CTE, SUM(month_sales) OVER (ORDER BY month) gives the running total.",
+          "hint_3": "WITH m AS (SELECT strftime('%Y-%m', sale_date) AS month, SUM(total) AS month_sales FROM shop_sales GROUP BY month)\nSELECT month, month_sales, SUM(month_sales) OVER (ORDER BY month) AS ytd_sales FROM m ORDER BY month",
+          "solution": "WITH m AS (SELECT strftime('%Y-%m', sale_date) AS month, SUM(total) AS month_sales FROM shop_sales GROUP BY month)\nSELECT month, month_sales, SUM(month_sales) OVER (ORDER BY month) AS ytd_sales FROM m ORDER BY month",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "fd-bi-dt-e3",
+          "title": "Rolling 3-month average",
+          "prompt": "From shop_sales, return the months from 2025-03 to 2025-12 (the first month that has two earlier months) with the columns month (YYYY-MM), month_sales and rolling_3m, the average of that month and the two months before it, rounded to 0 decimals with ROUND(x, 0). Order by month.",
+          "hint_1": "Compute the window average over all twelve months first, then filter the months afterwards. If you filter first, March loses its two earlier months.",
+          "hint_2": "AVG(month_sales) OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW).",
+          "hint_3": "WITH m AS (SELECT strftime('%Y-%m', sale_date) AS month, SUM(total) AS month_sales FROM shop_sales GROUP BY month),\nr AS (SELECT month, month_sales, AVG(month_sales) OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS avg3 FROM m)\nSELECT month, month_sales, ROUND(avg3, 0) AS rolling_3m FROM r WHERE month >= '2025-03' ORDER BY month",
+          "solution": "WITH m AS (SELECT strftime('%Y-%m', sale_date) AS month, SUM(total) AS month_sales FROM shop_sales GROUP BY month),\nr AS (SELECT month, month_sales, AVG(month_sales) OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS avg3 FROM m)\nSELECT month, month_sales, ROUND(avg3, 0) AS rolling_3m FROM r WHERE month >= '2025-03' ORDER BY month",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "fd-bi-dt-e4",
+          "title": "Find the gaps in a date list",
+          "prompt": "Write `date_gaps(dates)`. `dates` is a list of ISO date strings such as '2025-01-03', in any order and possibly with repeats. Return a sorted list of ISO date strings for every day between the earliest and the latest date that is not in the list. Return [] for an empty list or when nothing is missing. This practical checks the logic only; you test the date table in Power BI Desktop on your own machine.",
+          "hint_1": "Use datetime.date.fromisoformat and a set of the dates you have.",
+          "hint_2": "Walk from the first date to the last with timedelta(days=1) and collect the days that are not in the set.",
+          "hint_3": "from datetime import date, timedelta\ndef date_gaps(dates):\n    if not dates:\n        return []\n    have = {date.fromisoformat(d) for d in dates}\n    day, last = min(have), max(have)\n    out = []\n    while day < last:\n        if day not in have:\n            out.append(day.isoformat())\n        day += timedelta(days=1)\n    return out",
+          "solution": "from datetime import date, timedelta\ndef date_gaps(dates):\n    if not dates:\n        return []\n    have = {date.fromisoformat(d) for d in dates}\n    day, last = min(have), max(have)\n    out = []\n    while day < last:\n        if day not in have:\n            out.append(day.isoformat())\n        day += timedelta(days=1)\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(date_gaps(['2025-01-01', '2025-01-02', '2025-01-05']))\nprint(date_gaps(['2025-01-03', '2025-01-01', '2025-01-01', '2025-01-02']))\nprint(date_gaps([]), date_gaps(['2025-06-01']))\nprint(date_gaps(['2024-02-28', '2024-03-01']))\nprint(len(date_gaps(['2025-01-01', '2025-12-31'])))",
+            "starter": "# Write date_gaps(dates) below.",
+            "output": "['2025-01-03', '2025-01-04']\n[]\n[] []\n['2024-02-29']\n363",
+            "must_have": [
+              "def ",
+              "date"
+            ]
+          }
+        },
+        {
+          "id": "fd-bi-dt-e5",
+          "title": "Same period last year",
+          "prompt": "Write `same_period_last_year(monthly, year, month)`. `monthly` is a dict such as {'2024-03': 1600000, '2025-03': 2000000}. Return a dict with the keys current, prior and change_pct. current is the value for that year and month, prior the value for the same month one year earlier. change_pct is (current - prior) / prior * 100 rounded to 1 decimal. If the earlier year is missing, or prior is 0, prior stays what it is (None when missing) and change_pct is None. Raise KeyError if the current month is not in the dict. The figures in the checks are made up.",
+          "hint_1": "Build the keys with '%04d-%02d' % (year, month) and '%04d-%02d' % (year - 1, month).",
+          "hint_2": "Use monthly.get for the prior value. Only divide when prior is not None and not 0.",
+          "hint_3": "def same_period_last_year(monthly, year, month):\n    cur = monthly['%04d-%02d' % (year, month)]\n    prior = monthly.get('%04d-%02d' % (year - 1, month))\n    pct = None\n    if prior:\n        pct = round((cur - prior) / prior * 100, 1)\n    return {'current': cur, 'prior': prior, 'change_pct': pct}",
+          "solution": "def same_period_last_year(monthly, year, month):\n    cur = monthly['%04d-%02d' % (year, month)]\n    prior = monthly.get('%04d-%02d' % (year - 1, month))\n    pct = None\n    if prior:\n        pct = round((cur - prior) / prior * 100, 1)\n    return {'current': cur, 'prior': prior, 'change_pct': pct}",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "m = {'2024-03': 1600000, '2025-03': 2000000, '2025-04': 1800000, '2024-05': 0, '2025-05': 500}\nprint(same_period_last_year(m, 2025, 3))\nprint(same_period_last_year(m, 2025, 4))\nprint(same_period_last_year(m, 2025, 5))\nprint(same_period_last_year({'2024-03': 200, '2025-03': 150}, 2025, 3))\ntry:\n    same_period_last_year(m, 2025, 9)\nexcept KeyError:\n    print('KeyError')",
+            "starter": "# Write same_period_last_year(monthly, year, month) below.",
+            "output": "{'current': 2000000, 'prior': 1600000, 'change_pct': 25.0}\n{'current': 1800000, 'prior': None, 'change_pct': None}\n{'current': 500, 'prior': 0, 'change_pct': None}\n{'current': 150, 'prior': 200, 'change_pct': -25.0}\nKeyError",
+            "must_have": [
+              "def ",
+              "monthly"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "Why does a date table list every day, including days with no sales?",
+          "options": [
+            "Because Power BI refuses to open a model without one",
+            "Because a sales table only has rows for days when something sold, so calculations that walk from day to day would skip the empty days",
+            "Because it makes the file smaller",
+            "Because dates cannot be stored in a sales table"
+          ],
+          "correct_index": 1,
+          "explanation": "The fact table only records events. The calendar supplies every day, so year to date, last year and rolling averages see the days with no sales too."
+        },
+        {
+          "question": "The shop data covers only 2025. What should a correct same-period-last-year measure show for March 2025?",
+          "options": [
+            "Zero",
+            "The same as March 2025",
+            "A blank, because there is no earlier year to compare with",
+            "An error message in every visual"
+          ],
+          "correct_index": 2,
+          "explanation": "Zero would claim last year's sales were nothing and a percentage change would then be meaningless. A blank says plainly that there is no comparison."
+        },
+        {
+          "question": "Why does the lesson's rolling 3-month average start in March, not January?",
+          "options": [
+            "January is not a real month",
+            "The first month that has two earlier months is March, so only then is it a true 3-month average",
+            "Rolling averages cannot be calculated in January",
+            "The data has no January"
+          ],
+          "correct_index": 1,
+          "explanation": "January and February would average one or two months only, and the result would look smoothed while resting on thin history. The lesson reports the March average as 2,446,242."
+        },
+        {
+          "question": "In the worked example, what does the year-to-date figure reach at the end of December, and what does it equal?",
+          "options": [
+            "3,523,987, the December sales",
+            "31,524,349, the total of all 2025 sales",
+            "15,045,378, the half-year figure",
+            "2,446,242, the March rolling average"
+          ],
+          "correct_index": 1,
+          "explanation": "A running total that ends the year must equal the total of all sales. That is a quick test of any YTD measure."
+        },
+        {
+          "question": "What did the Zune 30 case show about date logic?",
+          "options": [
+            "Dates are always stored wrongly in devices",
+            "It failed on the 366th day of a leap year, an edge day the code did not handle",
+            "Leap years happen every year",
+            "The year 1980 cannot be used in a program"
+          ],
+          "correct_index": 1,
+          "explanation": "The source says the loop did not change anything on the 366th day, never ended, and froze the player until the next day. Edge days need one tested place, such as a date table."
+        }
+      ]
+    },
+    {
+      "id": "bi-semantic-layer",
+      "module": "powerbi",
+      "title": "One Definition for Every KPI",
+      "description": "Define each KPI once, in writing and in one measure of a shared model, so two reports can never disagree.",
+      "level": "advanced",
+      "prerequisites": [
+        "bi-date-time-intel"
+      ],
+      "estimated_min": 55,
+      "sort_order": 12,
+      "theory_md": "## Hook\nAt the monthly meeting the finance clerk says the shop sold 31,524,349 in 2025. The branch manager, working from a report she built herself, says 30,950,311. Both reports are correct for the question each asked: one counted every sale, the other took off the refunds. The meeting argues about whose number is right instead of what to do next.\n\n## Predict\nNobody made an arithmetic error here. What is the real problem, and what would you change so the same argument cannot happen next month?\n\n## Plain words\nA **KPI** (key performance indicator) is a number a business watches, such as sales, gross margin or refund rate. A **definition** says exactly how it is calculated: which table, which rows, what is subtracted, which date decides the month. \"Sales\" is not a definition, because it can mean two things.\n\nA **semantic layer**, in Power BI the **semantic model** (older versions call it a dataset; check the documentation for the current name), is the one place where the tables, relationships and measures live. Reports connect to it and use its measures instead of rewriting the calculation.\n\nTwo things make a KPI safe:\n\n1. **In writing:** a KPI register with one row per KPI: name, definition, formula, owner, unit. Two rows with the same name and different definitions is the bug behind the meeting argument.\n2. **In one measure:** the definition is one DAX measure in the shared model. Other measures reuse it, so a change is made once and every report follows.\n\nUseful habits:\n\n- **Name the variants:** \"Gross sales\" (before refunds) and \"Net sales\" (after) are two KPIs, not one KPI with two meanings.\n- **Aliases:** people say turnover, revenue and sales. The register says which KPI each alias points to.\n- **Owner:** one named person approves a change.\n- **Reconcile:** compare the measure with a SQL total from the source before anyone sees the report.\n- **Publish once:** let other reports connect to the one model instead of copying the file. Check the documentation for sharing and permissions.\n\n## Diagram\n```diagram\n{\"title\":\"One definition, every report\",\"nodes\":[{\"id\":\"src\",\"label\":\"Sales and refunds tables\",\"side\":\"tech\"},{\"id\":\"model\",\"label\":\"One shared model with measures\",\"side\":\"tech\"},{\"id\":\"reg\",\"label\":\"KPI register: name, owner, formula\",\"side\":\"bridge\"},{\"id\":\"r1\",\"label\":\"Finance report\",\"side\":\"business\"},{\"id\":\"r2\",\"label\":\"Branch report\",\"side\":\"business\"},{\"id\":\"m\",\"label\":\"One number in the meeting\",\"side\":\"business\"}],\"edges\":[[\"src\",\"model\"],[\"reg\",\"model\"],[\"model\",\"r1\"],[\"model\",\"r2\"],[\"r1\",\"m\"],[\"r2\",\"m\"]]}\n```\n\n## Worked example\nThe shop's 2025 sales add up to 31,524,349 whether you sum the `total` on `shop_sales` or the quantity times price on `shop_sale_items`, so the sales table and its lines agree. The shop also has 74 refunds worth 574,037.75. Take them off and you get 30,950,311.25. The gap between the two answers is 574,037.75, about 1.8 percent of sales.\n\nSo \"2025 sales\" has two honest answers. The register would hold two KPIs:\n\n| Name | Definition | Owner |\n|---|---|---|\n| Gross sales | Sum of sale totals by sale date | Finance |\n| Net sales | Gross sales minus refund amounts, each refund counted in the month it was given | Finance |\n\nThe month matters. December had 3,523,987 of gross sales and 192,138.21 of refunds given, so its net sales are 3,331,848.79, while July had no refunds. A refund for a November sale given in December reduces December. That is a choice, and the register records it so every report follows it. These figures come from queries on the shop tables.\n\nIn the model, Gross sales and Refunds are measures and Net sales is `[Gross sales] - [Refunds]`.\n\n## Case\nAirbnb faced the same problem at far larger scale.\n```evidence\ncase-de-airbnb-minerva\n```\nThe shop's meeting is a small version of that story: two reasonable teams, two slightly different tables, and trust in the number falling. One agreed definition, built in one place, is what restores it.\n\n## Bridge\n**Technology side:** put each KPI in one measure in a shared model, build other measures from it, and keep a register of name, definition, owner and aliases. **Business side:** a meeting that debates the number cannot decide anything, so agree the definition once, write it down and name who owns it.\n\n## Try it\nDo the four practicals below the lesson. Two are SQL on the shop tables: gross sales, refunds and net sales in one row, and net sales by month. Two are Python: check a KPI register for duplicate names, conflicting definitions and missing owners, and resolve an alias such as \"turnover\" to its one KPI. None runs Power BI. You build the shared model in Power BI Desktop on your own machine in \"Use it\".\n\n## Say it back\nIn two or three sentences, explain why \"sales\" is not yet a definition, and how a register plus one shared measure stops two reports from disagreeing.\n\n## Use it\nList the five numbers your team quotes most. For each, write the definition in one sentence, the owner and the other names people use for it. If two people give different definitions, you have found your first meeting argument. Then, in Power BI Desktop on your own machine, build each definition as one measure in one model, and check it against a total from the source.\n",
+      "exercises": [
+        {
+          "id": "fd-bi-sl-e1",
+          "title": "Gross, refunds and net in one row",
+          "prompt": "Return one row with three columns: gross_sales (the sum of total in shop_sales), refunds (the sum of amount in shop_refunds, rounded to 2 decimals) and net_sales (gross_sales minus the refunds, rounded to 2 decimals).",
+          "hint_1": "Two subqueries in one SELECT: (SELECT SUM(total) FROM shop_sales) and (SELECT SUM(amount) FROM shop_refunds).",
+          "hint_2": "Wrap the subtraction in ROUND(..., 2).",
+          "hint_3": "SELECT (SELECT SUM(total) FROM shop_sales) AS gross_sales, (SELECT ROUND(SUM(amount), 2) FROM shop_refunds) AS refunds,\nROUND((SELECT SUM(total) FROM shop_sales) - (SELECT SUM(amount) FROM shop_refunds), 2) AS net_sales",
+          "solution": "SELECT (SELECT SUM(total) FROM shop_sales) AS gross_sales, (SELECT ROUND(SUM(amount), 2) FROM shop_refunds) AS refunds,\nROUND((SELECT SUM(total) FROM shop_sales) - (SELECT SUM(amount) FROM shop_refunds), 2) AS net_sales",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "fd-bi-sl-e2",
+          "title": "Net sales by month, defined once",
+          "prompt": "Return one row per month of 2025 with month (YYYY-MM), gross (the sum of sale totals by sale_date), refunds (refund amounts by refund_date month, 0 when there are none, rounded to 2 decimals) and net_sales (gross minus refunds, rounded to 2 decimals). Order by month.",
+          "hint_1": "Make one CTE for gross by month and one for refunds by month, then LEFT JOIN refunds onto gross by month.",
+          "hint_2": "Use COALESCE(r.refunds, 0) so a month with no refunds shows 0 instead of NULL.",
+          "hint_3": "WITH g AS (SELECT strftime('%Y-%m', sale_date) AS month, SUM(total) AS gross FROM shop_sales GROUP BY month),\nr AS (SELECT strftime('%Y-%m', refund_date) AS month, SUM(amount) AS refunds FROM shop_refunds GROUP BY month)\nSELECT g.month, g.gross, ROUND(COALESCE(r.refunds, 0), 2) AS refunds, ROUND(g.gross - COALESCE(r.refunds, 0), 2) AS net_sales\nFROM g LEFT JOIN r ON r.month = g.month ORDER BY g.month",
+          "solution": "WITH g AS (SELECT strftime('%Y-%m', sale_date) AS month, SUM(total) AS gross FROM shop_sales GROUP BY month),\nr AS (SELECT strftime('%Y-%m', refund_date) AS month, SUM(amount) AS refunds FROM shop_refunds GROUP BY month)\nSELECT g.month, g.gross, ROUND(COALESCE(r.refunds, 0), 2) AS refunds, ROUND(g.gross - COALESCE(r.refunds, 0), 2) AS net_sales\nFROM g LEFT JOIN r ON r.month = g.month ORDER BY g.month",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "fd-bi-sl-e3",
+          "title": "Check a KPI register",
+          "prompt": "Write `registry_problems(rows)`. `rows` is a list of dicts with the keys name, definition and owner. Treat names as equal when they match after lower-casing and collapsing spaces; do the same for definitions. For each name that appears more than once, report 'conflict: <name>' when the rows have different definitions, or 'duplicate: <name>' when they have the same definition. For each name that has a row with a blank owner (empty or only spaces), report 'no owner: <name>'. Use the lower-cased, space-collapsed name in the messages, report each message once, and return the messages as a sorted list. This practical checks a text register; you build the measures in Power BI Desktop on your own machine.",
+          "hint_1": "Normalise with ' '.join(text.lower().split()). Group the rows by normalised name in a dict.",
+          "hint_2": "For each group: a set of normalised definitions tells you conflict (more than one) or duplicate (one, with more than one row). Add 'no owner: ...' when any row in the group has a blank owner.",
+          "hint_3": "def registry_problems(rows):\n    def norm(t):\n        return ' '.join(str(t).lower().split())\n    groups = {}\n    for r in rows:\n        groups.setdefault(norm(r['name']), []).append(r)\n    out = set()\n    for name, rs in groups.items():\n        if len(rs) > 1:\n            defs = {norm(r['definition']) for r in rs}\n            out.add(('conflict: ' if len(defs) > 1 else 'duplicate: ') + name)\n        if any(not str(r.get('owner') or '').strip() for r in rs):\n            out.add('no owner: ' + name)\n    return sorted(out)",
+          "solution": "def registry_problems(rows):\n    def norm(t):\n        return ' '.join(str(t).lower().split())\n    groups = {}\n    for r in rows:\n        groups.setdefault(norm(r['name']), []).append(r)\n    out = set()\n    for name, rs in groups.items():\n        if len(rs) > 1:\n            defs = {norm(r['definition']) for r in rs}\n            out.add(('conflict: ' if len(defs) > 1 else 'duplicate: ') + name)\n        if any(not str(r.get('owner') or '').strip() for r in rs):\n            out.add('no owner: ' + name)\n    return sorted(out)",
+          "evaluation_mode": "python_output",
+          "points": 35,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "rows = [\n    {'name': 'Net sales', 'definition': 'Gross sales minus refunds', 'owner': 'Finance'},\n    {'name': 'net  SALES', 'definition': 'Sum of sale totals', 'owner': 'Branch'},\n    {'name': 'Gross sales', 'definition': 'Sum of sale totals', 'owner': ''},\n    {'name': 'Refund rate', 'definition': 'Refunds / gross sales', 'owner': 'Finance'},\n    {'name': 'refund rate', 'definition': 'refunds /  GROSS sales', 'owner': 'Finance'},\n]\nprint(registry_problems(rows))\nprint(registry_problems(rows[:1]))\nprint(registry_problems([]))\nprint(registry_problems([{'name': 'A', 'definition': 'x', 'owner': '   '}, {'name': 'a', 'definition': 'x', 'owner': 'Ann'}]))",
+            "starter": "# Write registry_problems(rows) below.",
+            "output": "['conflict: net sales', 'duplicate: refund rate', 'no owner: gross sales']\n[]\n[]\n['duplicate: a', 'no owner: a']",
+            "must_have": [
+              "def ",
+              "sorted"
+            ]
+          }
+        },
+        {
+          "id": "fd-bi-sl-e4",
+          "title": "Resolve an alias to one KPI",
+          "prompt": "Write `resolve_kpi(registry, term)`. `registry` is a list of dicts with the keys name and aliases (a list of strings). Compare names and aliases after lower-casing and collapsing spaces. Return the name (as written in the registry) of the one KPI whose name or alias matches the term. Raise KeyError when no KPI matches. Raise ValueError when the term matches two different KPIs, because a word that means two things needs a decision, not a guess.",
+          "hint_1": "Normalise with ' '.join(text.lower().split()). Collect the matching KPI names in a set.",
+          "hint_2": "After the loop: no match is KeyError, more than one is ValueError, one is the answer.",
+          "hint_3": "def resolve_kpi(registry, term):\n    def norm(t):\n        return ' '.join(str(t).lower().split())\n    want = norm(term)\n    hits = []\n    for k in registry:\n        if want == norm(k['name']) or want in [norm(a) for a in k.get('aliases', [])]:\n            if k['name'] not in hits:\n                hits.append(k['name'])\n    if not hits:\n        raise KeyError(term)\n    if len(hits) > 1:\n        raise ValueError(term)\n    return hits[0]",
+          "solution": "def resolve_kpi(registry, term):\n    def norm(t):\n        return ' '.join(str(t).lower().split())\n    want = norm(term)\n    hits = []\n    for k in registry:\n        if want == norm(k['name']) or want in [norm(a) for a in k.get('aliases', [])]:\n            if k['name'] not in hits:\n                hits.append(k['name'])\n    if not hits:\n        raise KeyError(term)\n    if len(hits) > 1:\n        raise ValueError(term)\n    return hits[0]",
+          "evaluation_mode": "python_output",
+          "points": 35,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "reg = [\n    {'name': 'Gross sales', 'aliases': ['turnover', 'Revenue']},\n    {'name': 'Net sales', 'aliases': ['sales after refunds', 'sales']},\n    {'name': 'Gross margin', 'aliases': ['margin', 'sales']},\n]\nprint(resolve_kpi(reg, 'TURNOVER'), resolve_kpi(reg, ' net   sales '), resolve_kpi(reg, 'margin'))\nfor t in ['profit', 'sales']:\n    try:\n        resolve_kpi(reg, t)\n    except KeyError:\n        print('KeyError', t)\n    except ValueError:\n        print('ValueError', t)",
+            "starter": "# Write resolve_kpi(registry, term) below.",
+            "output": "Gross sales Net sales Gross margin\nKeyError profit\nValueError sales",
+            "must_have": [
+              "def ",
+              "raise"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "Why did the finance clerk's 31,524,349 and the branch manager's 30,950,311 both count as correct?",
+          "options": [
+            "One of them made an arithmetic error",
+            "They answered two different questions: sales before refunds and sales after refunds",
+            "The data was different in each report",
+            "Power BI rounds numbers differently on different machines"
+          ],
+          "correct_index": 1,
+          "explanation": "Gross sales counts every sale; net sales takes off the 574,037.75 of refunds. The fix is two named KPIs, not one disputed number."
+        },
+        {
+          "question": "What is a semantic model for in Power BI?",
+          "options": [
+            "It stores the report's colours",
+            "It is the one place where the tables, relationships and measures live, so reports use the same definitions",
+            "It replaces the data source",
+            "It is a backup of the report file"
+          ],
+          "correct_index": 1,
+          "explanation": "Reports connect to the shared model and use its measures instead of each report rewriting the calculation."
+        },
+        {
+          "question": "In the register, what should happen to \"Gross sales\" and \"Net sales\"?",
+          "options": [
+            "They share one row called Sales",
+            "They are two KPIs with two names and two definitions",
+            "Only one of them is kept",
+            "They are written only inside the visuals"
+          ],
+          "correct_index": 1,
+          "explanation": "A name with two meanings is the bug. Two meanings get two names."
+        },
+        {
+          "question": "Net sales is built in the model as [Gross sales] - [Refunds]. Why?",
+          "options": [
+            "Because DAX cannot do addition",
+            "So a change to Gross sales flows into Net sales and everything built on it, with no second copy of the arithmetic",
+            "Because refunds are not real money",
+            "Because measures cannot use other measures"
+          ],
+          "correct_index": 1,
+          "explanation": "Measures that reuse other measures keep each definition in one place."
+        },
+        {
+          "question": "What does the Airbnb case say happened before it had one shared metrics platform?",
+          "options": [
+            "Every team used the same table",
+            "Teams building slightly different tables gave diverging answers, engineers spent hours on the discrepancies, and trust from decision makers degraded",
+            "Nobody tracked any metrics",
+            "Its metrics were all deleted"
+          ],
+          "correct_index": 1,
+          "explanation": "The source describes Data Science and Finance sometimes giving diverging answers from slightly different tables. A shared set of definitions is how that is stopped."
+        }
+      ]
+    },
+    {
+      "id": "bi-postgres-refresh",
+      "module": "powerbi",
+      "title": "Power BI on PostgreSQL: Refresh and Access",
+      "description": "Connect Power BI to PostgreSQL with incremental and scheduled refresh and a read-only reporting role.",
+      "level": "advanced",
+      "prerequisites": [
+        "powerbi-rls"
+      ],
+      "estimated_min": 60,
+      "sort_order": 13,
+      "theory_md": "## Hook\nMwangi Trading's report is built on the shop's PostgreSQL database. At first it refreshed in seconds. A year on, the owner opens the report before the refresh has finished and decides on yesterday's numbers. A second problem is hidden: the report logs in with the same account the accountant uses to edit records.\n\n## Predict\nEach night the report reloads every sale the shop has ever made, though only the last few weeks can still change. What would you reload instead, and what login should the report use?\n\n## Plain words\n**PostgreSQL** is a database server. A report can read from it in **Import** mode: Power BI copies the rows into the model, and the data stays as old as the last **refresh**. A **scheduled refresh** is one the Power BI service runs at set times. A database on your own network may need a data gateway for the service to reach it; check the Microsoft documentation.\n\n**Incremental refresh** reloads only the recent part of a large table and keeps the older rows. You pick a date column. Power BI Desktop uses two Power Query parameters named exactly `RangeStart` and `RangeEnd`, of type date/time. You filter the table with `>= RangeStart` and `< RangeEnd`, then set a policy: how long to keep rows and how recent a window to reload. The service replaces the parameter values for each slice.\n\nThree rules keep the numbers right:\n\n- **Include the start, exclude the end.** With `>= RangeStart` and `< RangeEnd`, a row on the boundary falls into exactly one slice. Using `<=` at both ends counts it twice.\n- **Partition on a date that does not change.** The date a row was created is safe; an editable date moves rows between slices.\n- **Make the filter reach the database.** If it cannot be pushed to the source (query folding), Power BI may fetch every row and filter in memory. Check the documentation for which steps keep folding.\n\n**A read-only reporting role** solves the second problem. A database role is a named set of permissions. Create one that may only read, and let the report log in as it. In PostgreSQL this is plain `GRANT`:\n\n```sql\nCREATE ROLE bi_reader LOGIN PASSWORD '...';\nGRANT USAGE ON SCHEMA public TO bi_reader;\nGRANT SELECT ON public.shop_sales TO bi_reader;\n```\n\nGrant only the tables the report needs. A login that cannot write cannot damage the records if it leaks.\n\n## Diagram\n```diagram\n{\"title\":\"Refresh only what can change, read only what is needed\",\"nodes\":[{\"id\":\"pg\",\"label\":\"PostgreSQL: shop tables\",\"side\":\"tech\"},{\"id\":\"role\",\"label\":\"Read-only role: SELECT only\",\"side\":\"tech\"},{\"id\":\"win\",\"label\":\"Refresh window: recent months\",\"side\":\"bridge\"},{\"id\":\"arch\",\"label\":\"Archive: old rows kept as loaded\",\"side\":\"bridge\"},{\"id\":\"model\",\"label\":\"Power BI model\",\"side\":\"tech\"},{\"id\":\"own\",\"label\":\"Owner opens a current report\",\"side\":\"business\"}],\"edges\":[[\"pg\",\"role\"],[\"role\",\"win\"],[\"role\",\"arch\"],[\"win\",\"model\"],[\"arch\",\"model\"],[\"model\",\"own\"]]}\n```\n\n## Worked example\nThe shop has 2,046 sales. Suppose the policy reloads December 2025 only: `sale_date >= '2025-12-01'` and `< '2026-01-01'`. That is 222 rows, 10.9 percent; the other 1,824 are kept. The share shrinks as the table grows.\n\nThere is a trap. Refunds are a separate table with their own date. December has 21 refunds; six of them, worth 57,164.82, are for sales made before December. Partitioned by the sale's date, those would sit in an old slice and be missed. Partition `shop_refunds` by its own `refund_date` and they land in the window. These figures come from queries on the shop tables.\n\n## Case\n```evidence\ncase-pbi2-ms-incremental-refresh\n```\nExact parameter names, an included start, an excluded end and a filter that folds are what the shop's policy needs.\n\n## Bridge\n**Technology side:** filter the large table by a stable date column with RangeStart and RangeEnd, reload a recent window, and connect through a role that can only SELECT. **Business side:** the owner gets a report that is current when the meeting starts, and the database that holds the real records cannot be changed by a dashboard.\n\n## Try it\nDo the five practicals below the lesson. Two are SQL on the shop tables: how many sales fall in a refresh window, and how many refunds given in December belong to earlier sales. Three are Python: boundary dates for a refresh policy, `GRANT` statements for a role, and a check that a role can only read. None connects to PostgreSQL or runs Power BI. You set up the role and the refresh in Power BI Desktop and the Power BI service on your own machine in \"Use it\".\n\n## Say it back\nIn two or three sentences, explain why a refresh window includes its start but not its end, and why the report should log in with a read-only role.\n\n## Use it\nPick one large table you report on. Decide the date column that never changes, how many months must stay current and how many you can keep as archive. Ask whoever runs the database for a login that can only SELECT those tables. Then, in Power BI Desktop on your own machine, add the RangeStart and RangeEnd filter and test the refresh before you publish.\n",
+      "exercises": [
+        {
+          "id": "fd-bi-pg-e1",
+          "title": "How much does a refresh window reload?",
+          "prompt": "A refresh policy reloads sales from 2025-12-01 up to but not including 2026-01-01. Return one row with rows_in_window (the number of shop_sales rows in the window), rows_total (all rows in shop_sales) and pct_reloaded (rows_in_window as a percentage of rows_total, rounded to 1 decimal with ROUND(x, 1)).",
+          "hint_1": "Use sale_date >= '2025-12-01' AND sale_date < '2026-01-01'. The end date is excluded.",
+          "hint_2": "Use a subquery for rows_total and 100.0 * ... / ... so the division is not whole-number.",
+          "hint_3": "SELECT COUNT(*) AS rows_in_window, (SELECT COUNT(*) FROM shop_sales) AS rows_total, ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM shop_sales), 1) AS pct_reloaded\nFROM shop_sales WHERE sale_date >= '2025-12-01' AND sale_date < '2026-01-01'",
+          "solution": "SELECT COUNT(*) AS rows_in_window, (SELECT COUNT(*) FROM shop_sales) AS rows_total, ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM shop_sales), 1) AS pct_reloaded\nFROM shop_sales WHERE sale_date >= '2025-12-01' AND sale_date < '2026-01-01'",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "fd-bi-pg-e2",
+          "title": "Refunds that belong to older sales",
+          "prompt": "Return one row with late_refunds (the number of refunds with refund_date on or after 2025-12-01) whose sale was made before 2025-12-01, and refund_value (their total amount, rounded to 2 decimals). Join shop_refunds to shop_sales on sale_id.",
+          "hint_1": "Join shop_refunds r to shop_sales s ON s.sale_id = r.sale_id.",
+          "hint_2": "Filter r.refund_date >= '2025-12-01' AND s.sale_date < '2025-12-01'.",
+          "hint_3": "SELECT COUNT(*) AS late_refunds, ROUND(SUM(r.amount), 2) AS refund_value\nFROM shop_refunds r JOIN shop_sales s ON s.sale_id = r.sale_id\nWHERE r.refund_date >= '2025-12-01' AND s.sale_date < '2025-12-01'",
+          "solution": "SELECT COUNT(*) AS late_refunds, ROUND(SUM(r.amount), 2) AS refund_value\nFROM shop_refunds r JOIN shop_sales s ON s.sale_id = r.sale_id\nWHERE r.refund_date >= '2025-12-01' AND s.sale_date < '2025-12-01'",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "fd-bi-pg-e3",
+          "title": "Boundary dates for a refresh policy",
+          "prompt": "Write `refresh_window(today, keep_months, refresh_months)`. `today` is an ISO date string. Count whole calendar months including the month of `today`. Return a dict with keep_from (the first day of the month that starts the kept history, keep_months months in all), refresh_from (the first day of the month that starts the refresh window, refresh_months months in all) and refresh_to (the first day of the month after `today`, which is excluded). Dates are ISO strings. Raise ValueError if either count is below 1 or refresh_months is larger than keep_months.",
+          "hint_1": "Turn the month into a number: year * 12 + (month - 1). Subtract the months, then use divmod(n, 12) to get year and month back.",
+          "hint_2": "keep_from is n - (keep_months - 1) months, refresh_from is n - (refresh_months - 1), refresh_to is n + 1. Build dates with date(y, m + 1, 1).",
+          "hint_3": "from datetime import date\ndef refresh_window(today, keep_months, refresh_months):\n    if keep_months < 1 or refresh_months < 1 or refresh_months > keep_months:\n        raise ValueError('bad months')\n    d = date.fromisoformat(today)\n    n = d.year * 12 + d.month - 1\n    def first(k):\n        y, m = divmod(k, 12)\n        return date(y, m + 1, 1).isoformat()\n    return {'keep_from': first(n - (keep_months - 1)), 'refresh_from': first(n - (refresh_months - 1)), 'refresh_to': first(n + 1)}",
+          "solution": "from datetime import date\ndef refresh_window(today, keep_months, refresh_months):\n    if keep_months < 1 or refresh_months < 1 or refresh_months > keep_months:\n        raise ValueError('bad months')\n    d = date.fromisoformat(today)\n    n = d.year * 12 + d.month - 1\n    def first(k):\n        y, m = divmod(k, 12)\n        return date(y, m + 1, 1).isoformat()\n    return {'keep_from': first(n - (keep_months - 1)), 'refresh_from': first(n - (refresh_months - 1)), 'refresh_to': first(n + 1)}",
+          "evaluation_mode": "python_output",
+          "points": 35,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(refresh_window('2025-12-13', 12, 1))\nprint(refresh_window('2026-02-10', 12, 3))\nprint(refresh_window('2025-01-31', 1, 1))\nfor a in [(0, 1), (3, 4), (6, 0)]:\n    try:\n        refresh_window('2025-05-05', *a)\n    except ValueError:\n        print('ValueError', a)",
+            "starter": "# Write refresh_window(today, keep_months, refresh_months) below.",
+            "output": "{'keep_from': '2025-01-01', 'refresh_from': '2025-12-01', 'refresh_to': '2026-01-01'}\n{'keep_from': '2025-03-01', 'refresh_from': '2025-12-01', 'refresh_to': '2026-03-01'}\n{'keep_from': '2025-01-01', 'refresh_from': '2025-01-01', 'refresh_to': '2025-02-01'}\nValueError (0, 1)\nValueError (3, 4)\nValueError (6, 0)",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "fd-bi-pg-e4",
+          "title": "Write the GRANT statements",
+          "prompt": "Write `grant_statements(role, schema, tables)`. Return a list of SQL strings: first `GRANT USAGE ON SCHEMA <schema> TO <role>;`, then one `GRANT SELECT ON <schema>.<table> TO <role>;` for each table, with the tables in alphabetical order and repeats removed. Role, schema and every table name may contain only letters, digits and underscores and must not start with a digit; raise ValueError otherwise, so a stray quote cannot end up in a statement. This practical only builds text; you run the statements on your own database.",
+          "hint_1": "Check each name with re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', name).",
+          "hint_2": "Use sorted(set(tables)) and an f-string for each statement.",
+          "hint_3": "import re\ndef grant_statements(role, schema, tables):\n    for name in [role, schema] + list(tables):\n        if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', str(name)):\n            raise ValueError('bad name: %r' % (name,))\n    out = ['GRANT USAGE ON SCHEMA %s TO %s;' % (schema, role)]\n    for t in sorted(set(tables)):\n        out.append('GRANT SELECT ON %s.%s TO %s;' % (schema, t, role))\n    return out",
+          "solution": "import re\ndef grant_statements(role, schema, tables):\n    for name in [role, schema] + list(tables):\n        if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', str(name)):\n            raise ValueError('bad name: %r' % (name,))\n    out = ['GRANT USAGE ON SCHEMA %s TO %s;' % (schema, role)]\n    for t in sorted(set(tables)):\n        out.append('GRANT SELECT ON %s.%s TO %s;' % (schema, t, role))\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 35,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(grant_statements('bi_reader', 'public', ['shop_sales', 'shop_refunds', 'shop_sales']))\nprint(grant_statements('r1', 's', []))\nfor a in [('bi reader', 'public', ['t']), ('r', 'public', ['t; DROP TABLE t']), ('r', '1s', ['t'])]:\n    try:\n        grant_statements(*a)\n    except ValueError:\n        print('ValueError')",
+            "starter": "# Write grant_statements(role, schema, tables) below.",
+            "output": "['GRANT USAGE ON SCHEMA public TO bi_reader;', 'GRANT SELECT ON public.shop_refunds TO bi_reader;', 'GRANT SELECT ON public.shop_sales TO bi_reader;']\n['GRANT USAGE ON SCHEMA s TO r1;']\nValueError\nValueError\nValueError",
+            "must_have": [
+              "def ",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "fd-bi-pg-e5",
+          "title": "Is this role read-only?",
+          "prompt": "Write `write_access(grants, role)`. `grants` is a list of (role, privilege, object) tuples such as ('bi_reader', 'SELECT', 'public.shop_sales'). Look only at rows for the given role. Privileges SELECT, USAGE and CONNECT are fine, compared without regard to case. For any other privilege, return a string '<PRIVILEGE IN CAPITALS> on <object>'. Return the strings as a sorted list with repeats removed. An empty list means the role can only read.",
+          "hint_1": "Loop over the grants, skip other roles, and upper-case the privilege.",
+          "hint_2": "Collect the strings in a set and return sorted(set).",
+          "hint_3": "def write_access(grants, role):\n    ok = {'SELECT', 'USAGE', 'CONNECT'}\n    out = set()\n    for r, priv, obj in grants:\n        p = str(priv).strip().upper()\n        if r == role and p not in ok:\n            out.add('%s on %s' % (p, obj))\n    return sorted(out)",
+          "solution": "def write_access(grants, role):\n    ok = {'SELECT', 'USAGE', 'CONNECT'}\n    out = set()\n    for r, priv, obj in grants:\n        p = str(priv).strip().upper()\n        if r == role and p not in ok:\n            out.add('%s on %s' % (p, obj))\n    return sorted(out)",
+          "evaluation_mode": "python_output",
+          "points": 30,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "g = [('bi_reader', 'select', 'public.shop_sales'), ('bi_reader', 'USAGE', 'public'), ('bi_reader', 'Update', 'public.shop_sales'),\n     ('bi_reader', 'UPDATE', 'public.shop_sales'), ('bi_reader', 'DELETE', 'public.shop_refunds'), ('accountant', 'INSERT', 'public.shop_sales')]\nprint(write_access(g, 'bi_reader'))\nprint(write_access(g, 'accountant'))\nprint(write_access(g, 'nobody'))\nprint(write_access([('r', 'ALL', 'public')], 'r'))",
+            "starter": "# Write write_access(grants, role) below.",
+            "output": "['DELETE on public.shop_refunds', 'UPDATE on public.shop_sales']\n['INSERT on public.shop_sales']\n[]\n['ALL on public']",
+            "must_have": [
+              "def ",
+              "upper"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "What does incremental refresh do?",
+          "options": [
+            "It reloads the whole table every time but faster",
+            "It reloads only a recent window chosen by a date column and keeps the older rows",
+            "It deletes old rows",
+            "It turns the report into a live connection"
+          ],
+          "correct_index": 1,
+          "explanation": "Only the recent slice that can still change is reloaded, so refreshes are shorter. In the shop's example December is 222 of 2,046 rows, 10.9 percent."
+        },
+        {
+          "question": "Why does the filter use >= RangeStart and < RangeEnd?",
+          "options": [
+            "Because < is faster than <=",
+            "So a row on the boundary falls into exactly one slice and is never counted twice",
+            "Because Power BI cannot read <=",
+            "So the newest day is left out of every report"
+          ],
+          "correct_index": 1,
+          "explanation": "Microsoft's examples include the start and exclude the end. A row exactly on a boundary then belongs to one slice only."
+        },
+        {
+          "question": "Why should refunds be partitioned by their own refund_date, not by the original sale date?",
+          "options": [
+            "Refunds have no dates",
+            "A refund given in December for an older sale would otherwise sit in an old slice and not be reloaded; the shop had 6 such refunds worth 57,164.82",
+            "Sale dates are always wrong",
+            "Partitioning is not allowed on refunds"
+          ],
+          "correct_index": 1,
+          "explanation": "The date that decides the slice should be the date on that table's own row, one that does not change."
+        },
+        {
+          "question": "What should a Power BI report's database login be able to do?",
+          "options": [
+            "Everything the owner can do",
+            "Only read the tables the report needs",
+            "Only create new tables",
+            "Drop the database if the report breaks"
+          ],
+          "correct_index": 1,
+          "explanation": "A SELECT-only role means a leaked password or a bad query cannot change or delete the shop's records."
+        },
+        {
+          "question": "What does the Microsoft documentation warn about a filter that does not fold back to the source?",
+          "options": [
+            "Nothing",
+            "In a pure import policy Power BI might retrieve all rows and filter them locally, which can make incremental refresh slow",
+            "The report will not open",
+            "The data will be deleted"
+          ],
+          "correct_index": 1,
+          "explanation": "Without folding the saving disappears. Check that the filter is pushed to the database."
+        }
+      ]
+    },
+    {
+      "id": "bi-decision-dashboard",
+      "module": "powerbi",
+      "title": "The Decision Dashboard",
+      "description": "A dashboard that answers four questions in order: what happened, why, where, and what management should do.",
+      "level": "advanced",
+      "prerequisites": [
+        "powerbi-publish"
+      ],
+      "estimated_min": 60,
+      "sort_order": 14,
+      "theory_md": "## Hook\nImagine the owner of Mwangi Trading opens a new sales dashboard and finds forty visuals: gauges, maps, a pie chart with eleven slices. Every number is correct and she still cannot say what to do on Monday. A dashboard is not a place to store every figure. It is a short argument that ends in a decision.\n\n## Predict\nA manager looks at a dashboard for two minutes before a meeting. If you could put only four questions on that page, which four would you choose, and in what order?\n\n## Plain words\nA **decision dashboard** answers four questions, in this order, from top to bottom or left to right:\n\n1. **What happened?** A few headline numbers with a comparison: this quarter against the last, this year against the target. Keep to the KPIs in your register.\n2. **Why?** A breakdown that shows which parts moved: category, product, customer group. The parts should add up to the headline change.\n3. **Where?** The place or group where it is concentrated: branch, route, customer. This turns a general change into something someone can act on.\n4. **What should management do?** One to three recommended actions, each with an owner, a date and the number expected. Later you record what was actually measured.\n\nThe order is the point. A reader who starts with \"why\" does not yet know what happened. A dashboard that stops at \"where\" leaves the meeting to improvise the decision.\n\nRules that keep the page short:\n\n- **One question per visual**, and a title that states the answer where you can (\"Hardware fell by KES 542,728\").\n- **Few visuals.** This lesson's audit allows eight. Each should change a decision if it moved.\n- **Same definitions everywhere:** the KPI comes from the shared model, not from a private calculation on the page.\n- **A breakdown must reconcile:** the parts add up to the headline. If they do not, something is missing or counted twice.\n- **Say what the data does not show.** A breakdown finds where a change sits, not why it happened. It gives you a lead to check.\n- **Close the loop:** an action list that never records the measured result teaches the team to ignore it.\n\nYou test the logic in SQL first, as in this lesson's practicals. You then build the page in Power BI Desktop. Check the layout on a phone-sized view too.\n\n## Diagram\n```diagram\n{\"title\":\"Four questions, in order\",\"nodes\":[{\"id\":\"h\",\"label\":\"What happened? Headline KPIs\",\"side\":\"business\"},{\"id\":\"w\",\"label\":\"Why? Breakdown by category\",\"side\":\"tech\"},{\"id\":\"p\",\"label\":\"Where? Branch, route or customer\",\"side\":\"tech\"},{\"id\":\"a\",\"label\":\"What should we do? Actions\",\"side\":\"business\"},{\"id\":\"m\",\"label\":\"Measured result recorded later\",\"side\":\"bridge\"}],\"edges\":[[\"h\",\"w\"],[\"w\",\"p\"],[\"p\",\"a\"],[\"a\",\"m\"],[\"m\",\"h\"]]}\n```\n\n## Worked example\nMwangi Trading sold 7,706,020 in the third quarter of 2025 (July to September) and 8,772,951 in the fourth. That is 1,066,931 more, up 13.8 percent. This is the answer to \"what happened\".\n\n**Why:** by product category the change was Agrovet +675,854, Groceries +340,798, Pharmacy +326,320, Stationery +266,687 and Hardware -542,728. They add up to the 1,066,931. The good headline hides a large fall in Hardware, from 1,741,310 to 1,198,582.\n\n**Where:** by branch, Market rose by 700,731, Town by 192,598 and Main by 173,602. Again the parts add up to the total.\n\n**What to do:** the shop's decision log has six entries. Three have a measured saving: they expected 653,000 and measured 97,000, which is 14.9 percent. One of them, stopping credit to a customer who owed for more than three months, expected 413,000 and measured 0. A management tile should show the expected and measured figures side by side. The Hardware fall is a lead, not a finding: the data does not say why it fell. These figures come from queries on the shop tables.\n\n## Case\n```evidence\ncase-pbi2-challenger-rogers-1986\n```\nThe engineers' recommendation named the limit of their data, 53 degrees, and the discussion that followed turned on who decides. A dashboard's last question needs the same clarity: the recommendation, what the data covers, and who owns the decision.\n\n## Bridge\n**Technology side:** build each visual from the shared model, make the breakdowns reconcile to the headline, and order the page what, why, where, action. **Business side:** a manager decides in minutes, so the page must lead from the number to the action, say what it does not know and record the result afterwards.\n\n## Try it\nDo the five practicals below the lesson. Four are SQL on the shop tables: the quarter-on-quarter headline, the change by category, the change by branch and the expected against measured savings. One is Python: check a list of visuals for a missing question, a wrong order and too many visuals. None runs Power BI; you build the page in Power BI Desktop on your own machine in \"Use it\".\n\n## Say it back\nIn two or three sentences, explain the four questions a decision dashboard answers and why the order matters.\n\n## Use it\nTake your busiest report. Write the four questions on paper and tag every visual with the question it answers. Delete any visual you cannot tag. Then, in Power BI Desktop on your own machine, put the headline first and the actions last, and check that the breakdown adds up to the headline before the next meeting.\n",
+      "exercises": [
+        {
+          "id": "fd-bi-dd-e1",
+          "title": "What happened: Q4 against Q3",
+          "prompt": "From shop_sales, return one row with q3_sales (the sum of total for sale_date from 2025-07-01 to 2025-09-30), q4_sales (2025-10-01 to 2025-12-31), change (q4_sales minus q3_sales) and pct_change (change as a percentage of q3_sales, rounded to 1 decimal with ROUND(x, 1)).",
+          "hint_1": "Use SUM(CASE WHEN sale_date BETWEEN ... THEN total END) for each quarter in a CTE.",
+          "hint_2": "Then compute change and pct_change in the outer SELECT. Use 100.0 so the division is not whole-number.",
+          "hint_3": "WITH q AS (SELECT SUM(CASE WHEN sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN total END) AS q3_sales, SUM(CASE WHEN sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN total END) AS q4_sales FROM shop_sales)\nSELECT q3_sales, q4_sales, q4_sales - q3_sales AS change, ROUND(100.0 * (q4_sales - q3_sales) / q3_sales, 1) AS pct_change FROM q",
+          "solution": "WITH q AS (SELECT SUM(CASE WHEN sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN total END) AS q3_sales, SUM(CASE WHEN sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN total END) AS q4_sales FROM shop_sales)\nSELECT q3_sales, q4_sales, q4_sales - q3_sales AS change, ROUND(100.0 * (q4_sales - q3_sales) / q3_sales, 1) AS pct_change FROM q",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "fd-bi-dd-e2",
+          "title": "Why: change by category",
+          "prompt": "Return one row per product category with category, q3_sales, q4_sales (the sum of qty * unit_price from shop_sale_items for sales in each quarter, July to September and October to December 2025) and change (q4_sales minus q3_sales). Join shop_sale_items to shop_sales and shop_products. Order by change from largest to smallest.",
+          "hint_1": "Join shop_sale_items i to shop_sales s ON s.sale_id = i.sale_id and to shop_products p ON p.product_id = i.product_id.",
+          "hint_2": "Use SUM(CASE WHEN s.sale_date BETWEEN ... THEN i.qty * i.unit_price ELSE 0 END) for each quarter and filter s.sale_date >= '2025-07-01'.",
+          "hint_3": "SELECT p.category,\nSUM(CASE WHEN s.sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN i.qty * i.unit_price ELSE 0 END) AS q3_sales,\nSUM(CASE WHEN s.sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN i.qty * i.unit_price ELSE 0 END) AS q4_sales,\nSUM(CASE WHEN s.sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN i.qty * i.unit_price ELSE 0 END) - SUM(CASE WHEN s.sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN i.qty * i.unit_price ELSE 0 END) AS change\nFROM shop_sale_items i JOIN shop_sales s ON s.sale_id = i.sale_id JOIN shop_products p ON p.product_id = i.product_id\nWHERE s.sale_date >= '2025-07-01' GROUP BY p.category ORDER BY change DESC",
+          "solution": "SELECT p.category,\nSUM(CASE WHEN s.sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN i.qty * i.unit_price ELSE 0 END) AS q3_sales,\nSUM(CASE WHEN s.sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN i.qty * i.unit_price ELSE 0 END) AS q4_sales,\nSUM(CASE WHEN s.sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN i.qty * i.unit_price ELSE 0 END) - SUM(CASE WHEN s.sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN i.qty * i.unit_price ELSE 0 END) AS change\nFROM shop_sale_items i JOIN shop_sales s ON s.sale_id = i.sale_id JOIN shop_products p ON p.product_id = i.product_id\nWHERE s.sale_date >= '2025-07-01' GROUP BY p.category ORDER BY change DESC",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "fd-bi-dd-e3",
+          "title": "Where: change by branch",
+          "prompt": "Return one row per branch with branch, q3_sales, q4_sales (the sum of total in shop_sales for July to September and October to December 2025) and change (q4_sales minus q3_sales). Order by change from largest to smallest.",
+          "hint_1": "One query on shop_sales, grouped by branch.",
+          "hint_2": "SUM(CASE WHEN sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN total ELSE 0 END), and the same for the fourth quarter.",
+          "hint_3": "SELECT branch,\nSUM(CASE WHEN sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN total ELSE 0 END) AS q3_sales,\nSUM(CASE WHEN sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN total ELSE 0 END) AS q4_sales,\nSUM(CASE WHEN sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN total ELSE 0 END) - SUM(CASE WHEN sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN total ELSE 0 END) AS change\nFROM shop_sales WHERE sale_date >= '2025-07-01' GROUP BY branch ORDER BY change DESC",
+          "solution": "SELECT branch,\nSUM(CASE WHEN sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN total ELSE 0 END) AS q3_sales,\nSUM(CASE WHEN sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN total ELSE 0 END) AS q4_sales,\nSUM(CASE WHEN sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN total ELSE 0 END) - SUM(CASE WHEN sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN total ELSE 0 END) AS change\nFROM shop_sales WHERE sale_date >= '2025-07-01' GROUP BY branch ORDER BY change DESC",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "fd-bi-dd-e4",
+          "title": "What to do: expected against measured",
+          "prompt": "From shop_actions, look only at actions that have a measured_saving. Return one row with measured_actions (how many), expected (the sum of expected_saving), measured (the sum of measured_saving) and pct_achieved (measured as a percentage of expected, rounded to 1 decimal with ROUND(x, 1)).",
+          "hint_1": "Filter WHERE measured_saving IS NOT NULL.",
+          "hint_2": "pct_achieved is 100.0 * SUM(measured_saving) / SUM(expected_saving).",
+          "hint_3": "SELECT COUNT(*) AS measured_actions, SUM(expected_saving) AS expected, SUM(measured_saving) AS measured, ROUND(100.0 * SUM(measured_saving) / SUM(expected_saving), 1) AS pct_achieved\nFROM shop_actions WHERE measured_saving IS NOT NULL",
+          "solution": "SELECT COUNT(*) AS measured_actions, SUM(expected_saving) AS expected, SUM(measured_saving) AS measured, ROUND(100.0 * SUM(measured_saving) / SUM(expected_saving), 1) AS pct_achieved\nFROM shop_actions WHERE measured_saving IS NOT NULL",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "fd-bi-dd-e5",
+          "title": "Audit a dashboard layout",
+          "prompt": "Write `layout_problems(visuals)`. `visuals` is a list of dicts in page order, each with a title and a question that is one of 'what', 'why', 'where' or 'action'. Return a list of problem strings in this order: first 'missing: <question>' for each of the four questions that no visual answers, in the order what, why, where, action; then 'out of order: <title>' for each visual whose question comes earlier in that order than a visual above it, in page order; then 'too many visuals: <n>' if there are more than 8. A good layout returns []. This practical audits a list; you build the page in Power BI Desktop on your own machine.",
+          "hint_1": "Give the questions ranks: what 0, why 1, where 2, action 3.",
+          "hint_2": "Keep the highest rank seen so far while you loop. A visual with a lower rank than that is out of order.",
+          "hint_3": "def layout_problems(visuals):\n    order = ['what', 'why', 'where', 'action']\n    rank = {q: i for i, q in enumerate(order)}\n    out = ['missing: ' + q for q in order if q not in {v['question'] for v in visuals}]\n    top = -1\n    for v in visuals:\n        r = rank[v['question']]\n        if r < top:\n            out.append('out of order: ' + v['title'])\n        top = max(top, r)\n    if len(visuals) > 8:\n        out.append('too many visuals: %d' % len(visuals))\n    return out",
+          "solution": "def layout_problems(visuals):\n    order = ['what', 'why', 'where', 'action']\n    rank = {q: i for i, q in enumerate(order)}\n    out = ['missing: ' + q for q in order if q not in {v['question'] for v in visuals}]\n    top = -1\n    for v in visuals:\n        r = rank[v['question']]\n        if r < top:\n            out.append('out of order: ' + v['title'])\n        top = max(top, r)\n    if len(visuals) > 8:\n        out.append('too many visuals: %d' % len(visuals))\n    return out",
+          "evaluation_mode": "python_output",
+          "points": 35,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "def V(*qs):\n    return [{'title': 'V%d' % i, 'question': q} for i, q in enumerate(qs)]\nprint(layout_problems(V('what', 'why', 'where', 'action')))\nprint(layout_problems(V('what', 'where', 'why', 'action')))\nprint(layout_problems(V('what', 'why')))\nprint(layout_problems(V('why', 'what', 'where', 'action', 'what')))\nprint(layout_problems(V(*['what'] * 9)))\nprint(layout_problems([]))",
+            "starter": "# Write layout_problems(visuals) below.",
+            "output": "[]\n['out of order: V2']\n['missing: where', 'missing: action']\n['out of order: V1', 'out of order: V4']\n['missing: why', 'missing: where', 'missing: action', 'too many visuals: 9']\n['missing: what', 'missing: why', 'missing: where', 'missing: action']",
+            "must_have": [
+              "def ",
+              "out of order"
+            ]
+          }
+        }
+      ],
+      "quiz": [
+        {
+          "question": "What are the four questions of the decision dashboard, in order?",
+          "options": [
+            "Who, when, how, why",
+            "What happened, why, where, what should management do",
+            "Where, why, what, who",
+            "Revenue, cost, profit, tax"
+          ],
+          "correct_index": 1,
+          "explanation": "The order leads a reader from the headline to the cause, the place, and the decision."
+        },
+        {
+          "question": "In the worked example, Q4 sales were 8,772,951 against 7,706,020 in Q3. What did the category breakdown add?",
+          "options": [
+            "Nothing, the headline says it all",
+            "It showed the rise of 1,066,931 was spread over four growing categories while Hardware fell by 542,728, a lead to look into",
+            "It proved why Hardware fell",
+            "It showed all categories rose"
+          ],
+          "correct_index": 1,
+          "explanation": "The parts add up to the headline, and one part moved the other way. The data does not say why Hardware fell; that needs a check."
+        },
+        {
+          "question": "Why should a breakdown reconcile to the headline?",
+          "options": [
+            "To make the page look tidy",
+            "If the parts do not add up to the total, something is missing or counted twice",
+            "Because Power BI requires it",
+            "So every visual uses the same colour"
+          ],
+          "correct_index": 1,
+          "explanation": "The category changes and the branch changes each add up to the same 1,066,931, which is the test that nothing is lost."
+        },
+        {
+          "question": "Why should the action tile show expected and measured savings side by side?",
+          "options": [
+            "Measured savings are always bigger",
+            "In the shop log three measured actions expected 653,000 and measured 97,000, 14.9 percent, so the plan alone would overstate the result",
+            "Only expected savings matter",
+            "To fill space"
+          ],
+          "correct_index": 1,
+          "explanation": "Showing the measured figure closes the loop and shows which decisions worked. One action expected 413,000 and measured 0."
+        },
+        {
+          "question": "What does the Challenger case, from the Rogers Commission report, illustrate for the last question of a dashboard?",
+          "options": [
+            "Charts should never be used",
+            "The recommendation named the limit of the data (53 degrees) and the decision then turned on who decides, so state both before the meeting",
+            "Engineers should not give advice",
+            "Every dashboard needs a gauge"
+          ],
+          "correct_index": 1,
+          "explanation": "The report records the engineers' conclusion not to fly outside their data base of 53 degrees and the later exchange about engineering and management hats."
+        }
+      ]
     }
   ]
 }

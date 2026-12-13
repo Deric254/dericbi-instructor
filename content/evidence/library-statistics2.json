@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "note": "Cases for the Statistics academy, second set (practical forecasting, root-cause methods).",
+  "entries": [
+    {
+      "id": "case-stat2-google-flu-2014",
+      "kind": "case",
+      "title": "Google Flu Trends, 2011-2013: a clever forecast beaten by a simple baseline",
+      "text": "Lazer, Kennedy, King and Vespignani (Science, 14 March 2014) examined Google Flu Trends (GFT), which estimated flu prevalence from search queries. They report that GFT overshot the actual level in 2011-2012 by more than 50% and overestimated prevalence in the 2012-2013 season. From 21 August 2011 to 1 September 2013 it reported overly high flu prevalence in 100 of 108 weeks. In the out-of-sample comparison the mean absolute error was 0.486 for GFT, 0.311 for lagged CDC data and 0.232 for the two combined. The authors write that even 3-week-old CDC data did a better job of projecting current flu prevalence than GFT.",
+      "takeaway": "A simple baseline built from last known data beat a complex system on out-of-sample error. Build the baseline first, test on unseen periods, and report the typical miss.",
+      "concepts": [
+        "forecast-baseline"
+      ],
+      "source": {
+        "publisher": "Science (AAAS), copy hosted by Harvard University",
+        "title": "The Parable of Google Flu: Traps in Big Data Analysis",
+        "url": "https://gking.harvard.edu/files/gking/files/0314policyforumff.pdf"
+      },
+      "checked": "2026-12-13"
+    },
+    {
+      "id": "case-stat2-ohno-five-whys",
+      "kind": "case",
+      "title": "Ohno's five whys: the machine that stopped, and why five may not be enough",
+      "text": "Mark Graban, on his Lean Blog (published 9 April 2026), reproduces the classic five-whys example attributed to Taiichi Ohno's book on the Toyota Production System. Why did the machine stop? There was an overload and the fuse blew. Why the overload? The bearing was not sufficiently lubricated. Why? The lubrication pump was not pumping sufficiently. Why? The shaft of the pump was worn and rattling. Why was the shaft worn? There was no strainer attached and metal scrap got in. Graban argues the chain stops short of a systemic cause: attaching a strainer is containment, and the real learning is in asking why the strainer was missing. By his count the example holds seven whys, and he says the number was never the point.",
+      "takeaway": "Each why must be answered with evidence, and you keep asking until you reach a cause you can fix so the problem does not return. The number of whys is not the rule.",
+      "concepts": [
+        "root-cause"
+      ],
+      "source": {
+        "publisher": "Lean Blog (Mark Graban)",
+        "title": "Even Ohno's Classic \"5 Whys\" Example Deserves Another Why",
+        "url": "https://www.leanblog.org/2026/04/ohno-5-whys-actually-seven/"
+      },
+      "checked": "2026-12-13"
+    }
+  ]
+}

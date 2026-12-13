@@ -693,6 +693,308 @@
           "explanation": "Stationarity means the statistical properties (mean, variance) don't systematically change over time — many forecasting models require this assumption to work correctly."
         }
       ]
+    },
+    {
+      "id": "an-practical-forecasting",
+      "title": "Practical Forecasting: Baselines, Backtests and Stating the Miss",
+      "description": "Forecast monthly sales with naive, seasonal and moving-average baselines, backtest them honestly with MAE and MAPE, and say how wrong you typically are.",
+      "level": "intermediate",
+      "prerequisites": [
+        "stats-timeseries"
+      ],
+      "estimated_min": 45,
+      "sort_order": 11,
+      "theory_md": "## Hook\nIt is the first week of January and you must decide how much stock to order. Someone offers you a forecasting model. Before any model, ask two plainer questions: what is the simplest guess you could make, and how wrong has that guess been?\n\nIn the practice shop (Mwangi Trading Co.), sales in 2025 were KSh 2,500,556 in January and KSh 3,523,987 in December. December was 38.4% above the average of January to November (KSh 2,545,487). Planning December from November (KSh 2,528,261) would have been KSh 995,726 short. Season, one-off or growth? One year of data cannot tell you, and a good forecast says so.\n\n## Predict\nSuppose you forecast every month as equal to the month before. From April to December, about how far off would you be on average, as a percentage of the real sales: about 1%, about 13% or about 40%? And would the average of the last three months do better or worse?\n\n## Plain words\n**A forecast is a number plus a stated size of miss. It is not a promise.**\n\n- **Naive forecast:** next period = the last one. **Seasonal naive:** next period = the same period one cycle ago (next March = last March). It needs a full cycle of history.\n- **Moving average of k periods:** the mean of the last k. It smooths noise but lags behind a real jump.\n- **Seasonality:** a pattern that repeats on the calendar; you need at least two cycles to tell it from chance.\n- **Backtest:** pretend you are standing at an earlier month, forecast the next one using only what was known then, and compare with what happened. Never judge a method on the months it was built from.\n- **MAE** (mean absolute error) is the average of |actual - forecast|, in the same units as the data (shillings). **MAPE** is the average of |error| / actual as a percentage. MAPE fails when an actual is 0.\n- **Compare methods on the same months.**\n- **Stating uncertainty:** give the forecast, the typical miss from the backtest, and what the data cannot show. \"About KSh 2.5 million, typically off by about KSh 260,000\" is honest. A single exact figure is not.\n\nThe rule that matters most: a cleverer method earns its place only by beating the best baseline on the same hidden months.\n\n## Diagram\n```diagram\n{\"title\":\"From history to an honest forecast\",\"nodes\":[{\"id\":\"h\",\"label\":\"Monthly history\",\"side\":\"business\"},{\"id\":\"n\",\"label\":\"Naive: the last month\",\"side\":\"tech\"},{\"id\":\"s\",\"label\":\"Seasonal naive: same month last cycle\",\"side\":\"tech\"},{\"id\":\"m\",\"label\":\"Moving average of k months\",\"side\":\"tech\"},{\"id\":\"b\",\"label\":\"Backtest on months hidden from it\",\"side\":\"bridge\"},{\"id\":\"e\",\"label\":\"Errors: MAE and MAPE\",\"side\":\"tech\"},{\"id\":\"w\",\"label\":\"Pick the method that beats baselines\",\"side\":\"bridge\"},{\"id\":\"f\",\"label\":\"Forecast, typical miss, what is unknown\",\"side\":\"business\"}],\"edges\":[[\"h\",\"n\"],[\"h\",\"s\"],[\"h\",\"m\"],[\"n\",\"b\"],[\"s\",\"b\"],[\"m\",\"b\"],[\"b\",\"e\"],[\"e\",\"w\"],[\"w\",\"f\"]]}\n```\n\n## Worked example\nMonthly totals of `shop_sales` for 2025, in shillings: Jan 2,500,556; Feb 2,478,161; Mar 2,360,008; Apr 2,768,502; May 2,727,070; Jun 2,211,081; Jul 2,741,172; Aug 2,569,339; Sep 2,395,509; Oct 2,720,703; Nov 2,528,261; Dec 3,523,987.\n\nThe moving average of three months needs three months of history, so both methods are scored on the same nine months, April to December:\n\n- **Naive:** MAE KSh 372,781, MAPE 13.4%.\n- **Moving average of 3:** MAE KSh 264,023, MAPE 9.2%.\n\nDecember is the biggest miss for both: the naive forecast was KSh 995,726 too low, the moving average (KSh 2,548,158) KSh 975,829 too low. Without December (April to November) the MAEs are 294,913 and 175,047. So the three-month average did better here.\n\nNow the honest statement: \"Next month, about KSh 2.5 million, typically off by about KSh 260,000. A jump near KSh 1 million happened once, in December; this data cannot say whether it repeats.\" Seasonal naive cannot be run at all: with one year there is no earlier December to copy. Nine forecasts from one shop is thin evidence for choosing a method.\n\n## Case\nA flu forecast from search queries, checked against a plain baseline.\n```evidence\ncase-stat2-google-flu-2014\n```\nResearchers compared it with the plain projection of recent official data and found the simple baseline hard to beat. For this lesson: always build the baseline first, and test a clever method on months it has not seen.\n\n## Bridge\n**Technology side:** A baseline is a few lines of SQL or Python, and a backtest is a loop that forecasts each month from the earlier months only, then averages the absolute errors. **Business side:** Ask \"what is the simple guess, and how far off has it been?\" before paying for or trusting a forecast, and plan stock and cash for a range, not for one number.\n\n## Try it\nFive practicals: score the naive and three-month forecasts of monthly shop sales in SQL, measure December against the year, then write a forecast function and a backtest in Python.\n\n## Say it back\nIn two or three sentences, explain why you test a forecast on months it was not built from, and what a baseline is. Use your own words.\n\n## Use it\nTake twelve months of one number you care about (sales, cash received, orders). Forecast the last nine months with \"same as last month\" and with a three-month average, and compute the MAE of each. Write what the typical miss is and what the data cannot show.\n",
+      "quiz": [
+        {
+          "question": "Why do you test a forecast on months it was not built from?",
+          "options": [
+            "It makes the error smaller",
+            "A method judged on the months it was fitted to looks better than it will on new months",
+            "The law requires it",
+            "It is faster"
+          ],
+          "correct_index": 1,
+          "explanation": "Only months the method has not seen show how it behaves when it is actually used."
+        },
+        {
+          "question": "What is a seasonal naive forecast for next March?",
+          "options": [
+            "The average of all months",
+            "Last March's value",
+            "February's value",
+            "Zero"
+          ],
+          "correct_index": 1,
+          "explanation": "Seasonal naive copies the same period one cycle ago."
+        },
+        {
+          "question": "In the practice shop, which scored better from April to December: last month's sales or the average of the last three months?",
+          "options": [
+            "Last month's sales: MAE 264,023",
+            "The three-month average: MAE 264,023 against 372,781",
+            "They scored the same",
+            "Neither can be scored"
+          ],
+          "correct_index": 1,
+          "explanation": "The three-month average missed by KSh 264,023 on average; the naive forecast by KSh 372,781."
+        },
+        {
+          "question": "Why can the shop data not tell you whether December is a season?",
+          "options": [
+            "December has no sales",
+            "There is only one year, so there is no earlier December to compare it with",
+            "The data is too large",
+            "Seasonality does not exist"
+          ],
+          "correct_index": 1,
+          "explanation": "You need at least two cycles to tell a repeating pattern from a one-off."
+        },
+        {
+          "question": "Which statement of a forecast is most honest?",
+          "options": [
+            "Sales will be KSh 2,548,158",
+            "About KSh 2.5 million, typically off by about KSh 260,000, with December-type jumps unexplained",
+            "Sales will rise",
+            "Sales cannot be forecast"
+          ],
+          "correct_index": 1,
+          "explanation": "A forecast should carry its typical miss and what the data cannot show."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "ml-st1-e1",
+          "title": "Naive forecast: how far off is last month?",
+          "prompt": "Monthly sales are the sum of `total` in shop_sales for each month (the first 7 characters of sale_date). The naive forecast for a month is the previous month's sales. Score it on April to December only (the months a three-month average can also be scored on, so the comparison in the next practical is fair). Return three columns: months_scored (how many months), mae (the average of the absolute error, rounded to 0 decimals) and mape_pct (the average of absolute error divided by actual sales, times 100, rounded to 1 decimal).",
+          "hint_1": "Group sales by substr(sale_date, 1, 7). LAG(sales) OVER (ORDER BY month) gives the previous month. ROW_NUMBER() lets you keep months 4 to 12.",
+          "hint_2": "Multiply by 1.0 before dividing so the percentage is not cut to whole numbers: ABS(sales - forecast) / (1.0 * sales).",
+          "hint_3": "WITH m AS (SELECT substr(sale_date, 1, 7) AS month, SUM(total) AS sales FROM shop_sales GROUP BY month), f AS (SELECT month, sales, LAG(sales) OVER (ORDER BY month) AS forecast, ROW_NUMBER() OVER (ORDER BY month) AS n FROM m) SELECT COUNT(*) AS months_scored, ROUND(AVG(ABS(sales - forecast))) AS mae, ROUND(100.0 * AVG(ABS(sales - forecast) / (1.0 * sales)), 1) AS mape_pct FROM f WHERE n > 3",
+          "solution": "WITH m AS (SELECT substr(sale_date, 1, 7) AS month, SUM(total) AS sales FROM shop_sales GROUP BY month), f AS (SELECT month, sales, LAG(sales) OVER (ORDER BY month) AS forecast, ROW_NUMBER() OVER (ORDER BY month) AS n FROM m) SELECT COUNT(*) AS months_scored, ROUND(AVG(ABS(sales - forecast))) AS mae, ROUND(100.0 * AVG(ABS(sales - forecast) / (1.0 * sales)), 1) AS mape_pct FROM f WHERE n > 3",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-st1-e2",
+          "title": "Three-month moving average forecast",
+          "prompt": "Same monthly sales. The forecast for a month is the average of the three months before it (not including the month itself). Score it on April to December. Return months_scored, mae (rounded to 0 decimals) and mape_pct (rounded to 1 decimal), defined as in the naive practical.",
+          "hint_1": "AVG(sales) OVER (ORDER BY month ROWS BETWEEN 3 PRECEDING AND 1 PRECEDING) averages the three rows before the current one.",
+          "hint_2": "The first three months have fewer than three earlier months, so keep only ROW_NUMBER() > 3.",
+          "hint_3": "WITH m AS (SELECT substr(sale_date, 1, 7) AS month, SUM(total) AS sales FROM shop_sales GROUP BY month), f AS (SELECT month, sales, AVG(sales) OVER (ORDER BY month ROWS BETWEEN 3 PRECEDING AND 1 PRECEDING) AS forecast, ROW_NUMBER() OVER (ORDER BY month) AS n FROM m) SELECT COUNT(*) AS months_scored, ROUND(AVG(ABS(sales - forecast))) AS mae, ROUND(100.0 * AVG(ABS(sales - forecast) / (1.0 * sales)), 1) AS mape_pct FROM f WHERE n > 3",
+          "solution": "WITH m AS (SELECT substr(sale_date, 1, 7) AS month, SUM(total) AS sales FROM shop_sales GROUP BY month), f AS (SELECT month, sales, AVG(sales) OVER (ORDER BY month ROWS BETWEEN 3 PRECEDING AND 1 PRECEDING) AS forecast, ROW_NUMBER() OVER (ORDER BY month) AS n FROM m) SELECT COUNT(*) AS months_scored, ROUND(AVG(ABS(sales - forecast))) AS mae, ROUND(100.0 * AVG(ABS(sales - forecast) / (1.0 * sales)), 1) AS mape_pct FROM f WHERE n > 3",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-st1-e3",
+          "title": "How far above the rest of the year is December?",
+          "prompt": "Return three columns: jan_nov_avg (the average of the monthly sales from January to November, rounded to 0 decimals), december (December's sales, rounded to 0 decimals) and dec_above_pct (how many percent December is above that average, rounded to 1 decimal). This is the figure that a single year cannot turn into a season.",
+          "hint_1": "Aggregate the monthly sums once, then use CASE WHEN month < '2025-12' THEN sales END inside AVG.",
+          "hint_2": "dec_above_pct = 100 * (december / jan_nov_avg - 1). Use the unrounded values.",
+          "hint_3": "WITH m AS (SELECT substr(sale_date, 1, 7) AS month, SUM(total) AS sales FROM shop_sales GROUP BY month) SELECT ROUND(AVG(CASE WHEN month < '2025-12' THEN sales END)) AS jan_nov_avg, ROUND(MAX(CASE WHEN month = '2025-12' THEN sales END)) AS december, ROUND(100.0 * (MAX(CASE WHEN month = '2025-12' THEN sales END) / AVG(CASE WHEN month < '2025-12' THEN sales END) - 1), 1) AS dec_above_pct FROM m",
+          "solution": "WITH m AS (SELECT substr(sale_date, 1, 7) AS month, SUM(total) AS sales FROM shop_sales GROUP BY month) SELECT ROUND(AVG(CASE WHEN month < '2025-12' THEN sales END)) AS jan_nov_avg, ROUND(MAX(CASE WHEN month = '2025-12' THEN sales END)) AS december, ROUND(100.0 * (MAX(CASE WHEN month = '2025-12' THEN sales END) / AVG(CASE WHEN month < '2025-12' THEN sales END) - 1), 1) AS dec_above_pct FROM m",
+          "evaluation_mode": "exact",
+          "points": 15,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-st1-e4",
+          "title": "Write forecast_next: naive, moving average, seasonal naive",
+          "prompt": "Write `forecast_next(series, method, k=3, season=4)`. `series` is a list of numbers (oldest first). method `'naive'` returns the last value; `'ma'` returns the mean of the last k values; `'seasonal'` returns the value `season` places back from the end (series[-season]). If there is not enough history for `ma` or `seasonal`, or the method is unknown, raise ValueError.",
+          "hint_1": "if method == 'naive': return series[-1]. For 'ma' use sum(series[-k:]) / k.",
+          "hint_2": "Check len(series) < k (or < season) before you slice, and end the function with raise ValueError('unknown method').",
+          "hint_3": "def forecast_next(series, method, k=3, season=4):\n    if method == 'naive':\n        return series[-1]\n    if method == 'ma':\n        if len(series) < k:\n            raise ValueError('not enough history')\n        return sum(series[-k:]) / k\n    if method == 'seasonal':\n        if len(series) < season:\n            raise ValueError('not enough history')\n        return series[-season]\n    raise ValueError('unknown method')\n",
+          "solution": "def forecast_next(series, method, k=3, season=4):\n    if method == 'naive':\n        return series[-1]\n    if method == 'ma':\n        if len(series) < k:\n            raise ValueError('not enough history')\n        return sum(series[-k:]) / k\n    if method == 'seasonal':\n        if len(series) < season:\n            raise ValueError('not enough history')\n        return series[-season]\n    raise ValueError('unknown method')\n",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "q = [100, 120, 90, 140, 110, 130, 100, 150]\nprint(forecast_next(q, 'naive'))\nprint(round(forecast_next(q, 'ma'), 2))\nprint(forecast_next(q, 'ma', k=2))\nprint(forecast_next(q, 'seasonal'))\nprint(forecast_next(q, 'seasonal', season=2))\nprint(forecast_next([5, 7], 'naive'))\nfor args in (([5, 7], 'ma'), ([5, 7, 9], 'seasonal'), (q, 'magic')):\n    try:\n        forecast_next(*args)\n        print('no error')\n    except ValueError:\n        print('ValueError')",
+            "starter": "# Write forecast_next(series, method, k=3, season=4) below.\n",
+            "output": "150\n126.67\n125.0\n110\n100\n7\nValueError\nValueError\nValueError",
+            "must_have": [
+              "def forecast_next",
+              "ValueError"
+            ]
+          }
+        },
+        {
+          "id": "ml-st1-e5",
+          "title": "Backtest a method without peeking",
+          "prompt": "The function `forecast_next(series, method, k=3, season=4)` from the previous practical is already defined for you. Write `backtest(series, method, start, k=3, season=4)`. For each position t from `start` to the end, forecast series[t] using only series[:t], then compare with the real value. Return a tuple `(mae, mape)`: mae is the mean absolute error and mape the mean of absolute error / actual times 100 (skip positions where the actual is 0 in the mape only), both rounded to 2 decimals.",
+          "hint_1": "for t in range(start, len(series)): f = forecast_next(series[:t], method, k, season). series[:t] is what was known before t.",
+          "hint_2": "Collect errors in one list and percentage errors (only when series[t] != 0) in another, then divide by their own lengths.",
+          "hint_3": "def backtest(series, method, start, k=3, season=4):\n    errors = []\n    pct = []\n    for t in range(start, len(series)):\n        f = forecast_next(series[:t], method, k, season)\n        e = abs(series[t] - f)\n        errors.append(e)\n        if series[t] != 0:\n            pct.append(e / series[t])\n    mae = round(sum(errors) / len(errors), 2)\n    mape = round(100 * sum(pct) / len(pct), 2)\n    return (mae, mape)\n",
+          "solution": "def backtest(series, method, start, k=3, season=4):\n    errors = []\n    pct = []\n    for t in range(start, len(series)):\n        f = forecast_next(series[:t], method, k, season)\n        e = abs(series[t] - f)\n        errors.append(e)\n        if series[t] != 0:\n            pct.append(e / series[t])\n    mae = round(sum(errors) / len(errors), 2)\n    mape = round(100 * sum(pct) / len(pct), 2)\n    return (mae, mape)\n",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "def forecast_next(series, method, k=3, season=4):\n    if method == 'naive':\n        return series[-1]\n    if method == 'ma':\n        if len(series) < k:\n            raise ValueError('not enough history')\n        return sum(series[-k:]) / k\n    if method == 'seasonal':\n        if len(series) < season:\n            raise ValueError('not enough history')\n        return series[-season]\n    raise ValueError('unknown method')\n",
+            "check": "q = [100, 120, 90, 140, 110, 130, 100, 150]\nfor m in ('naive', 'ma', 'seasonal'):\n    print(m, backtest(q, m, 4))\nprint(backtest(q, 'naive', 6))\nprint(backtest([10, 0, 20, 10], 'naive', 1))\nprint(backtest(q, 'seasonal', 4, season=2))",
+            "starter": "# Write backtest(series, method, start, k=3, season=4) below. forecast_next is already defined.\n",
+            "output": "naive (32.5, 26.5)\nma (21.67, 17.5)\nseasonal (10.0, 8.36)\n(40.0, 31.67)\n(13.33, 100.0)\n(15.0, 12.3)",
+            "must_have": [
+              "def backtest",
+              "forecast_next"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "an-root-cause-methods",
+      "title": "Root-Cause Methods: Driver Trees, Five Whys, Pareto and Bridges",
+      "description": "Find where a problem comes from with driver trees, five whys backed by evidence, Pareto charts, cohorts and variance bridges, practised on refunds, suppliers and sales.",
+      "level": "intermediate",
+      "prerequisites": [
+        "an-practical-forecasting"
+      ],
+      "estimated_min": 45,
+      "sort_order": 12,
+      "theory_md": "## Hook\nYour manager looks at the refund report and says: \"Staff are careless. Retrain everyone.\" Maybe. But act on where the money goes.\n\nIn the practice shop, the 74 refunds in 2025 added up to KSh 574,038. Of that, KSh 372,319 was refunded in the last three months of the year alone. And \"Expired product\" accounts for 28 refunds and KSh 249,094. Is the problem at the till, on the shelf or with the supplier? Find out before you act.\n\n## Predict\nFour refund reasons are recorded. Guess before you look: will the top one account for about a quarter of the refunded money, about 43%, or about 80%?\n\n## Plain words\n**A root cause is the earliest cause you can act on and can show evidence for. It is not the first person to blame.**\n\n- **Driver tree:** split the number into parts: sales = number of sales x average sale value. See which branch moved.\n- **Five whys:** ask \"why?\" of each answer. Each step needs evidence, not a hunch. Five is not a rule: stop at something you can change and test, not at the first excuse.\n- **Pareto:** sort the causes by size and add up the cumulative share. Fix the few big ones first.\n- **Cohort analysis:** group customers or items by when they started (the month they joined) and compare groups at the same age. It separates \"everyone changed\" from \"the mix changed\".\n- **Variance bridge:** explain the move from a baseline to now as a sum of effects. For sales: volume effect = (sales count now - baseline count) x baseline average sale; value effect = (average sale now - baseline average) x sales count now. They add up to the total change.\n- **Evidence test:** two things moving together is not a cause. Believe a cause after a check that could have proved it wrong, and a fix whose result you measure.\n\n**What the data cannot show:** the refund reason is a label typed at the till, so it may be wrong. The records give the size of a problem, not why. One year cannot show if a pattern is new.\n\n## Diagram\n```diagram\n{\"title\":\"From a symptom to a tested cause\",\"nodes\":[{\"id\":\"s\",\"label\":\"Symptom: refunds are high\",\"side\":\"business\"},{\"id\":\"d\",\"label\":\"Driver tree: which branch moved\",\"side\":\"tech\"},{\"id\":\"p\",\"label\":\"Pareto: the few causes with most loss\",\"side\":\"tech\"},{\"id\":\"c\",\"label\":\"Cohort: old versus new\",\"side\":\"tech\"},{\"id\":\"w\",\"label\":\"Five whys, each with evidence\",\"side\":\"bridge\"},{\"id\":\"h\",\"label\":\"Hypothesis you can test\",\"side\":\"bridge\"},{\"id\":\"a\",\"label\":\"Fix, then measure again\",\"side\":\"business\"}],\"edges\":[[\"s\",\"d\"],[\"d\",\"p\"],[\"d\",\"c\"],[\"p\",\"w\"],[\"c\",\"w\"],[\"w\",\"h\"],[\"h\",\"a\"]]}\n```\n\n## Worked example\n**Pareto of refunds** (`shop_refunds`, 2025): Expired product KSh 249,094 (43.4%, cumulative 43.4%); Damaged KSh 122,179 (21.3%, cumulative 64.7%); Price dispute KSh 106,018 (18.5%, cumulative 83.1%); Wrong item KSh 96,746 (16.9%, cumulative 100%). The top two reasons carry 64.7% of the money. Retraining on price disputes would address 18.5%.\n\n**Pareto of late suppliers:** count deliveries in `shop_purchases` where received_date is after expected_date. There are 170 late deliveries. Highland Agrovet has 43 and Rift Valley Hardware 40, so two of eight suppliers account for 83 of 170, or 48.8%. Highland Agrovet had 44 deliveries: 43 late and one with no received date (not counted).\n\n**Variance bridge:** December sales were KSh 3,523,987 against a January to November monthly average of KSh 2,545,487, a rise of KSh 978,500. There were 222 sales in December against an average of 165.8 a month, and the average sale was KSh 15,874 against KSh 15,351. Volume effect KSh 862,451, value effect KSh 116,048. Rounded separately, they differ from the total by 1. The rise came mostly from more sales, not bigger ones.\n\n**Five whys as data**: suppose (hypothetically) the chain is refunds rose (refund table); expired stock was sold (batch expiry dates); old batches were not pulled (a shelf check); staff are careless (no evidence); nobody trained them (no evidence). The evidenced chain stops at step 3, and that is where you act.\n\n## Case\nThe best-known five-whys chain, and a critic who asks for another why.\n```evidence\ncase-stat2-ohno-five-whys\n```\nThe chain ends at a missing strainer; the author says the real question is why it was missing. For this lesson: a cause needs evidence, and a root cause is one whose fix stops the problem returning.\n\n## Bridge\n**Technology side:** A Pareto is a GROUP BY with a running total, a bridge is a short calculation on two period averages, and a five-whys chain can be held as data: each step has a cause and its evidence. **Business side:** Decide where to spend effort and money from the biggest sources of loss, name an owner and a date for the fix, and measure the same number again afterwards.\n\n## Try it\nFive practicals: Pareto of refund reasons, Pareto of late suppliers and the December bridge in SQL, then two Python functions: how far a five-whys chain is supported, and the vital few causes.\n\n## Say it back\nIn two or three sentences, explain how a Pareto and a five-whys chain work together, and why every step of a chain needs evidence. Use your own words.\n\n## Use it\nTake one problem at work (refunds, stock-outs, late deliveries). Group it by cause, sort by size, and write the five whys for the top cause with the record behind each step. Stop where evidence ends.\n",
+      "quiz": [
+        {
+          "question": "What makes a cause a root cause in this lesson?",
+          "options": [
+            "It is the first thing someone suggests",
+            "It is the earliest cause you can act on and show evidence for",
+            "It is the biggest number",
+            "It names a person"
+          ],
+          "correct_index": 1,
+          "explanation": "A root cause is one you can show and one you can fix."
+        },
+        {
+          "question": "In the practice shop's refunds, what share of the money do the top two reasons (Expired product and Damaged) carry?",
+          "options": [
+            "43.4%",
+            "64.7%",
+            "83.1%",
+            "100%"
+          ],
+          "correct_index": 1,
+          "explanation": "43.4% plus 21.3% gives a cumulative 64.7%."
+        },
+        {
+          "question": "Why must every step of a five-whys chain have evidence?",
+          "options": [
+            "To make the chain longer",
+            "Without evidence a step is a guess, and the chain may lead to the wrong fix",
+            "Evidence is optional",
+            "Five is the rule"
+          ],
+          "correct_index": 1,
+          "explanation": "An unsupported step is where the chain stops being a finding."
+        },
+        {
+          "question": "In the December bridge, the rise of KSh 978,500 came mostly from:",
+          "options": [
+            "A bigger average sale",
+            "More sales (volume effect KSh 862,451)",
+            "Refunds",
+            "Price changes"
+          ],
+          "correct_index": 1,
+          "explanation": "The volume effect was 862,451 against a value effect of 116,048."
+        },
+        {
+          "question": "What can the shop data not tell you about the refund reasons?",
+          "options": [
+            "How much was refunded",
+            "Why expired stock was sold, and whether the reason typed at the till is right",
+            "The number of refunds",
+            "The refund dates"
+          ],
+          "correct_index": 1,
+          "explanation": "Records give the size of a problem; the cause needs a check on the ground."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "ml-st2-e1",
+          "title": "Pareto of refund reasons",
+          "prompt": "Build a Pareto of the refunds in shop_refunds by reason. Return reason, refunded (the sum of amount, rounded to 0 decimals), share_pct (its share of all refunded money, 1 decimal) and cum_pct (the running share, biggest reason first, 1 decimal). Order by the biggest reason first.",
+          "hint_1": "GROUP BY reason and SUM(amount). The share needs the grand total: (SELECT SUM(amount) FROM shop_refunds).",
+          "hint_2": "A running total over groups is SUM(SUM(amount)) OVER (ORDER BY SUM(amount) DESC).",
+          "hint_3": "SELECT reason, ROUND(SUM(amount)) AS refunded, ROUND(100.0 * SUM(amount) / (SELECT SUM(amount) FROM shop_refunds), 1) AS share_pct, ROUND(100.0 * SUM(SUM(amount)) OVER (ORDER BY SUM(amount) DESC) / (SELECT SUM(amount) FROM shop_refunds), 1) AS cum_pct FROM shop_refunds GROUP BY reason ORDER BY SUM(amount) DESC",
+          "solution": "SELECT reason, ROUND(SUM(amount)) AS refunded, ROUND(100.0 * SUM(amount) / (SELECT SUM(amount) FROM shop_refunds), 1) AS share_pct, ROUND(100.0 * SUM(SUM(amount)) OVER (ORDER BY SUM(amount) DESC) / (SELECT SUM(amount) FROM shop_refunds), 1) AS cum_pct FROM shop_refunds GROUP BY reason ORDER BY SUM(amount) DESC",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-st2-e2",
+          "title": "Which suppliers deliver late?",
+          "prompt": "A purchase is late when received_date is after expected_date. Count the late purchases per supplier (join shop_suppliers for the name). Return supplier, late_deliveries and share_pct (the supplier's share of all late deliveries, 1 decimal). Order by late_deliveries from high to low, then by supplier name.",
+          "hint_1": "Join shop_purchases to shop_suppliers on supplier_id and filter with WHERE received_date > expected_date. Dates are ISO text, so they compare correctly.",
+          "hint_2": "The share is 100.0 * COUNT(*) / SUM(COUNT(*)) OVER ().",
+          "hint_3": "SELECT s.name AS supplier, COUNT(*) AS late_deliveries, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS share_pct FROM shop_purchases p JOIN shop_suppliers s ON s.supplier_id = p.supplier_id WHERE p.received_date > p.expected_date GROUP BY s.name ORDER BY late_deliveries DESC, supplier",
+          "solution": "SELECT s.name AS supplier, COUNT(*) AS late_deliveries, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS share_pct FROM shop_purchases p JOIN shop_suppliers s ON s.supplier_id = p.supplier_id WHERE p.received_date > p.expected_date GROUP BY s.name ORDER BY late_deliveries DESC, supplier",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-st2-e3",
+          "title": "Bridge: why was December higher?",
+          "prompt": "Compare December 2025 with the monthly average of January to November. Return volume_effect = (December sales count - average monthly sales count) x the baseline average sale value, value_effect = (December average sale - baseline average sale) x December sales count, and total_change = December total minus the average monthly total. The baseline average sale is the average monthly total divided by the average monthly count. Round each to 0 decimals (so the first two may differ from the third by 1).",
+          "hint_1": "Build monthly count and total with GROUP BY substr(sale_date, 1, 7), then average the months before '2025-12' separately.",
+          "hint_2": "Use 1.0 * to avoid whole-number division, for example 1.0 * s0 / n0.",
+          "hint_3": "WITH m AS (SELECT substr(sale_date, 1, 7) AS month, COUNT(*) AS n, SUM(total) AS sales FROM shop_sales GROUP BY month), b AS (SELECT AVG(n) AS n0, AVG(sales) AS s0 FROM m WHERE month < '2025-12'), d AS (SELECT n AS n1, sales AS s1 FROM m WHERE month = '2025-12') SELECT ROUND((n1 - n0) * (1.0 * s0 / n0)) AS volume_effect, ROUND((1.0 * s1 / n1 - 1.0 * s0 / n0) * n1) AS value_effect, ROUND(s1 - s0) AS total_change FROM b, d",
+          "solution": "WITH m AS (SELECT substr(sale_date, 1, 7) AS month, COUNT(*) AS n, SUM(total) AS sales FROM shop_sales GROUP BY month), b AS (SELECT AVG(n) AS n0, AVG(sales) AS s0 FROM m WHERE month < '2025-12'), d AS (SELECT n AS n1, sales AS s1 FROM m WHERE month = '2025-12') SELECT ROUND((n1 - n0) * (1.0 * s0 / n0)) AS volume_effect, ROUND((1.0 * s1 / n1 - 1.0 * s0 / n0) * n1) AS value_effect, ROUND(s1 - s0) AS total_change FROM b, d",
+          "evaluation_mode": "exact",
+          "points": 25,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-st2-e4",
+          "title": "How far is a five-whys chain supported?",
+          "prompt": "A five-whys chain is a list of (cause, evidence) pairs, in order. Write `last_supported(chain)`. Walk the chain from the first step and stop at the first step whose evidence is empty or only spaces. Return a tuple `(n, cause)`: n is the number of steps before that point and cause is the cause of step n. If the first step has no evidence, or the chain is empty, return `(0, None)`.",
+          "hint_1": "Loop over the pairs, count while evidence.strip() is not empty, and break at the first empty one.",
+          "hint_2": "After the loop: if n == 0 return (0, None), otherwise return (n, chain[n - 1][0]).",
+          "hint_3": "def last_supported(chain):\n    n = 0\n    for cause, evidence in chain:\n        if not evidence or not evidence.strip():\n            break\n        n += 1\n    if n == 0:\n        return (0, None)\n    return (n, chain[n - 1][0])\n",
+          "solution": "def last_supported(chain):\n    n = 0\n    for cause, evidence in chain:\n        if not evidence or not evidence.strip():\n            break\n        n += 1\n    if n == 0:\n        return (0, None)\n    return (n, chain[n - 1][0])\n",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "c1 = [('Refunds rose', 'refund table'), ('Expired stock sold', 'batch dates'), ('Old batches not pulled', 'shelf check 3 Dec'), ('Staff are careless', ''), ('Nobody trained them', '')]\nc2 = [('Sales fell', ' '), ('Prices are too high', 'a hunch')]\nc3 = [('Late delivery', 'purchase log'), ('Driver slow', ''), ('Road bad', 'photo')]\nc4 = [('A', 'x'), ('B', 'y')]\nprint(last_supported(c1))\nprint(last_supported(c2))\nprint(last_supported(c3))\nprint(last_supported(c4))\nprint(last_supported([]))",
+            "starter": "# Write last_supported(chain) below.\n",
+            "output": "(3, 'Old batches not pulled')\n(0, None)\n(1, 'Late delivery')\n(2, 'B')\n(0, None)",
+            "must_have": [
+              "def last_supported",
+              "return"
+            ]
+          }
+        },
+        {
+          "id": "ml-st2-e5",
+          "title": "The vital few causes",
+          "prompt": "Write `vital_few(counts, cut)`. `counts` is a dict of cause to amount; `cut` is a percentage such as 80. Sort the causes from the biggest amount to the smallest (ties by name) and return the names of the fewest causes at the top whose cumulative share of the total is at least `cut` percent. An empty dict returns an empty list.",
+          "hint_1": "Sort with sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])) and keep a running total.",
+          "hint_2": "Compare running * 100 >= cut * total instead of dividing, so there is no rounding trouble.",
+          "hint_3": "def vital_few(counts, cut):\n    total = sum(counts.values())\n    names = []\n    running = 0\n    for name, v in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):\n        names.append(name)\n        running += v\n        if running * 100 >= cut * total:\n            break\n    return names\n",
+          "solution": "def vital_few(counts, cut):\n    total = sum(counts.values())\n    names = []\n    running = 0\n    for name, v in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):\n        names.append(name)\n        running += v\n        if running * 100 >= cut * total:\n            break\n    return names\n",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "r = {'Expired': 249094, 'Damaged': 122179, 'Price dispute': 106018, 'Wrong item': 96746}\nprint(vital_few(r, 80))\nprint(vital_few(r, 40))\nprint(vital_few(r, 100))\nprint(vital_few({'a': 5, 'b': 5, 'c': 90}, 90))\nprint(vital_few({'a': 5, 'b': 5}, 50))\nprint(vital_few({}, 80))",
+            "starter": "# Write vital_few(counts, cut) below.\n",
+            "output": "['Expired', 'Damaged', 'Price dispute']\n['Expired']\n['Expired', 'Damaged', 'Price dispute', 'Wrong item']\n['c']\n['a']\n[]",
+            "must_have": [
+              "def vital_few",
+              "sorted"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

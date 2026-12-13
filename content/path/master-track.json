@@ -387,14 +387,10 @@
           "lesson": "powerbi-datamodel"
         },
         {
-          "planned": "bi-date-time-intel",
-          "side": "tech",
-          "summary": "the date dimension and time intelligence lab: year to date, same period last year, rolling averages."
+          "lesson": "bi-date-time-intel"
         },
         {
-          "planned": "bi-semantic-layer",
-          "side": "tech",
-          "summary": "every KPI defined once, in writing and in one measure, so two reports can never disagree."
+          "lesson": "bi-semantic-layer"
         },
         {
           "lesson": "powerbi-visuals"
@@ -409,9 +405,7 @@
           "lesson": "powerbi-rls"
         },
         {
-          "planned": "bi-postgres-refresh",
-          "side": "tech",
-          "summary": "Power BI on PostgreSQL, incremental refresh, scheduled refresh, a read-only reporting role."
+          "lesson": "bi-postgres-refresh"
         },
         {
           "lesson": "powerbi-performance"
@@ -420,9 +414,7 @@
           "lesson": "powerbi-publish"
         },
         {
-          "planned": "bi-decision-dashboard",
-          "side": "tech",
-          "summary": "a dashboard that answers four questions in order: what happened, why, where, what should management do."
+          "lesson": "bi-decision-dashboard"
         },
         {
           "lesson": "acc-costing"
@@ -489,14 +481,10 @@
           "lesson": "ml-error"
         },
         {
-          "planned": "an-practical-forecasting",
-          "side": "bridge",
-          "summary": "naive and seasonal baselines, moving averages, trend and seasonality, backtesting, error measures, stating the uncertainty. No machine learning needed."
+          "lesson": "an-practical-forecasting"
         },
         {
-          "planned": "an-root-cause-methods",
-          "side": "bridge",
-          "summary": "driver trees, five whys, Pareto, cohort analysis, variance bridges."
+          "lesson": "an-root-cause-methods"
         },
         {
           "lesson": "fin-statements"
@@ -618,19 +606,13 @@
           "lesson": "ml-rag"
         },
         {
-          "planned": "ai-analyst-toolkit",
-          "side": "tech",
-          "summary": "prompting for analysis, getting help with SQL, Python and DAX by describing the schema rather than sharing the data, asking AI to explain code you then rewrite yourself."
+          "lesson": "ai-analyst-toolkit"
         },
         {
-          "planned": "ai-verify-privacy",
-          "side": "tech",
-          "summary": "checking AI output against known answers, never sending patient, customer or personal data to an AI tool, Kenya Data Protection Act 2019, using approved tools only."
+          "lesson": "ai-verify-privacy"
         },
         {
-          "planned": "ai-reporting-automation",
-          "side": "tech",
-          "summary": "turning verified numbers into a draft narrative with a fixed template and a human sign-off."
+          "lesson": "ai-reporting-automation"
         },
         {
           "lesson": "de-llm-ops",

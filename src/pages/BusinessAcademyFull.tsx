@@ -7,6 +7,7 @@ import { useAuthStore, notify } from '../store'
 import InstructorPanel from '../components/ui/InstructorPanel'
 import LessonTheory from '../components/ui/LessonTheory'
 import LessonQuiz from '../components/ui/LessonQuiz'
+import { GradedPracticals, isGradedExercise } from './SqlAcademy'
 import { PageError } from '../components/ui/PageState'
 import { usePendingLesson } from '../hooks/usePendingLesson'
 import { reportApiError, aiFailureNote } from '../lib/apiError'
@@ -278,7 +279,8 @@ function BusinessLessonView({ lesson, exercises, onBack }: { lesson: any; exerci
           aside={showInstructor && <InstructorPanel context={{ type: 'lesson', lesson: lesson.title }} />}
           main={
         <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>
-          {exercises.length === 0 ? <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>No exercises yet.</p> : exercises.map((ex: any, i: number) => <WrittenExercise key={ex.id} exercise={ex} index={i+1} />)}
+          {exercises.length === 0 ? <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>No exercises yet.</p> : exercises.filter((ex: any) => !isGradedExercise(ex)).map((ex: any, i: number) => <WrittenExercise key={ex.id} exercise={ex} index={i+1} />)}
+          <GradedPracticals key={lesson.id} lessonId={lesson.id} />
         </div>
           } />
         } />

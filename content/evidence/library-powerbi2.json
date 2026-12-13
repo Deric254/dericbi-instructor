@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "note": "Cases and history for the Power BI academy, second set (date tables, one set of KPI definitions, PostgreSQL refresh, decision dashboards).",
+  "entries": [
+    {
+      "id": "case-pbi2-zune-leap-day-2008",
+      "kind": "case",
+      "title": "Zune 30, 31 December 2008: the 366th day of the year",
+      "text": "Ed Felten of Princeton's Center for Information Technology Policy (CITP) blog, writing on 12 January 2009, explains why the Zune 30 player froze. Its date code started at 1980 and looped: subtract 366 days for a leap year, otherwise 365, and add one to the year, while the number of days left was above 365. On 31 December 2008 the days counter was 10592 and the loop reached days = 366 in the leap year 2008. The leap-year branch only subtracted when days was greater than 366, so nothing changed, the loop never ended, and the player sat frozen. The article says the players were unusable until the following day, when the calculation went differently, and that the same problem would not come back until 31 December 2012.",
+      "takeaway": "Date logic fails at the edges: the 366th day, the year boundary, the missing day. A calendar built once, with every day listed and tested, is safer than date arithmetic repeated in every formula.",
+      "concepts": [
+        "data-types",
+        "debugging-method"
+      ],
+      "source": {
+        "publisher": "Princeton CITP Freedom to Tinker blog",
+        "title": "Debugging the Zune Blackout",
+        "url": "https://blog.citp.princeton.edu/2009/01/12/debugging-zune-blackout/"
+      },
+      "checked": "2026-12-13"
+    },
+    {
+      "id": "case-pbi2-ms-incremental-refresh",
+      "kind": "case",
+      "title": "Microsoft's documentation on incremental refresh: filter by date, reload only the recent part",
+      "text": "Microsoft Learn's incremental refresh overview says the table is filtered with two Power Query date/time parameters whose reserved, case-sensitive names are RangeStart and RangeEnd, and that they must be the date/time data type. For a relational source the filtered column is typically a date column of date/time or integer type. Its example filters use greater-than-or-equal on RangeStart and less-than on RangeEnd. The page says the filter should fold back to the source. In a pure import policy the engine might otherwise apply the filter locally, which requires retrieving all rows from the source and can make incremental refresh slow. The listed benefits include faster and more reliable refreshes, less memory and source load, and larger models that are not fully reloaded each time. It also says the column used to detect data changes should not be the column used to partition.",
+      "takeaway": "Reload only the recent slice, chosen by a date column on the source table, with a lower bound that is included and an upper bound that is excluded. Check that the filter reaches the database, or the saving disappears.",
+      "concepts": [
+        "scale-cost",
+        "client-server"
+      ],
+      "source": {
+        "publisher": "Microsoft Learn",
+        "title": "Incremental refresh and real-time data for semantic models in Power BI",
+        "url": "https://learn.microsoft.com/en-us/power-bi/connect-data/incremental-refresh-overview"
+      },
+      "checked": "2026-12-13"
+    },
+    {
+      "id": "case-pbi2-challenger-rogers-1986",
+      "kind": "case",
+      "title": "Challenger, 1986: the recommendation, the limit of the data, and the decision",
+      "text": "The Rogers Commission report, chapter V, describes the teleconference before the Challenger launch between engineers and managers at Thiokol and NASA. Thiokol's Roger Boisjoly presented charts on concerns with the field joint and on temperature, citing flight 51-C of January 1985 and flight 61-A of October 1985, which had blow-by at about room temperature. The engineers' conclusion, in Boisjoly's words, was that they should not fly outside their data base, which was 53 degrees. The report gives 26 degrees Fahrenheit as the temperature predicted at launch time. After NASA challenged the charts, a Thiokol manager said he could not recommend launch; a caucus planned for five minutes ran about 30 minutes; and another manager asked Lund to take off his engineering hat and put on his management hat. Thiokol's final position was then faxed.",
+      "takeaway": "A recommendation is strongest when it states what the data covers and where it stops, and who decides. The last question of a dashboard is the decision, and it needs that clarity before the meeting, not during it.",
+      "concepts": [
+        "kpi",
+        "compare-groups"
+      ],
+      "source": {
+        "publisher": "NASA History Office",
+        "title": "Report of the Presidential Commission on the Space Shuttle Challenger Accident, Chapter V: The Contributing Cause of the Accident",
+        "url": "https://www.nasa.gov/history/rogersrep/v1ch5.htm"
+      },
+      "checked": "2026-12-13"
+    }
+  ]
+}

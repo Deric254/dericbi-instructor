@@ -6,6 +6,7 @@ import { useAuthStore, notify } from '../store'
 import InstructorPanel from '../components/ui/InstructorPanel'
 import LessonTheory from '../components/ui/LessonTheory'
 import LessonQuiz from '../components/ui/LessonQuiz'
+import { GradedPracticals, isGradedExercise } from './SqlAcademy'
 import { PageError } from '../components/ui/PageState'
 import { preparePythonEditor, useEditorTheme } from '../lib/editorTheme'
 import { usePendingLesson } from '../hooks/usePendingLesson'
@@ -134,7 +135,9 @@ export function StatisticsAcademy() {
   )
 }
 
-function StatLessonView({ lesson, exercises, onBack }: { lesson: any; exercises: any[]; onBack: () => void }) {
+function StatLessonView({ lesson, exercises: allExercises, onBack }: { lesson: any; exercises: any[]; onBack: () => void }) {
+  // The graded SQL / Python practicals have their own panel under the quiz; this screen's editor keeps the original written and Python exercises.
+  const exercises = allExercises.filter((e: any) => !isGradedExercise(e))
   const { user } = useAuthStore()
   const [activeEx, setActiveEx] = useState(0)
   const [showInstructor, setShowInstructor] = useState(true)
@@ -168,6 +171,7 @@ function StatLessonView({ lesson, exercises, onBack }: { lesson: any; exercises:
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 16 }}>
           <LessonTheory markdown={lesson.theory_md} />
           <LessonQuiz quizJson={lesson.quiz} lessonId={lesson.id} accentColor="var(--stats-color)" />
+          <GradedPracticals key={lesson.id} lessonId={lesson.id} />
         </div>
         }
         second={

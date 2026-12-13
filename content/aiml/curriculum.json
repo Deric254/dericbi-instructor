@@ -1295,6 +1295,460 @@
         }
       ],
       "mastery_required": true
+    },
+    {
+      "id": "ai-analyst-toolkit",
+      "title": "The Analyst's AI Toolkit: Describe the Schema, Not the Data",
+      "description": "Ask an AI tool for help with SQL, Python and DAX by describing your tables, not sending your rows, and check and rewrite what it gives you.",
+      "level": "intermediate",
+      "prerequisites": [
+        "ml-rag"
+      ],
+      "estimated_min": 35,
+      "sort_order": 13,
+      "theory_md": "## Hook\nYou are stuck on a query. A chat assistant could help, and the quick way is to paste the table in. But that table might hold your customers, suppliers or patients. The better way is to tell the assistant what the tables look like, not what is in them.\n\nThe practice shop has 150 customers. Their names total 1,920 characters, about 480 tokens by the 4-characters rule from the language-model lesson. The line describing the table's shape, `shop_customers(customer_id, name, segment, town, joined_date)`, is 61 characters, about 15 tokens. The shape is enough; the names add only risk and cost.\n\n## Predict\nSuppose you send only the schema line instead of the 150 names. Will it be about 3 times, 30 times or 300 times smaller? And when an assistant gives you a query that runs without an error and returns five tidy rows, does that tell you the numbers are right?\n\n## Plain words\n**Give the assistant the shape of your data and the question. Keep the rows, and the judgement, to yourself.**\n\n- **Describe, do not paste.** A schema is table names, column names, and a line on any column whose meaning is not obvious (`payment_status` is 'paid' or 'credit'). It holds no customer or patient values. To show a layout, invent two or three rows.\n- **A prompt has parts:** the dialect (SQLite, DAX, pandas), the tables, the question, the rules and the shape of the answer. Fill the same template every time.\n- **Ask for an explanation, then rewrite it yourself.** Have the assistant explain the query line by line, close it, write the query in your own words and compare. If you cannot rewrite it, you cannot check it.\n- **A query that runs is not a query that is right.** Typical faults: the wrong table, a join that repeats rows, a column that does not mean what its name says. Test on a known answer.\n- **Run it safely:** read-only SELECT only. A person looks at anything that changes data.\n\nThe same habit works for Python and DAX. This app does not call any AI: the practicals work on prompt text and shop data, and you run the real tool on your own machine, in a tool your organisation approves.\n\n## Diagram\n```diagram\n{\"title\": \"Describe the shape, keep the rows\", \"nodes\": [{\"id\": \"q\", \"label\": \"Your question in plain words\", \"side\": \"business\"}, {\"id\": \"s\", \"label\": \"Schema: tables and columns only\", \"side\": \"bridge\"}, {\"id\": \"p\", \"label\": \"Prompt from a fixed template\", \"side\": \"bridge\"}, {\"id\": \"a\", \"label\": \"Assistant drafts a query\", \"side\": \"tech\"}, {\"id\": \"e\", \"label\": \"You explain it back, line by line\", \"side\": \"business\"}, {\"id\": \"r\", \"label\": \"You rewrite it yourself\", \"side\": \"business\"}, {\"id\": \"t\", \"label\": \"Run read-only on a known case\", \"side\": \"tech\"}, {\"id\": \"k\", \"label\": \"Compare with a number you know\", \"side\": \"business\"}], \"edges\": [[\"q\", \"p\"], [\"s\", \"p\"], [\"p\", \"a\"], [\"a\", \"e\"], [\"e\", \"r\"], [\"r\", \"t\"], [\"t\", \"k\"]]}\n```\n\n## Worked example\nThe question: revenue per category. A template turns it and the schema lines of `shop_sale_items` and `shop_products` into a prompt with no data in it (practical 1).\n\nSuppose the assistant suggested adding up `unit_price` in `shop_products` for each category. It runs and returns five rows, but that column is a price list: each product counts once, however much was sold. For Agrovet it gives 28,363. The right measure is quantity times the price charged, from the sale lines:\n\n```sql\nSELECT p.category, SUM(i.qty * i.unit_price) AS revenue\nFROM shop_sale_items i\nJOIN shop_products p ON p.product_id = i.product_id\nGROUP BY p.category\nORDER BY revenue DESC;\n```\n\nThat gives Agrovet 13,277,225, Hardware 6,365,694, Stationery 4,268,979, Pharmacy 4,149,932 and Groceries 3,462,519. Both rank the categories in the same order, so only comparing a figure with one you know catches the fault. You can read a schema with `pragma_table_info` (practical 3), and a gate can refuse anything but a single SELECT (practical 5).\n\n## Case\nA technology company learned the cost of pasting work into a chat tool.\n```evidence\ncase-aiml2-samsung-2023\n```\nThe report says staff entered source code and meeting content, and that Samsung had not confirmed the details when asked. For this lesson: send the shape, not the rows, and let the organisation decide which tools are allowed.\n\n## Bridge\n**Technology side:** Build the prompt from a template, read the schema from the database, check any suggested SQL is read-only, and test it on a case with a known answer. **Business side:** Decide which questions may go to an AI tool and with what content. The time you save is real only if someone can still explain the query and has compared one figure with a known number.\n\n## Try it\nDo the five practicals below: build a prompt from a schema, count what pasting customer names would send, read a schema line from the database, rewrite the revenue query, and gate a query as read-only.\n\n## Say it back\nExplain in two or three sentences why you describe the schema instead of pasting data, and what you do after an assistant gives you a query. Use your own words: the app checks that the right ideas are there.\n\n## Use it\nPick one question about your own data. Write the prompt from the template with schema and question only, inventing any sample rows. Run it in a tool your organisation approves, on your own machine (this app calls no AI). Then write the query yourself and compare one figure with a number you know.\n",
+      "quiz": [
+        {
+          "question": "What do you send an assistant so it can write a query without seeing your data?",
+          "options": [
+            "The whole customer table",
+            "The schema: table names, column names and the question",
+            "Your passwords",
+            "Last year's sales file"
+          ],
+          "correct_index": 1,
+          "explanation": "The shape of the data is enough to write a query; the rows add risk and no help."
+        },
+        {
+          "question": "The 150 customer names are about 480 tokens and the schema line about 15. What does that show?",
+          "options": [
+            "Names are free to send",
+            "The shape is far smaller to send than the rows, as well as safer",
+            "Tokens do not matter",
+            "The schema is longer"
+          ],
+          "correct_index": 1,
+          "explanation": "Describing the schema costs a fraction of pasting rows."
+        },
+        {
+          "question": "An assistant's query ran and returned five rows. What does that tell you?",
+          "options": [
+            "The numbers are right",
+            "Only that it ran: you still compare a figure with one you know",
+            "The join is correct",
+            "Nothing can be wrong"
+          ],
+          "correct_index": 1,
+          "explanation": "A query can run and still add up the wrong column."
+        },
+        {
+          "question": "Why rewrite a query yourself after the assistant explains it?",
+          "options": [
+            "To make it slower",
+            "If you cannot rewrite it, you cannot check it",
+            "Because assistants never explain",
+            "To hide the source"
+          ],
+          "correct_index": 1,
+          "explanation": "Rewriting shows you understand it well enough to spot faults."
+        },
+        {
+          "question": "Which queries should a gate let through to run without a person looking?",
+          "options": [
+            "Any statement",
+            "Only a single read-only SELECT (or WITH ... SELECT)",
+            "Anything with UPDATE",
+            "Anything with a semicolon"
+          ],
+          "correct_index": 1,
+          "explanation": "Anything that changes data needs a person to look first."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "ml-13-e1",
+          "title": "Write a Prompt From a Schema",
+          "prompt": "Write build_prompt(tables, question). `tables` is a dict of table name to a list of column names. Return exactly these lines joined by newlines: `Dialect: SQLite`, then `Tables:`, then one line per table in alphabetical order of table name written as `name(col1, col2)` with a comma and space between columns, then `Question: ` followed by the question, then `Rules: return one SELECT query and one sentence explaining it. You have no data, only this schema.` There is no newline at the very end.",
+          "hint_1": "Build a list of lines, add the table lines in sorted order, and join them with '\\n'.",
+          "hint_2": "Use sorted(tables) for the table names and ', '.join(columns) inside the brackets.",
+          "hint_3": "def build_prompt(tables, question):\n    lines = ['Dialect: SQLite', 'Tables:']\n    for name in sorted(tables):\n        lines.append(name + '(' + ', '.join(tables[name]) + ')')\n    lines.append('Question: ' + question)\n    lines.append('Rules: return one SELECT query and one sentence explaining it. You have no data, only this schema.')\n    return '\\n'.join(lines)",
+          "solution": "def build_prompt(tables, question):\n    lines = ['Dialect: SQLite', 'Tables:']\n    for name in sorted(tables):\n        lines.append(name + '(' + ', '.join(tables[name]) + ')')\n    lines.append('Question: ' + question)\n    lines.append('Rules: return one SELECT query and one sentence explaining it. You have no data, only this schema.')\n    return '\\n'.join(lines)",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(build_prompt({'shop_products': ['product_id', 'name', 'category']}, 'Which category has the most products?'))\nprint('---')\nprint(build_prompt({'b_two': ['x'], 'a_one': ['p', 'q']}, 'Count the rows.'))\nprint('---')\nprint(repr(build_prompt({}, 'Anything?')))",
+            "starter": "# Write build_prompt(tables, question) below.\n",
+            "output": "Dialect: SQLite\nTables:\nshop_products(product_id, name, category)\nQuestion: Which category has the most products?\nRules: return one SELECT query and one sentence explaining it. You have no data, only this schema.\n---\nDialect: SQLite\nTables:\na_one(p, q)\nb_two(x)\nQuestion: Count the rows.\nRules: return one SELECT query and one sentence explaining it. You have no data, only this schema.\n---\n'Dialect: SQLite\\nTables:\\nQuestion: Anything?\\nRules: return one SELECT query and one sentence explaining it. You have no data, only this schema.'",
+            "must_have": [
+              "def build_prompt",
+              "return"
+            ]
+          }
+        },
+        {
+          "id": "ml-13-e2",
+          "title": "What Pasting Customers Would Send",
+          "prompt": "Pasting the customer list into a chat tool would send the names of every customer. Return two columns: rows_pasted (the number of customers in shop_customers) and name_tokens (the characters in all customer names divided by 4.0, rounded to 0 decimals, as in the language-model lesson).",
+          "hint_1": "COUNT(*) gives the rows. SUM(LENGTH(name)) gives the characters.",
+          "hint_2": "SELECT COUNT(*) AS rows_pasted, ROUND(SUM(LENGTH(name)) / 4.0) AS name_tokens FROM shop_customers",
+          "hint_3": "SELECT COUNT(*) AS rows_pasted, ROUND(SUM(LENGTH(name)) / 4.0) AS name_tokens FROM shop_customers",
+          "solution": "SELECT COUNT(*) AS rows_pasted, ROUND(SUM(LENGTH(name)) / 4.0) AS name_tokens FROM shop_customers",
+          "evaluation_mode": "exact",
+          "points": 10,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-13-e3",
+          "title": "Read the Schema From the Database",
+          "prompt": "Do not type the schema from memory. Return one column called schema_line: the text shop_customers( then the column names of shop_customers in table order separated by a comma and a space, then ). Use the table function pragma_table_info('shop_customers'), which has one row per column with the column name in `name`.",
+          "hint_1": "group_concat(name, ', ') joins the column names. Join the pieces with ||.",
+          "hint_2": "SELECT 'shop_customers(' || group_concat(name, ', ') || ')' AS schema_line FROM pragma_table_info('shop_customers')",
+          "hint_3": "SELECT 'shop_customers(' || group_concat(name, ', ') || ')' AS schema_line FROM pragma_table_info('shop_customers')",
+          "solution": "SELECT 'shop_customers(' || group_concat(name, ', ') || ')' AS schema_line FROM pragma_table_info('shop_customers')",
+          "evaluation_mode": "exact",
+          "points": 15,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-13-e4",
+          "title": "Rewrite the Answer Yourself",
+          "prompt": "Suppose an assistant suggested: to find revenue per category, add up unit_price in shop_products for each category. That adds up a price list, not sales. Write the query yourself: for each category return category and revenue, the sum of qty * unit_price in shop_sale_items joined to shop_products, ordered by revenue from highest to lowest.",
+          "hint_1": "Join shop_sale_items to shop_products on product_id. Multiply qty by the unit_price in shop_sale_items, then group by category.",
+          "hint_2": "SELECT p.category, SUM(i.qty * i.unit_price) AS revenue FROM shop_sale_items i JOIN shop_products p ON p.product_id = i.product_id GROUP BY p.category ORDER BY revenue DESC",
+          "hint_3": "SELECT p.category, SUM(i.qty * i.unit_price) AS revenue FROM shop_sale_items i JOIN shop_products p ON p.product_id = i.product_id GROUP BY p.category ORDER BY revenue DESC",
+          "solution": "SELECT p.category, SUM(i.qty * i.unit_price) AS revenue FROM shop_sale_items i JOIN shop_products p ON p.product_id = i.product_id GROUP BY p.category ORDER BY revenue DESC",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-13-e5",
+          "title": "Gate Before You Run",
+          "prompt": "Write safe_to_run(sql). Return True only if the text is a single read-only statement: after stripping spaces it starts with SELECT or WITH (any case), it has no semicolon except one at the very end, and it contains none of these words anywhere, in any case: insert, update, delete, drop, alter, create, replace, attach, pragma, truncate. Otherwise return False. (Being strict is the point: a False means a person looks at the query first.)",
+          "hint_1": "Strip the text, lower-case it, and check each rule in turn. re.search with \\b around the words finds whole words only.",
+          "hint_2": "Remove one trailing ';' first, then reject any ';' left. Use re.search(r'\\b(insert|update|...)\\b', text).",
+          "hint_3": "import re\n\ndef safe_to_run(sql):\n    s = sql.strip().lower()\n    if s.endswith(';'):\n        s = s[:-1]\n    if ';' in s:\n        return False\n    if not (s.startswith('select') or s.startswith('with')):\n        return False\n    return not re.search(r'\\b(insert|update|delete|drop|alter|create|replace|attach|pragma|truncate)\\b', s)",
+          "solution": "import re\n\ndef safe_to_run(sql):\n    s = sql.strip().lower()\n    if s.endswith(';'):\n        s = s[:-1]\n    if ';' in s:\n        return False\n    if not (s.startswith('select') or s.startswith('with')):\n        return False\n    return not re.search(r'\\b(insert|update|delete|drop|alter|create|replace|attach|pragma|truncate)\\b', s)",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(safe_to_run('SELECT name FROM shop_products;'))\nprint(safe_to_run('  with t AS (SELECT 1 AS x) SELECT x FROM t  '))\nprint(safe_to_run('SELECT 1; DROP TABLE shop_sales'))\nprint(safe_to_run('UPDATE shop_products SET unit_price = 1'))\nprint(safe_to_run('delete from shop_sales'))\nprint(safe_to_run('SELECT * FROM shop_sales WHERE note = \\'please drop\\''))\nprint(safe_to_run(''))\nprint(safe_to_run('PRAGMA table_info(shop_sales)'))",
+            "starter": "# Write safe_to_run(sql) below.\n",
+            "output": "True\nTrue\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse",
+            "must_have": [
+              "def safe_to_run",
+              "return"
+            ]
+          }
+        }
+      ],
+      "mastery_required": true
+    },
+    {
+      "id": "ai-verify-privacy",
+      "title": "Verify AI Output and Protect Personal Data",
+      "description": "Check an AI tool against answers you computed yourself, and keep personal data out of it.",
+      "level": "intermediate",
+      "prerequisites": [
+        "ai-analyst-toolkit"
+      ],
+      "estimated_min": 35,
+      "sort_order": 14,
+      "theory_md": "## Hook\nTwo things can go wrong when a team starts using an AI tool. It gives a confident number that is wrong, or someone pastes a list of patients or customers, with phone numbers, into a tool nobody approved. The first costs a bad decision. The second can cost people's trust and a regulator's attention. The defence is a habit: know the right answer before you ask, and keep personal data out of the tool.\n\n## Predict\nYou remove the phone numbers and emails from a customer list but keep names and towns. Is the list now anonymous: yes, partly or no? And if you ask an assistant the same question ten times and get the same answer ten times, does that make the answer correct?\n\n## Plain words\n**Check the output against answers you already trust, and keep personal data out of the tool.**\n\n**Checking output**\n- **Ground truth:** an answer you computed yourself, for example with a SQL query. Write questions and true answers first, like the evaluation set in the retrieval lesson.\n- **Tolerance:** how far from the truth still counts, chosen before you look (1 percent for money).\n- **Pass mark:** how many must be right before you rely on the tool for that kind of question. A missing answer is wrong.\n- **The same answer ten times is not proof.** A tool can repeat a mistake. A good score covers only what you tested.\n\n**Personal data**\n- **Personal data** is information about an identifiable person: name, phone, email, ID number, photo, a patient or loan record. Pasting it into an outside tool shares it with that tool's owner. Send the schema, totals or invented examples instead.\n- **Masking** hides what a pattern can find (phones, emails). Names, towns and rare combinations still point at a person, so masked data is not anonymous.\n- **Small groups identify.** One Wholesale customer in Kisumu is that customer. Share only groups of at least 5 (a rule of thumb your organisation sets, not from the law).\n- **Approved tools only,** with a named person who decides what may go in. Kenya's Data Protection Act 2019 covers personal data and the Office of the Data Protection Commissioner (ODPC) enforces it. This is not legal advice: for health, SACCO or school data, read the Act and ask a data protection officer or lawyer.\n\nThis app calls no AI: you run the real tool on your own machine.\n\n## Diagram\n```diagram\n{\"title\": \"Two gates before and after the tool\", \"nodes\": [{\"id\": \"d\", \"label\": \"Your data stays in your system\", \"side\": \"business\"}, {\"id\": \"m\", \"label\": \"Schema, totals or invented rows only\", \"side\": \"bridge\"}, {\"id\": \"t\", \"label\": \"Approved AI tool, run by you\", \"side\": \"tech\"}, {\"id\": \"o\", \"label\": \"Its answer\", \"side\": \"tech\"}, {\"id\": \"g\", \"label\": \"Ground truth from your own query\", \"side\": \"business\"}, {\"id\": \"c\", \"label\": \"Compare within a set tolerance\", \"side\": \"bridge\"}, {\"id\": \"p\", \"label\": \"Pass mark met: use it\", \"side\": \"business\"}, {\"id\": \"x\", \"label\": \"Failed: do not rely on it\", \"side\": \"business\"}], \"edges\": [[\"d\", \"m\"], [\"m\", \"t\"], [\"t\", \"o\"], [\"o\", \"c\"], [\"g\", \"c\"], [\"c\", \"p\"], [\"c\", \"x\"]]}\n```\n\n## Worked example\n**Check a claim.** Suppose an assistant told you total 2025 sales were 33,000,000. A query on `shop_sales` gives 2,046 sales totalling 31,524,349. The claim is 1,475,651 too high, 4.7 percent of the real total, so it fails a 1 percent tolerance (practical 2).\n\n**Score a small test.** Suppose three true answers are sales 2,046, customers 150, products 40, and an assistant answers 2,046, 150 and 45. Two of three are correct, and you see where it fails (practical 1).\n\n**Mask before you paste.** A pattern turns `Call Wanjiru on 0712 345 678` into `Call Wanjiru on [PHONE]`. The name remains, so it is not anonymous (practical 3).\n\n**Hold back small groups.** The 150 customers fall into 17 segment-and-town groups. Nine have at least 5 customers. The other eight, such as the one Wholesale customer in Kisumu, are held back (practical 4):\n\n```sql\nSELECT segment, town, COUNT(*) AS customers\nFROM shop_customers\nGROUP BY segment, town\nHAVING COUNT(*) >= 5;\n```\n\n## Case\nKenya's data protection regulator has issued penalties under the Act.\n```evidence\ncase-aiml2-oppo-odpc-2022\n```\nThe notice is about a photo in a social media post, not an AI tool, and the penalty was for not complying with an enforcement notice. It shows the ODPC acts on complaints about personal data. An AI tool is one more place it can leave.\n\n## Bridge\n**Technology side:** Keep questions with true answers from your own queries, score the tool with a tolerance chosen first, and keep personal data from leaving your system. **Business side:** Name who approves tools and who answers for the data, and write down the pass mark for each kind of question. A tool that cannot meet it is not used for that job.\n\n## Try it\nDo the four practicals below. They score an AI's answers against known truths, compute the truth for one claim from the shop data, mask phone numbers and emails in text, and list only the customer groups that are large enough to share.\n\n## Say it back\nExplain in two or three sentences how you would check an AI tool's numbers and what you would keep out of it. Use your own words: the app checks that the right ideas are there.\n\n## Use it\nWrite five questions about your work whose true answers you can compute, with a tolerance for each. Run an approved tool on your own machine with schema or invented examples only, and score it. Ask who approves tools where you work.\n",
+      "quiz": [
+        {
+          "question": "What is ground truth for checking an AI answer?",
+          "options": [
+            "The AI's own answer repeated",
+            "An answer you computed yourself from your data",
+            "A longer answer",
+            "The most confident answer"
+          ],
+          "correct_index": 1,
+          "explanation": "You compare the tool with answers you trust."
+        },
+        {
+          "question": "An assistant says total sales were 33,000,000. The real total is 31,524,349. With a 1 percent tolerance, is it correct?",
+          "options": [
+            "Yes",
+            "No: it is 4.7 percent too high",
+            "Only on credit sales",
+            "Cannot be known"
+          ],
+          "correct_index": 1,
+          "explanation": "The gap is 1,475,651, about 4.7 percent of the real total."
+        },
+        {
+          "question": "You mask phone numbers and emails but leave names and towns. Is the list anonymous?",
+          "options": [
+            "Yes",
+            "No: names and towns still point at people",
+            "Yes if it is short",
+            "Yes if you add a date"
+          ],
+          "correct_index": 1,
+          "explanation": "Masking hides what a pattern finds, not who the person is."
+        },
+        {
+          "question": "Why share only groups of at least 5 customers?",
+          "options": [
+            "Small groups can point at one person",
+            "Large groups are slower",
+            "SQL requires it",
+            "Five is a legal number"
+          ],
+          "correct_index": 0,
+          "explanation": "A group of one is that person. The 5 is a rule of thumb your organisation sets."
+        },
+        {
+          "question": "The tool gave the same answer ten times. What does that prove?",
+          "options": [
+            "It is correct",
+            "Only that it is consistent: it can repeat a mistake",
+            "It is approved",
+            "It is private"
+          ],
+          "correct_index": 1,
+          "explanation": "Only comparison with the truth shows correctness."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "ml-14-e1",
+          "title": "Grade an AI Against Known Answers",
+          "prompt": "You hold the true answers for a few questions. Write check_answers(truth, ai, tol=0.01). Both are dicts of question id to number. An answer is correct when it is present in `ai` and abs(ai - truth) <= tol * abs(truth) (when the truth is 0 the answer must equal 0). Return a dict with `correct` (how many), `total` (how many questions are in truth) and `wrong` (a sorted list of the ids that are wrong or missing). Extra ids in `ai` are ignored.",
+          "hint_1": "Loop over truth. A missing id is wrong. Keep a list of wrong ids and sort it at the end.",
+          "hint_2": "For each question: if the id is not in ai it is wrong, otherwise compare with tol * abs(truth value).",
+          "hint_3": "def check_answers(truth, ai, tol=0.01):\n    wrong = []\n    for q, t in truth.items():\n        if q not in ai or abs(ai[q] - t) > tol * abs(t):\n            wrong.append(q)\n    return {'correct': len(truth) - len(wrong), 'total': len(truth), 'wrong': sorted(wrong)}",
+          "solution": "def check_answers(truth, ai, tol=0.01):\n    wrong = []\n    for q, t in truth.items():\n        if q not in ai or abs(ai[q] - t) > tol * abs(t):\n            wrong.append(q)\n    return {'correct': len(truth) - len(wrong), 'total': len(truth), 'wrong': sorted(wrong)}",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "r = check_answers({'q1': 100, 'q2': 50, 'q3': 0}, {'q1': 100.5, 'q2': 60, 'q3': 0, 'extra': 9})\nprint(r['correct'], r['total'], r['wrong'])\nr = check_answers({'a': 200, 'b': 10}, {'a': 197})\nprint(r['correct'], r['total'], r['wrong'])\nr = check_answers({'a': 200, 'b': 10}, {'a': 197}, tol=0.02)\nprint(r['correct'], r['total'], r['wrong'])\nr = check_answers({'z': 0}, {'z': 0.5})\nprint(r['correct'], r['total'], r['wrong'])",
+            "starter": "# Write check_answers(truth, ai, tol=0.01) below.\n",
+            "output": "2 3 ['q2']\n0 2 ['a', 'b']\n1 2 ['b']\n0 1 ['z']",
+            "must_have": [
+              "def check_answers",
+              "return"
+            ]
+          }
+        },
+        {
+          "id": "ml-14-e2",
+          "title": "The Known Answer for a Claim",
+          "prompt": "Suppose an assistant told you total sales in 2025 were 33,000,000. Work out the truth from shop_sales. Return three columns: sales (the number of sales), total_sales (the sum of total, rounded to 0 decimals) and verdict: 'wrong' when 33,000,000 differs from the real total by more than 1 percent of the real total, otherwise 'ok'.",
+          "hint_1": "Use COUNT(*) and SUM(total). For the verdict use CASE WHEN ABS(33000000 - SUM(total)) > 0.01 * SUM(total) THEN 'wrong' ELSE 'ok' END.",
+          "hint_2": "SELECT COUNT(*) AS sales, ROUND(SUM(total)) AS total_sales, CASE WHEN ABS(33000000 - SUM(total)) > 0.01 * SUM(total) THEN 'wrong' ELSE 'ok' END AS verdict FROM shop_sales",
+          "hint_3": "SELECT COUNT(*) AS sales, ROUND(SUM(total)) AS total_sales, CASE WHEN ABS(33000000 - SUM(total)) > 0.01 * SUM(total) THEN 'wrong' ELSE 'ok' END AS verdict FROM shop_sales",
+          "solution": "SELECT COUNT(*) AS sales, ROUND(SUM(total)) AS total_sales, CASE WHEN ABS(33000000 - SUM(total)) > 0.01 * SUM(total) THEN 'wrong' ELSE 'ok' END AS verdict FROM shop_sales",
+          "evaluation_mode": "exact",
+          "points": 15,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-14-e3",
+          "title": "Mask Contacts Before You Paste",
+          "prompt": "Write mask_contacts(text). Replace every email address with [EMAIL] and every Kenyan phone number with [PHONE], and change nothing else. An email is characters from letters, digits, dot, plus, hyphen or underscore, then @, then a domain with at least one dot. A phone number starts with 0, 254 or +254, then 7 or 1, then 8 more digits, which may be split by single spaces or hyphens (for example 0712 345 678, 0112345678, +254 712 345 678, +254-722-111-222). Names stay: a pattern cannot find them, so masking is not the same as anonymising.",
+          "hint_1": "Use the re module. Replace emails first, then phones. Allow an optional space or hyphen between the digit groups.",
+          "hint_2": "Phone pattern: (?:\\+?254|0)[\\s-]?[17]\\d{2}[\\s-]?\\d{3}[\\s-]?\\d{3}. Email pattern: [\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+",
+          "hint_3": "import re\n\ndef mask_contacts(text):\n    text = re.sub(r'[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+', '[EMAIL]', text)\n    return re.sub(r'(?:\\+?254|0)[\\s-]?[17]\\d{2}[\\s-]?\\d{3}[\\s-]?\\d{3}', '[PHONE]', text)",
+          "solution": "import re\n\ndef mask_contacts(text):\n    text = re.sub(r'[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+', '[EMAIL]', text)\n    return re.sub(r'(?:\\+?254|0)[\\s-]?[17]\\d{2}[\\s-]?\\d{3}[\\s-]?\\d{3}', '[PHONE]', text)",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(mask_contacts('Call Wanjiru on 0712 345 678 or +254-722-111-222.'))\nprint(mask_contacts('Mail wanjiru.k@example.co.ke, phone 0112345678.'))\nprint(mask_contacts('Invoice 20250114 for 5000 shillings, +254 733 444 555'))\nprint(mask_contacts('Nothing to hide here'))",
+            "starter": "# Write mask_contacts(text) below.\n",
+            "output": "Call Wanjiru on [PHONE] or [PHONE].\nMail [EMAIL], phone [PHONE].\nInvoice 20250114 for 5000 shillings, [PHONE]\nNothing to hide here",
+            "must_have": [
+              "def mask_contacts",
+              "return"
+            ]
+          }
+        },
+        {
+          "id": "ml-14-e4",
+          "title": "Share Only Groups That Cannot Point to a Person",
+          "prompt": "A table is safer to share when every group has several people in it. For the customers, return segment, town and customers (the number of customers) for only those segment-and-town groups that have at least 5 customers. Order by customers from highest to lowest, then segment, then town.",
+          "hint_1": "Group by segment and town. Filter the groups with HAVING COUNT(*) >= 5.",
+          "hint_2": "SELECT segment, town, COUNT(*) AS customers FROM shop_customers GROUP BY segment, town HAVING COUNT(*) >= 5 ORDER BY customers DESC, segment, town",
+          "hint_3": "SELECT segment, town, COUNT(*) AS customers FROM shop_customers GROUP BY segment, town HAVING COUNT(*) >= 5 ORDER BY customers DESC, segment, town",
+          "solution": "SELECT segment, town, COUNT(*) AS customers FROM shop_customers GROUP BY segment, town HAVING COUNT(*) >= 5 ORDER BY customers DESC, segment, town",
+          "evaluation_mode": "exact",
+          "points": 15,
+          "exercise_type": "sql_query"
+        }
+      ],
+      "mastery_required": true
+    },
+    {
+      "id": "ai-reporting-automation",
+      "title": "From Verified Numbers to a Draft Report",
+      "description": "Fill a fixed template from query results, check every number in the text, and keep a named person's sign-off.",
+      "level": "intermediate",
+      "prerequisites": [
+        "ai-verify-privacy"
+      ],
+      "estimated_min": 35,
+      "sort_order": 15,
+      "theory_md": "## Hook\nEvery Monday someone writes the same report. The numbers take ten minutes to pull and the sentences around them take an hour. People hope to hand that part to an AI tool.\n\nYou can automate most of it without trusting a model with a single number: the numbers come from a query, the sentences from a fixed template, a program checks no new number slipped in, and a named person signs it.\n\n## Predict\nOur verified numbers say fourth-quarter sales were 13.8 percent above the third quarter. A smoother rewrite from an AI tool says sales rose \"about 15 percent\". Is it safe to send as it is: yes, no, or only after a check? And may the person who wrote the draft also be the one who signs it off?\n\n## Plain words\n**Numbers come from queries, wording comes from a template, and a person signs.**\n\n1. **Verified numbers.** Run the queries. Their results are the only numbers the report may contain.\n2. **A fixed template with slots.** `<period>: <sales> sales worth KES <total>. Credit was <credit_pct>% of sales.` Code fills the slots. Same shape every week.\n3. **Optional polish.** A model may reword the draft. It may not add a figure, a cause or a promise. You run it on your own machine (this app calls no AI); steps 1 and 2 need none.\n4. **An automatic check.** Pull every number out of the final text and compare it with the verified list. Any number not on the list stops the report.\n5. **Human sign-off.** A named reviewer, not the author, reads it against the numbers. Until then it is marked DRAFT.\n6. **A record.** Keep the numbers, the text and the reviewer's name, so you can answer questions later.\n\nThe check catches a number that was not verified. It cannot catch a wrong cause (\"sales rose because of the new shelf\") or a missing caveat: that is what the reviewer is for. Automation removes the typing, not the responsibility. Whoever sends the report answers for it, whatever drafted it. A pattern that finds numbers must skip the 4 in Q4 and treat 8,772,951 as one number.\n\n## Diagram\n```diagram\n{\"title\": \"From verified numbers to a signed report\", \"nodes\": [{\"id\": \"n\", \"label\": \"Queries give the verified numbers\", \"side\": \"tech\"}, {\"id\": \"t\", \"label\": \"Fixed template filled by code\", \"side\": \"tech\"}, {\"id\": \"d\", \"label\": \"Draft marked DRAFT\", \"side\": \"bridge\"}, {\"id\": \"m\", \"label\": \"Optional model polish of wording\", \"side\": \"tech\"}, {\"id\": \"c\", \"label\": \"Check: every number is on the list\", \"side\": \"bridge\"}, {\"id\": \"r\", \"label\": \"Named reviewer reads and signs\", \"side\": \"business\"}, {\"id\": \"s\", \"label\": \"Send and keep the record\", \"side\": \"business\"}, {\"id\": \"h\", \"label\": \"Hold: fix and check again\", \"side\": \"business\"}], \"edges\": [[\"n\", \"t\"], [\"t\", \"d\"], [\"d\", \"m\"], [\"m\", \"c\"], [\"d\", \"c\"], [\"c\", \"r\"], [\"c\", \"h\"], [\"r\", \"s\"], [\"r\", \"h\"]]}\n```\n\n## Worked example\nFourth quarter 2025: 558 sales, total 8,772,951, credit share 24.9 percent. The third quarter total is 7,706,020, so the fourth is 13.8 percent higher.\n\n```sql\nSELECT COUNT(*) AS sales, ROUND(SUM(total)) AS total_sales,\n       ROUND(100.0 * SUM(payment_status = 'credit') / COUNT(*), 1) AS credit_pct\nFROM shop_sales\nWHERE sale_date BETWEEN '2025-10-01' AND '2025-12-31';\n```\n\nThe template turns them into: `Q4 2025: 558 sales worth KES 8,772,951. Credit was 24.9% of sales.` followed by `DRAFT - needs sign-off.` (practical 3).\n\nSuppose a model smoothed it into: `Q4 2025 was strong: 558 sales worth KES 8,772,951, up about 15% on Q3. Credit was 24.9%.` The verified list is 2025, 558, 8,772,951, 24.9 and 13.8. The check finds the number 15, which is not on the list, and stops the report (practical 4). The real figure is 13.8. Practical 2 computes it from the data.\n\nLast, the gate: if the reviewer is missing, is the author, or any number is unverified, the report is held (practical 5). A model that turns 13.8 into 15 is not lying, it is writing a pleasant sentence, which is why the check is a program and not a reread by the tired author.\n\n## Case\nA tribunal decided who answers for what an automated system tells people.\n```evidence\ncase-aiml2-air-canada-2024\n```\nThe tribunal rejected the idea that the chatbot was a separate party and held the company responsible for its website's information. For this lesson: once a sentence leaves your organisation you own it, so a named person signs what an automated step drafted.\n\n## Bridge\n**Technology side:** Fill a fixed template from query results, compare every number in the final text with the verified list, and hold anything that fails the check or has no independent reviewer. **Business side:** Decide who signs which reports and what happens when one is held. The time saved is the typing; the responsibility stays with a person.\n\n## Try it\nDo the five practicals below: pull the fourth-quarter numbers and the change from the third quarter, fill the template, find unverified numbers, and apply the sign-off gate.\n\n## Say it back\nExplain in two or three sentences how you would turn verified numbers into a draft report and who must sign before it is sent. Use your own words: the app checks that the right ideas are there.\n\n## Use it\nTake one report you write every week. Mark each sentence as a number from a query or as wording. Write the template with slots for the numbers, and name the person who signs. If you try an AI tool to polish the wording, run it on your own machine and run the number check on the result before it goes anywhere.\n",
+      "quiz": [
+        {
+          "question": "Where may the numbers in an automated report come from?",
+          "options": [
+            "The model's wording",
+            "Queries whose results form the verified list",
+            "Memory of last month",
+            "Whatever sounds right"
+          ],
+          "correct_index": 1,
+          "explanation": "The verified list is the only source of numbers."
+        },
+        {
+          "question": "A rewrite says sales rose about 15 percent but the verified change is 13.8 percent. What should the check do?",
+          "options": [
+            "Pass it",
+            "Flag 15 as an unverified number and hold the report",
+            "Round 13.8 up",
+            "Ignore percentages"
+          ],
+          "correct_index": 1,
+          "explanation": "A number not on the verified list stops the report."
+        },
+        {
+          "question": "What can the number check NOT catch?",
+          "options": [
+            "A number that was not verified",
+            "A wrong cause or a missing caveat",
+            "A missing comma",
+            "A new figure"
+          ],
+          "correct_index": 1,
+          "explanation": "A reviewer reads for causes and caveats."
+        },
+        {
+          "question": "Who may sign off a report?",
+          "options": [
+            "The author",
+            "A named reviewer who is not the author",
+            "The AI tool",
+            "Nobody if the numbers match"
+          ],
+          "correct_index": 1,
+          "explanation": "Independent sign-off is the gate."
+        },
+        {
+          "question": "After a chatbot's wrong answer, a tribunal held the company responsible. What follows for your reports?",
+          "options": [
+            "The tool is to blame",
+            "Whoever sends it answers for it, so a person signs",
+            "Drafts need no check",
+            "Only large firms are affected"
+          ],
+          "correct_index": 1,
+          "explanation": "Once it leaves your organisation, you own it."
+        }
+      ],
+      "exercises": [
+        {
+          "id": "ml-15-e1",
+          "title": "The Verified Numbers for the Fourth Quarter",
+          "prompt": "The report is about the fourth quarter of 2025 (sale_date from 2025-10-01 to 2025-12-31). Return one row with sales (the number of sales), total_sales (the sum of total, rounded to 0 decimals) and credit_pct (the percentage of those sales with payment_status 'credit', rounded to 1 decimal).",
+          "hint_1": "Filter shop_sales on the dates, then COUNT(*), SUM(total) and 100.0 * SUM(payment_status = 'credit') / COUNT(*).",
+          "hint_2": "SELECT COUNT(*) AS sales, ROUND(SUM(total)) AS total_sales, ROUND(100.0 * SUM(payment_status = 'credit') / COUNT(*), 1) AS credit_pct FROM shop_sales WHERE sale_date BETWEEN '2025-10-01' AND '2025-12-31'",
+          "hint_3": "SELECT COUNT(*) AS sales, ROUND(SUM(total)) AS total_sales, ROUND(100.0 * SUM(payment_status = 'credit') / COUNT(*), 1) AS credit_pct FROM shop_sales WHERE sale_date BETWEEN '2025-10-01' AND '2025-12-31'",
+          "solution": "SELECT COUNT(*) AS sales, ROUND(SUM(total)) AS total_sales, ROUND(100.0 * SUM(payment_status = 'credit') / COUNT(*), 1) AS credit_pct FROM shop_sales WHERE sale_date BETWEEN '2025-10-01' AND '2025-12-31'",
+          "evaluation_mode": "exact",
+          "points": 15,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-15-e2",
+          "title": "The Change Against the Quarter Before",
+          "prompt": "A narrative needs a comparison. Return one row with q3_total and q4_total (the sum of total for July to September and for October to December 2025, each rounded to 0 decimals) and change_pct, the change from the third to the fourth quarter as a percentage of the third, rounded to 1 decimal.",
+          "hint_1": "Use SUM(CASE WHEN sale_date BETWEEN ... THEN total END) for each quarter, then compute the change from the unrounded sums.",
+          "hint_2": "SELECT ROUND(q3) AS q3_total, ROUND(q4) AS q4_total, ROUND(100.0 * (q4 - q3) / q3, 1) AS change_pct FROM (SELECT SUM(CASE WHEN sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN total END) AS q3, SUM(CASE WHEN sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN total END) AS q4 FROM shop_sales)",
+          "hint_3": "SELECT ROUND(q3) AS q3_total, ROUND(q4) AS q4_total, ROUND(100.0 * (q4 - q3) / q3, 1) AS change_pct FROM (SELECT SUM(CASE WHEN sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN total END) AS q3, SUM(CASE WHEN sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN total END) AS q4 FROM shop_sales)",
+          "solution": "SELECT ROUND(q3) AS q3_total, ROUND(q4) AS q4_total, ROUND(100.0 * (q4 - q3) / q3, 1) AS change_pct FROM (SELECT SUM(CASE WHEN sale_date BETWEEN '2025-07-01' AND '2025-09-30' THEN total END) AS q3, SUM(CASE WHEN sale_date BETWEEN '2025-10-01' AND '2025-12-31' THEN total END) AS q4 FROM shop_sales)",
+          "evaluation_mode": "exact",
+          "points": 20,
+          "exercise_type": "sql_query"
+        },
+        {
+          "id": "ml-15-e3",
+          "title": "Fill the Fixed Template",
+          "prompt": "Write draft_report(period, sales, total, credit_pct). Return exactly two lines joined by a newline: `<period>: <sales> sales worth KES <total>. Credit was <credit_pct>% of sales.` and `DRAFT - needs sign-off.` Write sales and total with thousands separators (commas), and credit_pct with exactly one decimal place. Example for period 'Q4 2025', 1,234 sales, total 5,000,000 and credit 25.0: `Q4 2025: 1,234 sales worth KES 5,000,000. Credit was 25.0% of sales.`",
+          "hint_1": "An f-string can format numbers: f'{n:,}' adds commas and f'{x:.1f}' keeps one decimal.",
+          "hint_2": "Build the first line with an f-string and join it with the second line using '\\n'.",
+          "hint_3": "def draft_report(period, sales, total, credit_pct):\n    first = f'{period}: {sales:,} sales worth KES {total:,}. Credit was {credit_pct:.1f}% of sales.'\n    return first + '\\n' + 'DRAFT - needs sign-off.'",
+          "solution": "def draft_report(period, sales, total, credit_pct):\n    first = f'{period}: {sales:,} sales worth KES {total:,}. Credit was {credit_pct:.1f}% of sales.'\n    return first + '\\n' + 'DRAFT - needs sign-off.'",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(draft_report('Q4 2025', 1234, 5000000, 25))\nprint('---')\nprint(draft_report('Q1 2026', 9, 1200, 3.456))\nprint('---')\nprint(draft_report('Week 5', 1000000, 25, 0))",
+            "starter": "# Write draft_report(period, sales, total, credit_pct) below.\n",
+            "output": "Q4 2025: 1,234 sales worth KES 5,000,000. Credit was 25.0% of sales.\nDRAFT - needs sign-off.\n---\nQ1 2026: 9 sales worth KES 1,200. Credit was 3.5% of sales.\nDRAFT - needs sign-off.\n---\nWeek 5: 1,000,000 sales worth KES 25. Credit was 0.0% of sales.\nDRAFT - needs sign-off.",
+            "must_have": [
+              "def draft_report",
+              "return"
+            ]
+          }
+        },
+        {
+          "id": "ml-15-e4",
+          "title": "Find the Numbers Nobody Verified",
+          "prompt": "A model rewrote your draft in smoother words. Write unverified_numbers(text, allowed). Find every number in the text (digits, optionally with comma thousands separators and a decimal part, and not part of a word such as the 4 in Q4). Remove the commas, and return a sorted list (by numeric value, no duplicates) of those number strings whose value is not equal to any value in `allowed`, a list of numbers. An empty list means every number was verified.",
+          "hint_1": "re.findall(r'(?<![\\w.])\\d+(?:,\\d{3})*(?:\\.\\d+)?', text) finds the numbers. Compare float(x) with the allowed values.",
+          "hint_2": "Strip commas with replace(',', ''), keep a set of the unverified strings, and sort with key=float.",
+          "hint_3": "import re\n\ndef unverified_numbers(text, allowed):\n    ok = {float(a) for a in allowed}\n    found = {m.replace(',', '') for m in re.findall(r'(?<![\\w.])\\d+(?:,\\d{3})*(?:\\.\\d+)?', text)}\n    return sorted((n for n in found if float(n) not in ok), key=float)",
+          "solution": "import re\n\ndef unverified_numbers(text, allowed):\n    ok = {float(a) for a in allowed}\n    found = {m.replace(',', '') for m in re.findall(r'(?<![\\w.])\\d+(?:,\\d{3})*(?:\\.\\d+)?', text)}\n    return sorted((n for n in found if float(n) not in ok), key=float)",
+          "evaluation_mode": "python_output",
+          "points": 25,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(unverified_numbers('Q4 2025: 558 sales worth KES 8,772,951. Credit was 24.9% of sales.', [2025, 558, 8772951, 24.9]))\nprint(unverified_numbers('Sales rose 15% to 9,100,000, about 9,100,000 in all.', [8772951, 13.8]))\nprint(unverified_numbers('Profit was 1,000.50 on 12 orders.', [12]))\nprint(unverified_numbers('No figures at all.', []))",
+            "starter": "# Write unverified_numbers(text, allowed) below.\n",
+            "output": "[]\n['15', '9100000']\n['1000.50']\n[]",
+            "must_have": [
+              "def unverified_numbers",
+              "return"
+            ]
+          }
+        },
+        {
+          "id": "ml-15-e5",
+          "title": "The Sign-off Gate",
+          "prompt": "Write ready_to_send(report). `report` is a dict with `author` (text), `reviewer` (text, may be empty or missing), and `unverified` (a list of numbers nobody checked). Return the text 'send' only when there is a reviewer (not empty after stripping spaces), the reviewer is not the author (ignore upper or lower case and spaces at the ends), and `unverified` is empty. Otherwise return the first reason that applies, in this order: 'hold: no reviewer', 'hold: author cannot sign off own report', 'hold: unverified numbers'.",
+          "hint_1": "Use report.get('reviewer', '') so a missing key behaves like an empty one. Test the reasons in the order given.",
+          "hint_2": "Strip and lower-case both names before comparing them.",
+          "hint_3": "def ready_to_send(report):\n    reviewer = (report.get('reviewer') or '').strip()\n    author = (report.get('author') or '').strip()\n    if not reviewer:\n        return 'hold: no reviewer'\n    if reviewer.lower() == author.lower():\n        return 'hold: author cannot sign off own report'\n    if report.get('unverified'):\n        return 'hold: unverified numbers'\n    return 'send'",
+          "solution": "def ready_to_send(report):\n    reviewer = (report.get('reviewer') or '').strip()\n    author = (report.get('author') or '').strip()\n    if not reviewer:\n        return 'hold: no reviewer'\n    if reviewer.lower() == author.lower():\n        return 'hold: author cannot sign off own report'\n    if report.get('unverified'):\n        return 'hold: unverified numbers'\n    return 'send'",
+          "evaluation_mode": "python_output",
+          "points": 20,
+          "exercise_type": "python_code",
+          "expected_output": {
+            "setup": "",
+            "check": "print(ready_to_send({'author': 'Amina', 'reviewer': 'Brian', 'unverified': []}))\nprint(ready_to_send({'author': 'Amina', 'unverified': []}))\nprint(ready_to_send({'author': 'Amina', 'reviewer': '  ', 'unverified': []}))\nprint(ready_to_send({'author': 'Amina', 'reviewer': ' amina ', 'unverified': [3]}))\nprint(ready_to_send({'author': 'Amina', 'reviewer': 'Brian', 'unverified': ['9100000']}))",
+            "starter": "# Write ready_to_send(report) below.\n",
+            "output": "send\nhold: no reviewer\nhold: no reviewer\nhold: author cannot sign off own report\nhold: unverified numbers",
+            "must_have": [
+              "def ready_to_send",
+              "return"
+            ]
+          }
+        }
+      ],
+      "mastery_required": true
     }
   ]
 }

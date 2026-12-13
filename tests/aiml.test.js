@@ -26,11 +26,12 @@ const EXPLAIN = {
   'ml-ops': 'Drift is when the data changes from what the model was built on, so I set a threshold in advance that triggers a check and decide who looks at it before it goes live.',
 }
 const h = bootWithIpc({ prefix: 'dbi-aiml' })
-let db, sql, lessons
+let db, sql, lessons, allLessons
 test.before(async () => {
   db = await h.start(); makeUser(db, 'u')
   sql = h.req('services/sql.service')
-  lessons = JSON.parse(fs.readFileSync(path.join(h.ROOT, 'content/aiml/curriculum.json'), 'utf8')).lessons
+  allLessons = JSON.parse(fs.readFileSync(path.join(h.ROOT, 'content/aiml/curriculum.json'), 'utf8')).lessons
+  lessons = allLessons.filter((l) => IDS.includes(l.id)) // the twelve machine-learning lessons; the three AI-toolkit lessons have their own test at the end
 })
 const exercises = () => lessons.flatMap((l) => l.exercises)
 const byId = () => Object.fromEntries(exercises().map((e) => [e.id, e]))
@@ -41,12 +42,12 @@ const run = async (id, query) => {
 }
 const grade = (id, user, solution) => sql.validateSQLAnswer({ sandboxId: `ex_${id}_u`, userQuery: user, solutionQuery: solution, evaluationMode: 'exact' })
 
-test('the track is its own module of 12 gated lessons and does not change the others', () => {
+test('the track is its own module of 15 gated lessons and does not change the others', () => {
   const g = db.getDb()
   const count = (m) => g.prepare('SELECT COUNT(*) c FROM lessons WHERE module = ?').get(m).c
-  assert.equal(count('aiml'), 12)
+  assert.equal(count('aiml'), 15)
   assert.equal(count('foundations'), 8); assert.equal(count('founder'), 12); assert.equal(count('sql'), 18); assert.equal(count('dataeng'), 29); assert.equal(count('bizsolver'), 24)
-  assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'aiml' AND mastery_required = 1").get().c, 12)
+  assert.equal(g.prepare("SELECT COUNT(*) c FROM lessons WHERE module = 'aiml' AND mastery_required = 1").get().c, 15)
 })
 
 test('a full path: the first lesson is open, each next needs the one before (the language-model lessons branch from the first), each has the whole template, 5 quiz questions and 3 graded practicals', () => {
@@ -183,9 +184,38 @@ test('the track is wired into every place a course lives, and the other academie
   assert.match(src('electron/services/universe.ts'), /'ex_ml-'/)
   assert.match(src('electron/services/setup.service.ts'), /aiml\/curriculum\.json/)
   assert.match(src('electron/services/fieldwork.ts'), /'## Use it', '## Do this in real life'/, 'every academy sets its task in its own Use it section')
-  assert.match(h.req('services/tutor').appDescription(), /AI & ML Track \(12 lessons/, 'the tutor is told about the track, generated from the real lessons')
+  assert.match(h.req('services/tutor').appDescription(), /AI & ML Track \(15 lessons/, 'the tutor is told about the track, generated from the real lessons')
   assert.match(src('src/styles/globals.css'), /--ml-color:\s+#d946ef/)
   assert.match(src('src/styles/globals.css'), /--ml-color:\s+#a21caf/)
   assert.match(src('src/pages/SqlAcademy.tsx'), /founder: \{[\s\S]*?placement: false/)
   assert.match(src('src/pages/SqlAcademy.tsx'), /foundations: \{[\s\S]*?placement: true/)
+})
+
+test('the three AI-toolkit lessons: whole template, gated with a concept, and the real graders accept every solution and reject the starters', async () => {
+  const NEW = ['ai-analyst-toolkit', 'ai-verify-privacy', 'ai-reporting-automation']
+  const fresh = allLessons.filter((l) => !IDS.includes(l.id))
+  assert.deepEqual(fresh.map((l) => l.id), NEW)
+  const concepts = JSON.parse(fs.readFileSync(path.join(h.ROOT, 'content/concepts/concepts.json'), 'utf8'))
+  const list = Array.isArray(concepts) ? concepts : concepts.concepts
+  const { requireTs } = require('./helpers/ts')
+  const { runPythonGraded } = requireTs('src/lib/pythonRunner.ts')
+  const py = await require('pyodide').loadPyodide()
+  makeLearner(h, db, 'toolkit')
+  for (const l of fresh) {
+    assert.ok(l.mastery_required, l.id)
+    assert.equal(l.quiz.length, 5, l.id)
+    for (const part of ['## Hook', '## Predict', '## Plain words', '## Diagram', '## Worked example', '## Case', '## Bridge', '## Try it', '## Say it back', '## Use it']) assert.ok(l.theory_md.includes(part), `${l.id}: missing ${part}`)
+    assert.ok(list.some((c) => (c.lessons || []).includes(l.id)), `${l.id}: has an explain-back concept`)
+    for (const e of l.exercises) {
+      const submit = (code, pythonRun) => h.invoke('exercises:submit', { userId: 'toolkit', exerciseId: e.id, answer: code, pythonRun })
+      if (e.exercise_type === 'python_code') {
+        const run = (code) => { const r = runPythonGraded(py, { setup: e.expected_output.setup, code, check: e.expected_output.check }); return { checkOutput: r.checkOutput, error: r.error } }
+        assert.equal((await submit(e.solution, run(e.solution))).validation.correct, true, `${e.id}: its own solution was refused`)
+        assert.equal((await submit(e.expected_output.starter, run(e.expected_output.starter))).validation.correct, false, `${e.id}: the starter was accepted`)
+        assert.equal((await submit(`print(${JSON.stringify(e.expected_output.output)})`, { checkOutput: e.expected_output.output, error: null })).validation.correct, false, `${e.id}: hard-coded output was accepted`)
+      } else {
+        assert.equal((await submit(e.solution)).validation.correct, true, `${e.id}: its own solution was refused`)
+      }
+    }
+  }
 })

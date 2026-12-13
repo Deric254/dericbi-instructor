@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "note": "Cases for the AI and ML track, second set (analyst toolkit, verification and privacy, report automation).",
+  "entries": [
+    {
+      "id": "case-aiml2-samsung-2023",
+      "kind": "case",
+      "title": "Samsung, 2023: staff, work content and a chat tool",
+      "text": "The Register reported on 2 May 2023 that Samsung had imposed a temporary ban on generative AI tools after what appeared to be an accidental source code leak. Unconfirmed Korean media reports said staff had entered corporate secrets into ChatGPT to fix problematic source code and to produce meeting minutes, and that the data included equipment measurement and yield data from the semiconductor business. A memo seen by Bloomberg told staff in one of Samsung's biggest divisions not to use ChatGPT or Google's Bard, citing growing concerns about security risks and the company's intellectual property. The Register asked Samsung to confirm or deny the reports and the page does not record a reply.",
+      "takeaway": "Work content pasted into a chat tool leaves your control. Send the shape of the data, not the rows, and let the organisation decide which tools are allowed before people find out by accident.",
+      "concepts": [
+        "language-model"
+      ],
+      "source": {
+        "publisher": "The Register",
+        "title": "Samsung bans use of generative AI by staff after leak",
+        "url": "https://www.theregister.com/2023/05/02/samsung_generative_ai_ban/"
+      },
+      "checked": "2026-12-13"
+    },
+    {
+      "id": "case-aiml2-oppo-odpc-2022",
+      "kind": "case",
+      "title": "Kenya, 2022: a penalty notice from the Data Protection Commissioner",
+      "text": "The Office of the Data Protection Commissioner (ODPC) of Kenya issued a penalty notice against Oppo Kenya on 21 December 2022. It was for failing to comply with an enforcement notice dated 3 November 2022. The underlying complaint was that Oppo used a complainant's photo in an Instagram story without consent. The ODPC found that Oppo had not developed a policy for complying with section 37 of the Data Protection Act, 2019 (using personal data for commercial purposes without consent or legal authority) and had not provided a data protection policy or proof of an internal complaints mechanism. The penalty, issued under sections 62 and 63 of the Act and regulations 20 and 21 of the 2021 enforcement regulations, was KES 5,000,000.",
+      "takeaway": "Kenya's regulator acts on complaints about personal data used without consent, and the penalty here was for ignoring an enforcement notice. Know what personal data you hold and who may send it where.",
+      "concepts": [
+        "language-model"
+      ],
+      "source": {
+        "publisher": "Office of the Data Protection Commissioner, Kenya",
+        "title": "Penalty notice against Oppo Kenya",
+        "url": "https://www.odpc.go.ke/wp-content/uploads/2024/02/Office-Of-The-Data-Protection-Commissioner-Issues-A-Penalty-Notice-Against-Oppo-Kenya.pdf"
+      },
+      "checked": "2026-12-13"
+    },
+    {
+      "id": "case-aiml2-air-canada-2024",
+      "kind": "case",
+      "title": "Air Canada, 2024: the company answers for its chatbot",
+      "text": "In Moffatt v. Air Canada, 2024 BCCRT 149, decided on 14 February 2024, British Columbia's Civil Resolution Tribunal heard a customer who asked Air Canada's website chatbot about bereavement fares after a family death in November 2022. The chatbot said a reduced fare could be claimed within 90 days of the ticket being issued, but the airline's own bereavement page said the policy did not apply after travel. The tribunal found negligent misrepresentation, rejected Air Canada's argument that the chatbot was a separate entity, and said the airline is responsible for all the information on its website. It ordered a total of $812.02, made up of damages of $650.88, interest of $36.14 and tribunal fees of $125.",
+      "takeaway": "What an automated system tells people is your organisation's statement. Have a person check and sign what goes out, and make sure your own sources agree with each other.",
+      "concepts": [
+        "language-model"
+      ],
+      "source": {
+        "publisher": "Civil Resolution Tribunal of British Columbia",
+        "title": "Moffatt v. Air Canada, 2024 BCCRT 149",
+        "url": "https://decisions.civilresolutionbc.ca/crt/crtd/en/525448/1/document.do"
+      },
+      "checked": "2026-12-13"
+    }
+  ]
+}

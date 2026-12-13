@@ -2634,6 +2634,310 @@
         ],
         "need": 2
       }
+    },
+    {
+      "id": "prompt-schema",
+      "name": "Prompting with a schema",
+      "definition": "Give an AI tool the shape of your data (tables, columns, the question) and not the rows, then explain, rewrite and test what it returns before you rely on it.",
+      "depends_on": [
+        "language-model"
+      ],
+      "lessons": [
+        "ai-analyst-toolkit"
+      ],
+      "explain": {
+        "prompt": "Why do you describe the schema to an AI tool instead of pasting data, and what do you do with the query it gives you?",
+        "points": [
+          {
+            "hint": "Send the schema or shape, not the real rows",
+            "any": [
+              "schema",
+              "table and column names",
+              "column names",
+              "shape of the data",
+              "not the data",
+              "not the rows",
+              "invented",
+              "made-up",
+              "made up",
+              "dummy"
+            ]
+          },
+          {
+            "hint": "Rows can contain personal or confidential data and cost more to send",
+            "any": [
+              "personal",
+              "confidential",
+              "private",
+              "privacy",
+              "customer data",
+              "patient",
+              "sensitive",
+              "leak",
+              "risk",
+              "cost",
+              "tokens"
+            ]
+          },
+          {
+            "hint": "Check it: explain it back, rewrite it yourself, test on a known answer",
+            "any": [
+              "rewrite",
+              "explain",
+              "check",
+              "test",
+              "known answer",
+              "compare",
+              "verify",
+              "read-only",
+              "select only",
+              "understand"
+            ]
+          }
+        ],
+        "need": 2
+      }
+    },
+    {
+      "id": "verify-ai-output",
+      "name": "Verifying AI output and protecting personal data",
+      "definition": "Score an AI tool against answers you computed yourself, with a tolerance and pass mark chosen first, and keep personal data out of it.",
+      "depends_on": [
+        "language-model",
+        "retrieval"
+      ],
+      "lessons": [
+        "ai-verify-privacy"
+      ],
+      "explain": {
+        "prompt": "How do you check an AI tool's numbers, and what do you keep out of it?",
+        "points": [
+          {
+            "hint": "Compare with answers you computed yourself",
+            "any": [
+              "ground truth",
+              "known answer",
+              "known answers",
+              "computed myself",
+              "my own query",
+              "own query",
+              "compare",
+              "check against",
+              "test set",
+              "evaluation set"
+            ]
+          },
+          {
+            "hint": "Choose tolerance and pass mark before looking",
+            "any": [
+              "tolerance",
+              "pass mark",
+              "threshold",
+              "in advance",
+              "before i look",
+              "before looking",
+              "beforehand",
+              "percent"
+            ]
+          },
+          {
+            "hint": "Keep personal data out: mask, aggregate, approved tools",
+            "any": [
+              "personal data",
+              "privacy",
+              "private",
+              "patient",
+              "customer data",
+              "mask",
+              "anonymous",
+              "small group",
+              "approved tool",
+              "data protection",
+              "do not paste",
+              "not paste",
+              "never send"
+            ]
+          }
+        ],
+        "need": 2
+      }
+    },
+    {
+      "id": "report-automation",
+      "name": "Report automation with sign-off",
+      "definition": "Numbers come from queries, wording from a fixed template, a program checks every number against the verified list, and a named reviewer who is not the author signs.",
+      "depends_on": [
+        "language-model",
+        "aggregate"
+      ],
+      "lessons": [
+        "ai-reporting-automation"
+      ],
+      "explain": {
+        "prompt": "How can you automate a weekly report and still trust it?",
+        "points": [
+          {
+            "hint": "Numbers come from verified queries; wording from a fixed template",
+            "any": [
+              "query",
+              "queries",
+              "verified",
+              "template",
+              "fixed",
+              "slots",
+              "from the data"
+            ]
+          },
+          {
+            "hint": "Check every number in the text against the verified list",
+            "any": [
+              "every number",
+              "check the numbers",
+              "number check",
+              "not on the list",
+              "unverified",
+              "compare the numbers",
+              "verified list"
+            ]
+          },
+          {
+            "hint": "A named person who is not the author signs it",
+            "any": [
+              "sign",
+              "reviewer",
+              "sign-off",
+              "signoff",
+              "approve",
+              "approval",
+              "a person",
+              "human",
+              "not the author",
+              "responsible"
+            ]
+          }
+        ],
+        "need": 2
+      }
+    },
+    {
+      "id": "forecast-baseline",
+      "name": "Forecast baselines and backtests",
+      "definition": "A forecast starts from a simple baseline such as last period or the same period last year, is tested on periods it has not seen, and states how far off it typically is.",
+      "depends_on": [
+        "trend"
+      ],
+      "lessons": [
+        "an-practical-forecasting"
+      ],
+      "explain": {
+        "prompt": "How do you forecast next month's sales honestly, and how do you know the method is any good?",
+        "points": [
+          {
+            "hint": "Start with a simple baseline (last month, same month last year, a moving average)",
+            "any": [
+              "baseline",
+              "naive",
+              "last month",
+              "last year",
+              "same month",
+              "moving average",
+              "average of the last",
+              "simple"
+            ]
+          },
+          {
+            "hint": "Test it on months it has not seen (backtest), measuring the error",
+            "any": [
+              "backtest",
+              "back-test",
+              "hidden",
+              "not seen",
+              "unseen",
+              "test on",
+              "error",
+              "mae",
+              "mape",
+              "compare with what happened",
+              "past months"
+            ]
+          },
+          {
+            "hint": "State the typical miss and what the data cannot show",
+            "any": [
+              "typical miss",
+              "range",
+              "off by",
+              "uncertain",
+              "uncertainty",
+              "cannot show",
+              "one year",
+              "not a promise",
+              "margin",
+              "how wrong"
+            ]
+          }
+        ],
+        "need": 2
+      }
+    },
+    {
+      "id": "root-cause",
+      "name": "Root cause",
+      "definition": "A root cause is the earliest cause you can act on and show evidence for; find it by splitting the number, ranking causes by size, and checking each why against records.",
+      "depends_on": [
+        "aggregate"
+      ],
+      "lessons": [
+        "an-root-cause-methods"
+      ],
+      "explain": {
+        "prompt": "How do you find the real cause of a problem such as high refunds, instead of blaming someone?",
+        "points": [
+          {
+            "hint": "Rank the causes by size (Pareto) or split the number into drivers",
+            "any": [
+              "pareto",
+              "biggest",
+              "largest",
+              "most of",
+              "sort",
+              "rank",
+              "driver",
+              "split",
+              "break down",
+              "group by"
+            ]
+          },
+          {
+            "hint": "Ask why repeatedly, and back each answer with evidence",
+            "any": [
+              "why",
+              "five whys",
+              "5 whys",
+              "evidence",
+              "records",
+              "data to show",
+              "prove",
+              "check"
+            ]
+          },
+          {
+            "hint": "Fix the cause and measure again",
+            "any": [
+              "measure",
+              "fix",
+              "test",
+              "again",
+              "after",
+              "owner",
+              "re-check",
+              "recheck",
+              "verify"
+            ]
+          }
+        ],
+        "need": 2
+      }
     }
   ]
 }
