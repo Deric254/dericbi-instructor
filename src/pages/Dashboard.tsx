@@ -1,3 +1,5 @@
+import PartnerCourses from '../components/ui/PartnerCourses'
+import { LABEL as ACADEMY_LABEL } from '../components/ui/LearningPlan'
 import React, { useEffect, useState } from 'react'
 import BackupReminder from '../components/ui/BackupReminder'
 import {
@@ -305,6 +307,7 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+      <div style={{ marginTop: 20 }}><PartnerCourses academyTitles={ACADEMY_LABEL} /></div>
     </div>
   )
 }

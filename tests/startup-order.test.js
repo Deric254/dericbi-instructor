@@ -5,7 +5,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8')
+const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8').replace(/\r\n/g, '\n') // Windows checkouts use CRLF line endings
 
 test('main.ts shows the splash before loading the database, handlers and updater', () => {
   for (const mod of ['./db/database', './ipc/handlers', './services/setup.service', 'electron-updater']) {

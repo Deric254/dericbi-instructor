@@ -1,3 +1,4 @@
+import { PartnerCoursesChip } from '../components/ui/PartnerCourses'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { HyperFormula } from 'hyperformula'
 import {
@@ -63,6 +64,7 @@ export default function ExcelAcademy() {
           <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             Live formula evaluation · Pivot tables · Business scenarios
           </p>
+          <PartnerCoursesChip moduleId="excel" />
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <TabBtn active={view === 'lessons'} color="var(--excel-color)" onClick={() => setView('lessons')}>

@@ -1,3 +1,4 @@
+import { PartnerCoursesChip } from '../components/ui/PartnerCourses'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import Editor from '@monaco-editor/react'
 import '@/lib/monacoLocal'
@@ -121,6 +122,7 @@ export default function SqlAcademy({ course = 'sql' }: { course?: keyof typeof C
           <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             {cfg.subtitle}
           </p>
+          <PartnerCoursesChip moduleId={course} />
         </div>
 
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
