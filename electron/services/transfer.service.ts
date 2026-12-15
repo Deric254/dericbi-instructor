@@ -114,8 +114,6 @@ export async function restoreTransfer(fileText: string, passphrase: unknown): Pr
   db.transaction(() => {
     db.prepare('INSERT INTO users (id, name, email, password_hash, experience_level, learning_goals, avatar_color, is_admin) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .run(id, a.name, a.email, a.password_hash, level, goals, color, admin)
-    for (const skill of ['sql', 'excel', 'python', 'powerbi', 'statistics', 'business_thinking']) db.prepare('INSERT INTO skill_ratings (id, user_id, skill, score) VALUES (?, ?, ?, 0)').run(uuidv4(), id, skill)
-    db.prepare('INSERT INTO analyst_ranks (id, user_id) VALUES (?, ?)').run(uuidv4(), id)
   })()
   try { require('./setup.service').setupNewUser(id) } catch (e: any) { console.error('[transfer] setupNewUser failed:', e?.message) }
 
