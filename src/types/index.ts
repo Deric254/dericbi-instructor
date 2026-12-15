@@ -241,8 +241,12 @@ export interface Achievement {
 // NAVIGATION
 // ─────────────────────────────────────────────
 
+/** One lesson found by the lesson search. */
+export interface LessonHit { id: string; module: string; title: string; description: string; level: string; user_status: string; snippet: string; score: number }
+
 export type NavSection =
   | 'owner'
+  | 'search'
   | 'dashboard'
   | 'path'
   | 'sql'

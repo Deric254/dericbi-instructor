@@ -271,6 +271,13 @@ function runMigrations(): void {
     _db.run("INSERT INTO schema_migrations (version, description) VALUES (10, 'Add jump_passes and provisional')")
     _db.run('COMMIT')
   }
+
+  // v11 — lesson_notes (created by CREATE_TABLES). Nothing to alter; the version records that it exists.
+  if (cur < 11) {
+    _db.run('BEGIN')
+    _db.run("INSERT INTO schema_migrations (version, description) VALUES (11, 'Add lesson_notes')")
+    _db.run('COMMIT')
+  }
 }
 
 // ─────────────────────────────────────────────

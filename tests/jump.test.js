@@ -158,7 +158,7 @@ test('the screen and the channels: lights, the check, the ladder, licence classe
   const page = src('src/pages/Path.tsx')
   assert.match(page, /function JumpPanel/); assert.match(page, /Go anyway \(provisional\)/); assert.match(page, /function Ladder/); assert.match(page, /window\.api\.path\.jump\(/)
   assert.match(src('electron/preload.ts'), /'path:jump-go'/); assert.match(src('electron/preload.ts'), /'ladder:get'/)
-  assert.match(src('electron/db/schema.ts'), /SCHEMA_VERSION = 10/)
+  assert.match(src('electron/db/schema.ts'), /SCHEMA_VERSION = 11/)
   assert.match(src('electron/services/backup.service.ts'), /'jump_passes', 'provisional'/)
   const l = await h.invoke('ladder:get', 'ann'); assert.equal(l.levels.length, 5); assert.ok(l.concepts.length >= 57)
   assert.ok(g().prepare("SELECT 1 FROM schema_migrations WHERE version = 10").get())

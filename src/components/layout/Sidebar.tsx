@@ -4,7 +4,7 @@ import {
   BarChart3, TrendingUp, Briefcase, FlaskConical,
   Table2, FolderOpen, BookOpen, Trophy, Settings,
   ChevronLeft, ChevronRight, Users, LogOut, ShieldCheck, KeyRound, Workflow, Target, Compass, Rocket, Brain, Route,
-  Cpu,
+  Cpu, Search,
 } from 'lucide-react'
 import { useAuthStore, useUIStore } from '../../store'
 import type { NavSection } from '../../types'
@@ -20,6 +20,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard',   label: 'Dashboard',    icon: <LayoutDashboard size={16} /> },
   { id: 'path',        label: 'Your Path',    icon: <Route size={16} /> },
+  { id: 'search',      label: 'Search',       icon: <Search size={16} /> },
 
   // Learning modules
   { id: 'foundations', label: 'Start Here',   icon: <Compass size={16} />,        color: 'var(--fd-color)',       section: 'Academies' },

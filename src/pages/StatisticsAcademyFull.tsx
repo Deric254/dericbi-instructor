@@ -5,6 +5,7 @@ import { TrendingUp, CheckCircle, ChevronRight, Lock, Brain, Info, Play, Loader 
 import { useAuthStore, notify } from '../store'
 import InstructorPanel from '../components/ui/InstructorPanel'
 import LessonTheory from '../components/ui/LessonTheory'
+import LessonNotes from '../components/ui/LessonNotes'
 import LessonQuiz from '../components/ui/LessonQuiz'
 import { GradedPracticals, isGradedExercise } from './SqlAcademy'
 import { PageError } from '../components/ui/PageState'
@@ -170,6 +171,7 @@ function StatLessonView({ lesson, exercises: allExercises, onBack }: { lesson: a
         first={
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 16 }}>
           <LessonTheory markdown={lesson.theory_md} />
+          <LessonNotes lessonId={lesson.id} />
           <LessonQuiz quizJson={lesson.quiz} lessonId={lesson.id} accentColor="var(--stats-color)" />
           <GradedPracticals key={lesson.id} lessonId={lesson.id} />
         </div>

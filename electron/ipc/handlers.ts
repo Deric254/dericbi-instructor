@@ -16,6 +16,8 @@ import { getFieldTask, saveFieldTask, deleteFieldTask, listFieldTasks } from '..
 import { getPath, saveGate, setStrict, pathLocked, loadTrack } from '../services/path'
 import { jumpCheck, jumpGo, startLesson } from '../services/jump'
 import { resolveLessonId } from '../services/aliases'
+import { getNote, saveNote } from '../services/lesson-notes'
+import { searchLessons } from '../services/lesson-search'
 import { freshnessReport } from '../services/freshness'
 import { conceptLevels, loadLadder } from '../services/ladder'
 import { loadEvidence } from '../services/evidence'
@@ -149,6 +151,11 @@ export function registerLessonHandlers() {
     if (held.size === 0) return rows
     return rows.map((r) => (held.has(r.id) ? { ...r, user_status: 'locked', path_locked: 1 } : r))
   })
+
+  safeHandle('lessons:search', async (_, { userId, query }) => searchLessons(userId, query))
+
+  safeHandle('notes:get', async (_, { userId, lessonId }) => getNote(userId, lessonId))
+  safeHandle('notes:save', async (_, { userId, lessonId, body }) => saveNote(userId, lessonId, body))
 
   /** A lesson id as the learner or a link wrote it, resolved to the lesson that exists (stat-/stats-, py-/python-). */
   const lessonKey = (id: unknown) => resolveLessonId((x) => !!db.prepare('SELECT 1 FROM lessons WHERE id = ?').get(x), id)
@@ -568,7 +575,7 @@ export function registerBackupHandlers() {
     if (pick.canceled || !pick.filePath) return { success: false, cancelled: true }
     require('fs').writeFileSync(pick.filePath, JSON.stringify(data))
     noteSaved(userId)
-    return { success: true, savedTo: pick.filePath }
+    return { success: true, savedTo: pick.filePath, databases: data.databases?.length ?? 0, databases_skipped: data.databases_skipped ?? 0 }
   })
 
   safeHandle('progress:backup-status', async (_, { userId }) => backupStatus(userId))

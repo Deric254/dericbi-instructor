@@ -1,7 +1,7 @@
 // Extends the global Window interface with the IPC bridge
 // exposed by Electron's preload script
 
-import type { PathData, JumpCheck, JumpResult, LadderData, EvidenceEntry, TutorModeInfo, TutorCheck, FreshnessReport } from './index'
+import type { PathData, JumpCheck, JumpResult, LadderData, EvidenceEntry, TutorModeInfo, TutorCheck, FreshnessReport, LessonHit } from './index'
 
 declare global {
   interface Window {
@@ -56,7 +56,12 @@ declare global {
         list: (userId: string, module?: string) => Promise<any[]>
         get: (userId: string, lessonId: string) => Promise<any>
         start: (userId: string, lessonId: string) => Promise<any>
+        search: (userId: string, query: string) => Promise<LessonHit[]>
         complete: (userId: string, lessonId: string, timeSpentS?: number) => Promise<any>
+      }
+      notes: {
+        get: (userId: string, lessonId: string) => Promise<{ body: string; updated_at: string | null }>
+        save: (userId: string, lessonId: string, body: string) => Promise<{ success: boolean; error?: string }>
       }
       explain: {
         get: (userId: string, lessonId: string) => Promise<any>
@@ -139,7 +144,7 @@ declare global {
         usage: (userId: string) => Promise<{ today: number; week: number; month: number }>
       }
       progress_backup: {
-        export: (userId: string) => Promise<{ success: boolean; cancelled?: boolean; savedTo?: string; error?: string }>
+        export: (userId: string) => Promise<{ success: boolean; cancelled?: boolean; savedTo?: string; databases?: number; databases_skipped?: number; error?: string }>
         import: (userId: string) => Promise<{ success: boolean; cancelled?: boolean; added?: number; skipped?: number; error?: string }>
         status: (userId: string) => Promise<{ lessons_complete: number; last_saved: string | null; days_since: number | null; due: boolean }>
       }

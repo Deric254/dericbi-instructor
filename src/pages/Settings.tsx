@@ -385,13 +385,13 @@ export default function Settings() {
         {/* ── Progress backup ── */}
         <Section icon={<Save size={15} />} title="Back up my progress">
           <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12, lineHeight: 1.6 }}>
-            Save your lessons, attempts, skills, achievements and projects to one file. Keep it safe, or use it to continue on another computer or after a reinstall. It never contains your password, licence or AI keys.
+            Save your lessons, attempts, notes, skills, achievements, projects, tutor chats and your own databases to one file. Keep it safe, or use it to continue exactly where you stopped on another computer or after a reinstall: install the app there, create your account, and choose Restore from a file. It never contains your password, licence or AI keys.
           </p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button className="btn btn-secondary btn-sm" onClick={async () => {
               if (!user) return
               const r = await window.api.progress_backup.export(user.id)
-              if (r.success) notify.success('Progress saved', r.savedTo)
+              if (r.success) notify.success('Progress saved', r.savedTo + (r.databases_skipped ? `. ${r.databases_skipped} of your databases were too large to include; export those from My Databases.` : ''))
               else if (!r.cancelled) notify.error('Could not save progress', r.error)
             }}>Save my progress to a file</button>
             <button className="btn btn-secondary btn-sm" onClick={async () => {

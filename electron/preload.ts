@@ -71,11 +71,16 @@ const api = {
     list: (userId: string, module?: string) => ipcRenderer.invoke('lessons:list', { userId, module }),
     get: (userId: string, lessonId: string) => ipcRenderer.invoke('lessons:get', { userId, lessonId }),
     start: (userId: string, lessonId: string) => ipcRenderer.invoke('lessons:start', { userId, lessonId }),
+    search: (userId: string, query: string) => ipcRenderer.invoke('lessons:search', { userId, query }),
     complete: (userId: string, lessonId: string, timeSpentS?: number) =>
       ipcRenderer.invoke('lessons:complete', { userId, lessonId, timeSpentS }),
   },
 
   // Explain it back
+  notes: {
+    get: (userId: string, lessonId: string) => ipcRenderer.invoke('notes:get', { userId, lessonId }),
+    save: (userId: string, lessonId: string, body: string) => ipcRenderer.invoke('notes:save', { userId, lessonId, body }),
+  },
   explain: {
     get: (userId: string, lessonId: string) => ipcRenderer.invoke('explain:get', { userId, lessonId }),
     submit: (userId: string, lessonId: string, text: string) => ipcRenderer.invoke('explain:submit', { userId, lessonId, text }),
