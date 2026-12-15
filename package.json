@@ -1,6 +1,6 @@
 {
   "name": "dericbi-instructor",
-  "version": "1.4.44",
+  "version": "1.4.45",
   "description": "DericBI Instructor — Personal Analytics Mentor and Training Platform",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -70,7 +70,7 @@
   "build": {
     "appId": "com.deric.dericbi-instructor",
     "productName": "DericBI Instructor",
-    "copyright": "Copyright \u00a9 2025 Deric",
+    "copyright": "Copyright © 2025 Deric",
     "directories": {
       "output": "release",
       "buildResources": "assets"
