@@ -65,9 +65,6 @@ function _flush(immediate = false): void {
   const doSave = () => {
     try {
       const data: Uint8Array = _db.export()
-      // export() resets connection settings in some sql.js builds (1.14.x turns foreign_keys OFF), which silently
-      // disables ON DELETE CASCADE for the rest of the session. Put it back every time.
-      _db.run('PRAGMA foreign_keys=ON;')
       fs.writeFileSync(dbPath, Buffer.from(data))
     } catch (e) { console.error('[DB] Save error:', e) }
   }

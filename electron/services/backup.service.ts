@@ -96,10 +96,6 @@ export function importProgress(userId: string, raw: unknown): ImportResult {
              ON CONFLICT(user_id, lesson_id) DO UPDATE SET status = excluded.status, started_at = COALESCE(started_at, excluded.started_at),
                completed_at = COALESCE(completed_at, excluded.completed_at), time_spent_s = MAX(time_spent_s, excluded.time_spent_s)
              WHERE ${RANK('excluded.status')} > ${RANK('status')}`
-          : t === 'skill_ratings'
-          ? `INSERT INTO ${t} (${names.join(',')}) VALUES (${marks})
-             ON CONFLICT(user_id, skill) DO UPDATE SET score = MAX(score, excluded.score),
-               updated_at = CASE WHEN excluded.score > score THEN COALESCE(excluded.updated_at, datetime('now')) ELSE updated_at END`
           : `INSERT OR IGNORE INTO ${t} (${names.join(',')}) VALUES (${marks})`
         db.exec('SAVEPOINT one_row')
         try {

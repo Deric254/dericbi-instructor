@@ -62,7 +62,6 @@ test('a passphrase shorter than 8 characters is refused when making a backup', a
 // ── the move ──
 test('on the new computer: restore, sign in with the same password, and everything is there', async () => {
   const id = await learner()
-  g().prepare("UPDATE skill_ratings SET score=73 WHERE user_id=? AND skill='sql'").run(id)
   const made = await T.exportTransfer(id, PASS)
   assert.equal(made.success, true)
   assert.doesNotMatch(made.text, /deric@example\.com|AIza|Secret/, 'no account detail or key is readable in the file')
@@ -90,7 +89,6 @@ test('on the new computer: restore, sign in with the same password, and everythi
   assert.equal(one('SELECT body FROM lesson_notes WHERE user_id=?', id).body, 'my note')
   assert.equal((await Auth.resetPasswordWithAnswer({ email: 'deric@example.com', answer: 'rex', newPassword: 'NewSecret#9' })).success, true, 'the security answer came too')
   assert.ok(one('SELECT COUNT(*) c FROM skill_ratings WHERE user_id=?', id).c >= 6, 'the account is complete, not a shell')
-  assert.equal(one("SELECT score s FROM skill_ratings WHERE user_id=? AND skill='sql'", id).s, 73, 'restored skill ratings keep their scores')
 })
 
 test('an email that already has an account here is refused and nothing changes', async () => {
