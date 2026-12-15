@@ -17,6 +17,7 @@ import { getPath, saveGate, setStrict, pathLocked, loadTrack } from '../services
 import { jumpCheck, jumpGo, startLesson } from '../services/jump'
 import { resolveLessonId } from '../services/aliases'
 import { getNote, saveNote } from '../services/lesson-notes'
+import { exportTransfer, restoreTransfer, MAX_TRANSFER_BYTES } from '../services/transfer.service'
 import { searchLessons } from '../services/lesson-search'
 import { freshnessReport } from '../services/freshness'
 import { conceptLevels, loadLadder } from '../services/ladder'
@@ -576,6 +577,41 @@ export function registerBackupHandlers() {
     require('fs').writeFileSync(pick.filePath, JSON.stringify(data))
     noteSaved(userId)
     return { success: true, savedTo: pick.filePath, databases: data.databases?.length ?? 0, databases_skipped: data.databases_skipped ?? 0 }
+  })
+
+  // Move to another computer: one passphrase-locked file with the account, progress, AI keys and settings.
+  safeHandle('transfer:export', async (_, { userId, passphrase }) => {
+    const made = await exportTransfer(userId, passphrase)
+    if (!made.success || !made.text) return { success: false, error: made.error }
+    const opts = { title: 'Save my backup for another computer', defaultPath: `dericbi-move-${new Date().toISOString().slice(0, 10)}.dbimove`, filters: [{ name: 'DericBI move backup', extensions: ['dbimove'] }] }
+    const win = BrowserWindow.getFocusedWindow()
+    const pick = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+    if (pick.canceled || !pick.filePath) return { success: false, cancelled: true }
+    require('fs').writeFileSync(pick.filePath, made.text)
+    noteSaved(userId)
+    return { success: true, savedTo: pick.filePath }
+  })
+
+  // Restoring is two steps so a mistyped passphrase does not mean choosing the file again.
+  let chosenTransfer: string | null = null
+  safeHandle('transfer:pick', async () => {
+    const opts = { title: 'Choose your backup', properties: ['openFile' as const], filters: [{ name: 'DericBI move backup', extensions: ['dbimove'] }] }
+    const win = BrowserWindow.getFocusedWindow()
+    const pick = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    if (pick.canceled || !pick.filePaths[0]) return { success: false, cancelled: true }
+    const fs = require('fs')
+    if (fs.statSync(pick.filePaths[0]).size > MAX_TRANSFER_BYTES) return { success: false, error: 'That file is too large to be a backup.' }
+    chosenTransfer = pick.filePaths[0]
+    return { success: true, name: require('path').basename(chosenTransfer as string) }
+  })
+
+  safeHandle('transfer:restore', async (_, { passphrase }) => {
+    if (!chosenTransfer) return { success: false, error: 'Choose your backup file first.' }
+    let text: string
+    try { text = require('fs').readFileSync(chosenTransfer, 'utf8') } catch { return { success: false, error: 'That file could not be read.' } }
+    const result = await restoreTransfer(text, passphrase)
+    if (result.success) chosenTransfer = null
+    return result
   })
 
   safeHandle('progress:backup-status', async (_, { userId }) => backupStatus(userId))

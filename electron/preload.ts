@@ -77,6 +77,11 @@ const api = {
   },
 
   // Explain it back
+  transfer: {
+    export: (userId: string, passphrase: string) => ipcRenderer.invoke('transfer:export', { userId, passphrase }),
+    pick: () => ipcRenderer.invoke('transfer:pick'),
+    restore: (passphrase: string) => ipcRenderer.invoke('transfer:restore', { passphrase }),
+  },
   notes: {
     get: (userId: string, lessonId: string) => ipcRenderer.invoke('notes:get', { userId, lessonId }),
     save: (userId: string, lessonId: string, body: string) => ipcRenderer.invoke('notes:save', { userId, lessonId, body }),

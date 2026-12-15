@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import { Minus, Square, X, Sparkles, Sun, Moon } from 'lucide-react'
-import { useAuthStore, useUIStore } from '../../store'
+import { Minus, Square, X, Sparkles, Palette } from 'lucide-react'
+import { useAuthStore, useUIStore, nextTheme, THEME_LABEL } from '../../store'
 import { LogoMark } from '../ui/AppLogo'
 import { SECTIONS_WITH_OWN_INSTRUCTOR } from '../ui/GlobalInstructor'
 
@@ -79,9 +79,9 @@ export default function Titlebar() {
       {/* Right side */}
       <div style={{ display: 'flex', alignItems: 'center', WebkitAppRegion: 'no-drag' } as any}>
         <WinBtn
-          icon={theme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}
+          icon={<Palette size={13} />}
           onClick={toggleTheme}
-          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={`Theme: ${THEME_LABEL[theme]}. Click for ${THEME_LABEL[nextTheme(theme)]}`}
           slim
         />
 

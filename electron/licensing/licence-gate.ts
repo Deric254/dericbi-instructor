@@ -34,7 +34,7 @@ export const READ_CHANNELS: ReadonlySet<string> = new Set([
   'lessons:list', 'lessons:get', 'lessons:start', 'lessons:search', 'notes:get',
   'exercises:get', 'exercises:hint',
   'sql:history', 'sql:datasets', 'sql:close-sandbox', 'sql:schema',
-  'userdb:list', 'userdb:describe', 'userdb:export', 'progress:export', 'progress:backup-status',
+  'userdb:list', 'userdb:describe', 'userdb:export', 'progress:export', 'progress:backup-status', 'transfer:export',
   'files:profile',
   'ai:has-key', 'ai:get-provider', 'ai:usage',
   'settings:get', 'settings:get-all', 'app:get-version',

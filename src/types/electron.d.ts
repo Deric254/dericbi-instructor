@@ -59,6 +59,11 @@ declare global {
         search: (userId: string, query: string) => Promise<LessonHit[]>
         complete: (userId: string, lessonId: string, timeSpentS?: number) => Promise<any>
       }
+      transfer: {
+        export: (userId: string, passphrase: string) => Promise<{ success: boolean; cancelled?: boolean; savedTo?: string; error?: string }>
+        pick: () => Promise<{ success: boolean; cancelled?: boolean; name?: string; error?: string }>
+        restore: (passphrase: string) => Promise<{ success: boolean; user?: any; token?: string; restored?: number; error?: string }>
+      }
       notes: {
         get: (userId: string, lessonId: string) => Promise<{ body: string; updated_at: string | null }>
         save: (userId: string, lessonId: string, body: string) => Promise<{ success: boolean; error?: string }>

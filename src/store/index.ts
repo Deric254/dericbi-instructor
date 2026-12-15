@@ -47,11 +47,17 @@ export interface WorkHint {
   prompt?: string
 }
 
+/** dark, light, or the plain white Clean theme */
+export type Theme = 'dark' | 'light' | 'clean'
+export const THEME_ORDER: readonly Theme[] = ['dark', 'light', 'clean']
+export const THEME_LABEL: Record<Theme, string> = { dark: 'Dark', light: 'Light', clean: 'Clean' }
+export const nextTheme = (t: Theme): Theme => THEME_ORDER[(THEME_ORDER.indexOf(t) + 1) % THEME_ORDER.length]
+
 interface UIStore {
   activeSection: NavSection
   sidebarCollapsed: boolean
   instructorOpen: boolean
-  theme: 'dark' | 'light'
+  theme: Theme
   isOwner: boolean
   /** A lesson the next academy page should open as soon as it has loaded (never saved between launches). */
   pendingLessonId: string | null
@@ -64,6 +70,7 @@ interface UIStore {
   toggleInstructor: () => void
   setInstructorOpen: (open: boolean) => void
   toggleTheme: () => void
+  setTheme: (theme: Theme) => void
   setOwner: (isOwner: boolean) => void
 }
 
@@ -84,12 +91,15 @@ export const useUIStore = create<UIStore>()(
       setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
       toggleInstructor: () => set((s) => ({ instructorOpen: !s.instructorOpen })),
       setInstructorOpen: (instructorOpen) => set({ instructorOpen }),
-      toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
+      toggleTheme: () => set((s) => ({ theme: nextTheme(s.theme) })),
+      setTheme: (theme) => set({ theme: THEME_ORDER.includes(theme) ? theme : 'dark' }),
       setOwner: (isOwner) => set({ isOwner }),
     }),
     {
       name: 'dericbi-ui',
       partialize: (state) => ({ theme: state.theme }),
+      // a saved value this version does not know falls back to dark instead of breaking the colours
+      merge: (saved, current) => ({ ...current, ...(saved as object), theme: THEME_ORDER.includes((saved as { theme?: Theme } | undefined)?.theme as Theme) ? (saved as { theme: Theme }).theme : current.theme }),
     }
   )
 )
