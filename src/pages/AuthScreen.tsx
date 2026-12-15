@@ -5,7 +5,7 @@ import { MinimalTitlebar } from '../components/layout/Titlebar'
 import { useAuthStore, notify } from '../store'
 import { reportApiError } from '../lib/apiError'
 
-type Screen = 'login' | 'register' | 'onboarding' | 'forgot' | 'reset'
+type Screen = 'login' | 'register' | 'onboarding' | 'forgot' | 'reset' | 'restore'
 
 const SECURITY_QUESTIONS = [
   'What was the name of your first pet?',
@@ -27,6 +27,7 @@ export default function AuthScreen() {
       {/* Decorative bar-chart motif — purely visual, sits behind everything, never intercepts clicks */}
       <svg
         aria-hidden="true"
+        className="auth-motif"
         viewBox="0 0 400 300"
         style={{ position: 'absolute', bottom: -30, right: -30, width: 480, height: 360, opacity: 0.12, pointerEvents: 'none' }}
       >
@@ -50,8 +51,10 @@ export default function AuthScreen() {
             <LoginForm
               onRegister={() => setScreen('register')}
               onForgot={() => setScreen('forgot')}
+              onRestore={() => setScreen('restore')}
             />
           )}
+          {screen === 'restore' && <RestoreForm onBack={() => setScreen('login')} />}
           {screen === 'register' && (
             <RegisterForm
               onBack={() => setScreen('login')}
@@ -87,7 +90,7 @@ export default function AuthScreen() {
 // LOGIN
 // ─────────────────────────────────────────────
 
-function LoginForm({ onRegister, onForgot }: { onRegister: () => void; onForgot: () => void }) {
+function LoginForm({ onRegister, onForgot, onRestore }: { onRegister: () => void; onForgot: () => void; onRestore: () => void }) {
   const { setUser, setToken } = useAuthStore()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -150,6 +153,81 @@ function LoginForm({ onRegister, onForgot }: { onRegister: () => void; onForgot:
           Create one
         </button>
       </p>
+      <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
+        Moving from another computer?{' '}
+        <button onClick={onRestore} style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
+          Restore from a backup
+        </button>
+      </p>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────
+// RESTORE FROM A BACKUP (a new computer: no new account, you are signed straight in)
+// ─────────────────────────────────────────────
+
+function RestoreForm({ onBack }: { onBack: () => void }) {
+  const { setUser, setToken } = useAuthStore()
+  const [file, setFile] = useState('')
+  const [passphrase, setPassphrase] = useState('')
+  const [showPw, setShowPw] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const choose = async () => {
+    setError('')
+    const r = await window.api.transfer.pick()
+    if (r.success) setFile(r.name ?? 'backup')
+    else if (!r.cancelled) setError(r.error ?? 'That file could not be opened.')
+  }
+
+  const restore = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      const r = await window.api.transfer.restore(passphrase)
+      if (r.success) {
+        notify.success('Welcome back', 'Your account and progress are restored on this computer.')
+        setToken(r.token ?? null)
+        setUser(r.user)
+      } else setError(r.error ?? 'The backup could not be restored.')
+    } catch {
+      setError('Could not restore. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="animate-fade-in">
+      <AuthHeader subtitle="Restore your account from a backup made on another computer" />
+      <form onSubmit={restore} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="input-group">
+          <label className="input-label">Backup file</label>
+          <button type="button" className="btn btn-secondary" onClick={choose} style={{ justifyContent: 'flex-start' }}>
+            {file ? file : 'Choose the backup file…'}
+          </button>
+        </div>
+        <div className="input-group">
+          <label className="input-label">Backup passphrase</label>
+          <div style={{ position: 'relative' }}>
+            <input className="input" type={showPw ? 'text' : 'password'} value={passphrase} onChange={e => setPassphrase(e.target.value)} required style={{ paddingRight: 40 }} autoComplete="off" />
+            <PwToggle show={showPw} onToggle={() => setShowPw(v => !v)} />
+          </div>
+        </div>
+        <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          This brings back your account (sign in with the same email and password), progress, notes, tutor chats, databases and AI keys. Each computer needs its own licence, so activate this one first if you have not.
+        </p>
+        {error && <ErrorMsg message={error} />}
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="button" className="btn btn-ghost" onClick={onBack}><ArrowLeft size={13} /> Back</button>
+          <button type="submit" className="btn btn-primary" disabled={loading || !file || !passphrase} style={{ flex: 1, justifyContent: 'center' }}>
+            {loading ? <span className="spinner" style={{ width: 14, height: 14 }} /> : <>Restore <ArrowRight size={14} /></>}
+          </button>
+        </div>
+      </form>
     </div>
   )
 }

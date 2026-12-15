@@ -9,6 +9,7 @@ import ErrorBoundary from '../ErrorBoundary'
 // Pages — all fully implemented
 import Dashboard from '../../pages/Dashboard'
 import Path from '../../pages/Path'
+import LessonSearch from '../../pages/LessonSearch'
 import SqlAcademy from '../../pages/SqlAcademy'
 import PythonAcademy from '../../pages/PythonAcademy'
 import ExcelAcademy from '../../pages/ExcelAcademy'
@@ -29,6 +30,7 @@ import type { NavSection } from '../../types'
 const PAGES: Record<NavSection, React.ReactNode> = {
   dashboard:    <Dashboard />,
   path:         <Path />,
+  search:       <LessonSearch />,
   sql:          <SqlAcademy key="sql" />,
   python:       <PythonAcademy />,
   excel:        <ExcelAcademy />,

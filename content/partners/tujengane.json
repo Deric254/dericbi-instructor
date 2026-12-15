@@ -1,0 +1,55 @@
+{
+  "partner": "Tujengane Digital Skills",
+  "about": "Short, practical courses from the same author, taught on the web. They stand next to DericBI Instructor and are separate products with their own access.",
+  "home": "https://dericbiskills.vercel.app/",
+  "courses": [
+    {
+      "id": "computer-proficiency",
+      "title": "Computer Proficiency",
+      "summary": "Eight short modules on the computer itself: files and folders, word processing, email and getting things done online. A good first step if the computer still feels new.",
+      "url": "https://dericbiskills.vercel.app/Tujengane%20Computer%20Proficiency/proficiency.html",
+      "fits": ["foundations", "techfirst"],
+      "when": "before"
+    },
+    {
+      "id": "computer-literacy",
+      "title": "Computer Literacy",
+      "summary": "Fifteen modules from computer basics and file management to spreadsheets, email and safe working online.",
+      "url": "https://dericbiskills.vercel.app/Tujengane%20Computer%20Literacy/computerliteracy.html",
+      "fits": ["foundations", "techfirst"],
+      "when": "before"
+    },
+    {
+      "id": "excel-skills",
+      "title": "Excel Skills",
+      "summary": "Seven short modules on formulas, lookups, conditional summaries and cleaning data in Excel. Use it next to the Excel academy.",
+      "url": "https://dericbiskills.vercel.app/Tujengane%20Excel%20Skills/excelskills.html",
+      "fits": ["excel"],
+      "when": "alongside"
+    },
+    {
+      "id": "database-fundamentals",
+      "title": "Database Fundamentals",
+      "summary": "Eight short modules: tables, keys and relationships, and the SQL to read, summarise and join data. A gentle second look at what the SQL academy teaches.",
+      "url": "https://dericbiskills.vercel.app/Tujengane%20Database%20Fundamentals/dbfundamentals.html",
+      "fits": ["sql"],
+      "when": "alongside"
+    },
+    {
+      "id": "web-development",
+      "title": "Web Development",
+      "summary": "Eight short modules on how the web works, HTML, CSS and layout. It makes the networks and trust lessons easier to picture.",
+      "url": "https://dericbiskills.vercel.app/Tujengane%20Web%20Development/webdev.html",
+      "fits": ["techfirst"],
+      "when": "alongside"
+    },
+    {
+      "id": "analyst-pro",
+      "title": "Analyst Pro",
+      "summary": "Fifteen modules that walk through the whole analyst job, from getting and cleaning data to exploring it and presenting it.",
+      "url": "https://dericbiskills.vercel.app/Tujengane%20Analyst%20Pro/analystpro.html",
+      "fits": ["sql", "statistics", "business"],
+      "when": "alongside"
+    }
+  ]
+}

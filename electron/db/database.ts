@@ -65,6 +65,9 @@ function _flush(immediate = false): void {
   const doSave = () => {
     try {
       const data: Uint8Array = _db.export()
+      // export() resets connection settings in some sql.js builds (1.14.x turns foreign_keys OFF), which silently
+      // disables ON DELETE CASCADE for the rest of the session. Put it back every time.
+      _db.run('PRAGMA foreign_keys=ON;')
       fs.writeFileSync(dbPath, Buffer.from(data))
     } catch (e) { console.error('[DB] Save error:', e) }
   }
@@ -269,6 +272,13 @@ function runMigrations(): void {
   if (cur < 10) {
     _db.run('BEGIN')
     _db.run("INSERT INTO schema_migrations (version, description) VALUES (10, 'Add jump_passes and provisional')")
+    _db.run('COMMIT')
+  }
+
+  // v11 — lesson_notes (created by CREATE_TABLES). Nothing to alter; the version records that it exists.
+  if (cur < 11) {
+    _db.run('BEGIN')
+    _db.run("INSERT INTO schema_migrations (version, description) VALUES (11, 'Add lesson_notes')")
     _db.run('COMMIT')
   }
 }

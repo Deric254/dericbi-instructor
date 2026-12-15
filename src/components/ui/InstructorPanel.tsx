@@ -263,7 +263,7 @@ export default function InstructorPanel({
           <MessageBubble key={msg.id} message={msg} />
         ))}
 
-        {loading && (
+        {loading && messages[messages.length - 1]?.role !== 'assistant' && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{
               width: 28, height: 28, borderRadius: 'var(--radius-sm)',

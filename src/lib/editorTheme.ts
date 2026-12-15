@@ -16,7 +16,7 @@ export function defineEditorThemes(monaco: any): void {
 
 /** The editor theme that matches the current app theme; changes as soon as the student switches theme. */
 export function useEditorTheme(): 'dbi-dark' | 'dbi-light' {
-  return useUIStore((s) => s.theme) === 'light' ? 'dbi-light' : 'dbi-dark'
+  return useUIStore((s) => s.theme) === 'dark' ? 'dbi-dark' : 'dbi-light'
 }
 
 export const preparePythonEditor = (monaco: any): void => defineEditorThemes(monaco)

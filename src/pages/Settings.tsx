@@ -385,13 +385,13 @@ export default function Settings() {
         {/* ── Progress backup ── */}
         <Section icon={<Save size={15} />} title="Back up my progress">
           <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12, lineHeight: 1.6 }}>
-            Save your lessons, attempts, skills, achievements and projects to one file. Keep it safe, or use it to continue on another computer or after a reinstall. It never contains your password, licence or AI keys.
+            Save your lessons, attempts, notes, skills, achievements, projects, tutor chats and your own databases to one file. Keep it safe, or use it to continue exactly where you stopped on another computer or after a reinstall: install the app there, create your account, and choose Restore from a file. It never contains your password, licence or AI keys.
           </p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button className="btn btn-secondary btn-sm" onClick={async () => {
               if (!user) return
               const r = await window.api.progress_backup.export(user.id)
-              if (r.success) notify.success('Progress saved', r.savedTo)
+              if (r.success) notify.success('Progress saved', r.savedTo + (r.databases_skipped ? `. ${r.databases_skipped} of your databases were too large to include; export those from My Databases.` : ''))
               else if (!r.cancelled) notify.error('Could not save progress', r.error)
             }}>Save my progress to a file</button>
             <button className="btn btn-secondary btn-sm" onClick={async () => {
@@ -402,6 +402,9 @@ export default function Settings() {
             }}>Restore from a file</button>
           </div>
         </Section>
+
+        {/* ── Move to another computer ── */}
+        <MoveSection userId={user?.id} />
 
         {/* ── Preferences ── */}
         <Section icon={<Cpu size={15} />} title="Application">
@@ -724,5 +727,42 @@ function LicenceSection() {
         </div>
       )}
     </div>
+  )
+}
+
+
+/** One passphrase-locked file with the account, progress, AI keys and settings, to restore on another computer from the sign-in screen. */
+function MoveSection({ userId }: { userId?: string }) {
+  const [pass, setPass] = useState('')
+  const [again, setAgain] = useState('')
+  const [busy, setBusy] = useState(false)
+  const bad = pass.length < 8 ? 'Use at least 8 characters.' : pass !== again ? 'The two passphrases are different.' : ''
+  const save = async () => {
+    if (!userId || bad) return
+    setBusy(true)
+    try {
+      const r = await window.api.transfer.export(userId, pass)
+      if (r.success) { notify.success('Backup saved', r.savedTo); setPass(''); setAgain('') }
+      else if (!r.cancelled) notify.error('Could not save the backup', r.error)
+    } finally { setBusy(false) }
+  }
+  return (
+    <Section icon={<Save size={15} />} title="Move to another computer">
+      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12, lineHeight: 1.6 }}>
+        Make one backup that holds everything: your account, progress, notes, tutor chats, databases, AI keys and settings. On the other computer, install the app, activate it, and choose Restore from a backup on the sign-in screen. Keep the passphrase safe: nobody can open the file without it, and it cannot be recovered.
+      </p>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <div className="input-group" style={{ margin: 0 }}>
+          <label className="input-label">Passphrase</label>
+          <input className="input" type="password" value={pass} onChange={e => setPass(e.target.value)} autoComplete="new-password" />
+        </div>
+        <div className="input-group" style={{ margin: 0 }}>
+          <label className="input-label">Repeat it</label>
+          <input className="input" type="password" value={again} onChange={e => setAgain(e.target.value)} autoComplete="new-password" />
+        </div>
+        <button className="btn btn-secondary btn-sm" onClick={save} disabled={busy || !!bad || !pass}>Save backup for another computer</button>
+      </div>
+      {pass && bad && <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>{bad}</p>}
+    </Section>
   )
 }

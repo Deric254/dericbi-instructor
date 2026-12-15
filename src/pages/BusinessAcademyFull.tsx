@@ -6,6 +6,7 @@ import {
 import { useAuthStore, notify } from '../store'
 import InstructorPanel from '../components/ui/InstructorPanel'
 import LessonTheory from '../components/ui/LessonTheory'
+import LessonNotes from '../components/ui/LessonNotes'
 import LessonQuiz from '../components/ui/LessonQuiz'
 import { GradedPracticals, isGradedExercise } from './SqlAcademy'
 import { PageError } from '../components/ui/PageState'
@@ -271,6 +272,7 @@ function BusinessLessonView({ lesson, exercises, onBack }: { lesson: any; exerci
         first={
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 18 }}>
           <LessonTheory markdown={lesson.theory_md} />
+          <LessonNotes lessonId={lesson.id} />
           <LessonQuiz quizJson={lesson.quiz} lessonId={lesson.id} accentColor="var(--business-color)" />
         </div>
         }

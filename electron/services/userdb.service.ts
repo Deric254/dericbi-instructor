@@ -195,3 +195,53 @@ export async function exportUserDatabasePath(userId: string, dbId: string): Prom
   if (!fs.existsSync(file)) return { success: false, error: 'The database file is missing.' }
   return { success: true, path: file, name: `${String(r.name).replace(/[^\w\- ]+/g, '').trim() || 'database'}.sqlite` }
 }
+
+// ─────────────────────────────────────────────
+// PROGRESS BACKUP: the learner's own databases travel with their progress
+// ─────────────────────────────────────────────
+
+export interface DatabaseBackup { id: string; name: string; created_at: string; updated_at: string; data_b64: string }
+const SQLITE_HEADER = 'SQLite format 3\u0000'
+
+/** The learner's databases as base64, newest first, until `budgetBytes` is used up. Databases that no longer fit are only counted. */
+export function databasesForBackup(userId: string, budgetBytes: number): { items: DatabaseBackup[]; skipped: number } {
+  const items: DatabaseBackup[] = []
+  let skipped = 0
+  let used = 0
+  const rows = getDb().prepare('SELECT * FROM user_databases WHERE user_id = ? ORDER BY updated_at DESC, created_at DESC').all(userId) as any[]
+  for (const r of rows) {
+    let bytes: Buffer
+    try { bytes = fs.readFileSync(fileOf(userId, r)) } catch { skipped++; continue }
+    if (used + bytes.length > budgetBytes) { skipped++; continue }
+    used += bytes.length
+    items.push({ id: r.id, name: r.name, created_at: r.created_at, updated_at: r.updated_at, data_b64: bytes.toString('base64') })
+  }
+  return { items, skipped }
+}
+
+/** Brings one database from a backup into this learner's account. A restore twice, or a name already taken, adds nothing. */
+export function restoreDatabaseFromBackup(userId: string, rec: unknown): boolean {
+  const r = rec as Partial<DatabaseBackup> | null
+  if (!r || typeof r !== 'object' || typeof r.id !== 'string' || typeof r.data_b64 !== 'string') return false
+  const v = validateName(r.name)
+  if (!v.ok) return false
+  const id = `bk_${userId}_${r.id}`
+  const db = getDb()
+  if (db.prepare('SELECT 1 FROM user_databases WHERE id = ?').get(id)) return false
+  const mine = db.prepare('SELECT name FROM user_databases WHERE user_id = ?').all(userId) as any[]
+  if (mine.length >= MAX_DATABASES_PER_USER) return false
+  if (mine.some((e) => String(e.name).toLowerCase() === v.name.toLowerCase())) return false
+  const bytes = Buffer.from(r.data_b64, 'base64')
+  if (bytes.length === 0 || bytes.length > MAX_DATABASE_BYTES || bytes.subarray(0, 16).toString('latin1') !== SQLITE_HEADER) return false
+  const file_name = `${uuidv4()}.sqlite`
+  const target = path.join(dir(userId), file_name)
+  try {
+    writeFileAtomic(target, bytes)
+    db.prepare('INSERT INTO user_databases (id, user_id, name, file_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(id, userId, v.name, file_name, typeof r.created_at === 'string' ? r.created_at : new Date().toISOString(), typeof r.updated_at === 'string' ? r.updated_at : new Date().toISOString())
+    return true
+  } catch {
+    try { fs.rmSync(target, { force: true }) } catch { /* nothing to clean */ }
+    return false
+  }
+}

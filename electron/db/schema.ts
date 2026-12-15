@@ -1,7 +1,7 @@
 // DericBI Instructor — Complete Database Schema
 // All DDL statements in migration order
 
-export const SCHEMA_VERSION = 10
+export const SCHEMA_VERSION = 11
 
 export const CREATE_TABLES = `
 
@@ -200,6 +200,13 @@ CREATE TABLE IF NOT EXISTS provisional (
   lesson_id  TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
   gaps       TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, lesson_id)
+);
+CREATE TABLE IF NOT EXISTS lesson_notes (
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  lesson_id  TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, lesson_id)
 );
 

@@ -1,3 +1,5 @@
+import PartnerCourses from '../components/ui/PartnerCourses'
+import { LABEL as ACADEMY_LABEL } from '../components/ui/LearningPlan'
 import React, { useEffect, useState } from 'react'
 import BackupReminder from '../components/ui/BackupReminder'
 import {
@@ -7,7 +9,7 @@ import {
   Table2, FolderOpen, Trophy, Sparkles, Workflow, Target, Compass, Rocket, Brain,
   Cpu,
 } from 'lucide-react'
-import { useAuthStore, useUIStore } from '../store'
+import { useAuthStore, useUIStore, notify } from '../store'
 import type { DashboardStats, SkillRating, NavSection } from '../types'
 import AppLogo from '../components/ui/AppLogo'
 import LearningPlan from '../components/ui/LearningPlan'
@@ -45,9 +47,9 @@ const JOURNEY: JourneyGroup[] = [
     phase: 'Academies',
     items: [
       { id: 'foundations', label: 'Start Here', desc: 'From zero: value, money, customers, price and how to think from first principles.', icon: <Compass size={16} />, color: 'var(--fd-color)' },
-      { id: 'founder', label: 'Founder Track', desc: 'Find a real problem, test an offer, run the numbers and start: twelve lessons for new founders.', icon: <Rocket size={16} />, color: 'var(--fo-color)' },
-      { id: 'techfirst', label: 'Technology First Principles', desc: 'What data, files, tables, programs, databases, networks and trust really are, and how to debug: eight short lessons before any tool.', icon: <Cpu size={16} />, color: 'var(--tf-color)' },
-      { id: 'aiml', label: 'AI & ML Track', desc: 'How models learn, how to judge them, and how language models and retrieval really work: twelve lessons on real data.', icon: <Brain size={16} />, color: 'var(--ml-color)' },
+      { id: 'founder', label: 'Founder Track', desc: 'Find a real problem, test an offer, run the numbers and start: lessons for new founders.', icon: <Rocket size={16} />, color: 'var(--fo-color)' },
+      { id: 'techfirst', label: 'Technology First Principles', desc: 'What data, files, tables, programs, databases, networks and trust really are, and how to debug: short lessons before any tool.', icon: <Cpu size={16} />, color: 'var(--tf-color)' },
+      { id: 'aiml', label: 'AI & ML Track', desc: 'How models learn, how to judge them, and how language models and retrieval really work: lessons on real data.', icon: <Brain size={16} />, color: 'var(--ml-color)' },
       { id: 'sql',        label: 'SQL',        desc: 'Query real databases — SELECT, joins, subqueries.',     icon: <Database size={16} />,       color: 'var(--sql-color)' },
       { id: 'excel',      label: 'Excel',      desc: 'Formulas, PivotTables, and dashboards.',                  icon: <FileSpreadsheet size={16} />, color: 'var(--excel-color)' },
       { id: 'python',     label: 'Python',     desc: 'Data wrangling and automation with real code.',          icon: <Terminal size={16} />,       color: 'var(--python-color)' },
@@ -127,7 +129,14 @@ export default function Dashboard() {
           </h1>
           {isNewcomer && (
             <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-              Your personal analytics mentor — SQL, Excel, Python, Power BI, Statistics, and Business.
+              Your personal analytics mentor — SQL, Excel, Python, Power BI, Statistics, and Business.{' '}
+              Moving from another computer?{' '}
+              <button className="btn btn-ghost btn-sm" style={{ padding: '0 4px', textDecoration: 'underline' }} onClick={async () => {
+                if (!user) return
+                const r = await window.api.progress_backup.import(user.id)
+                if (r.success) { notify.success('Progress restored', `${r.added} item${r.added === 1 ? '' : 's'} brought back.`); loadStats() }
+                else if (!r.cancelled) notify.error('Could not restore progress', r.error)
+              }}>Restore my progress from a file</button>
             </p>
           )}
         </div>
@@ -305,6 +314,7 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+      <div style={{ marginTop: 20 }}><PartnerCourses academyTitles={ACADEMY_LABEL} /></div>
     </div>
   )
 }

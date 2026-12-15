@@ -1,3 +1,4 @@
+import { PartnerCoursesChip } from '../components/ui/PartnerCourses'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import Editor from '@monaco-editor/react'
 import '@/lib/monacoLocal'
@@ -17,6 +18,7 @@ import { explainPrompt } from '../lib/explainPrompt'
 import ResultsGrid from '../components/sql/ResultsGrid'
 import ComparePanel, { hasComparison, type Comparison } from '../components/sql/ComparePanel'
 import LessonTheory from '../components/ui/LessonTheory'
+import LessonNotes from '../components/ui/LessonNotes'
 import LessonQuiz from '../components/ui/LessonQuiz'
 import SkillMap from '../components/ui/SkillMap'
 import PlacementCheck, { PlacementBanner } from '../components/ui/PlacementCheck'
@@ -121,6 +123,7 @@ export default function SqlAcademy({ course = 'sql' }: { course?: keyof typeof C
           <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             {cfg.subtitle}
           </p>
+          <PartnerCoursesChip moduleId={course} />
         </div>
 
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
@@ -357,7 +360,10 @@ function LessonView({ lessonId, onBack, onComplete }: {
         </div>
         <div style={{ flex: 1, overflow: 'auto', padding: '16px' }}>
           {lesson.theory_md ? (
-            <LessonTheory markdown={lesson.theory_md} />
+            <>
+              <LessonTheory markdown={lesson.theory_md} />
+              <LessonNotes lessonId={lesson.id} />
+            </>
           ) : (
             <p style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic' }}>
               Lesson content will appear here once seeded.

@@ -168,6 +168,85 @@
 }
 
 /* ─────────────────────────────────────────────
+   CLEAN THEME
+   Plain paper: white surfaces, neutral greys, one calm green
+   accent, hairline borders, no glow or dot texture, softer
+   corners and barely-there shadows. Text, status and module
+   colours are the same accessible values the light theme uses,
+   checked for 4.5:1 on every surface by tests/theme-contrast.
+───────────────────────────────────────────── */
+[data-theme="clean"] {
+  --bg-base:        #fafafa;
+  --bg-surface:     #ffffff;
+  --bg-elevated:    #f4f4f5;
+  --bg-overlay:     #ececee;
+  --bg-hover:       #e4e4e7;
+
+  --border:         #cfcfd4;
+  --border-strong:  #a1a1aa;
+
+  --text-primary:   #18181b;
+  --text-secondary: #3f3f46;
+  --text-muted:     #5b5b66;
+  --text-inverse:   #ffffff;
+
+  --accent:         #2F7A57;
+  --accent-hover:   #256647;
+  --accent-dim:     rgba(47, 122, 87, 0.09);
+  --accent-glow:    rgba(47, 122, 87, 0.00);
+  --accent-deep:    #205a40;
+
+  --sql-color:      #0e7490;
+  --excel-color:    #4d7c0f;
+  --python-color:   #92560a;
+  --powerbi-color:  #c2410c;
+  --stats-color:    #7c3aed;
+  --business-color: #be185d;
+  --sim-color:      #1d4ed8;
+  --playground-color: #4338ca;
+  --de-color:       #be123c;
+  --bp-color:       #0f766e;
+  --fd-color:       #3f6212;
+  --fo-color:       #9a3412;
+  --ml-color:       #a21caf;
+  --tf-color:       #0369a1;
+
+  --success:        #15803d;
+  --success-dim:    rgba(22, 163, 74, 0.10);
+  --error:          #c81e1e;
+  --error-dim:      rgba(220, 38, 38, 0.08);
+  --warning:        #b45309;
+  --warning-dim:    rgba(217, 119, 6, 0.10);
+  --info:           #2563eb;
+  --info-dim:       rgba(37, 99, 235, 0.10);
+
+  --common:         #6b7280;
+  --rare:           #2563eb;
+  --epic:           #7c3aed;
+  --legendary:      #b45309;
+
+  --radius:     10px;
+  --radius-lg:  14px;
+  --radius-xl:  18px;
+
+  --shadow-sm:   0 1px 2px rgba(24,24,27,0.05);
+  --shadow:      0 2px 8px rgba(24,24,27,0.06);
+  --shadow-lg:   0 8px 28px rgba(24,24,27,0.10);
+  --shadow-glow: none;
+
+  --terminal-bg:    #f7f7f8;
+  --terminal-text:  #166534;
+
+  /* No decoration: just the page */
+  --texture-dot:    transparent;
+  --texture-glow-1: transparent;
+  --texture-glow-2: transparent;
+}
+
+/* The Clean theme drops the sign-in screen's decorative chart too */
+[data-theme="clean"] .auth-motif { display: none; }
+
+/* ─────────────────────────────────────────────
    RESET & BASE
 ───────────────────────────────────────────── */
 *, *::before, *::after {

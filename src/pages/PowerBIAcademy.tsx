@@ -4,6 +4,7 @@ import { useAuthStore, notify } from '../store'
 import InstructorPanel from '../components/ui/InstructorPanel'
 import { usePendingLesson } from '../hooks/usePendingLesson'
 import LessonTheory from '../components/ui/LessonTheory'
+import LessonNotes from '../components/ui/LessonNotes'
 import LessonQuiz from '../components/ui/LessonQuiz'
 import { GradedPracticals } from './SqlAcademy'
 import { PageError } from '../components/ui/PageState'
@@ -61,6 +62,7 @@ export default function PowerBIAcademy() {
           <div style={{ flex: 1, overflow: 'auto', padding: 24 }}>
             <div style={{ maxWidth: 680 }}>
               <LessonTheory markdown={activeLesson.theory_md} />
+              <LessonNotes lessonId={activeLesson.id} />
               <LessonQuiz quizJson={activeLesson.quiz} lessonId={activeLesson.id} accentColor="var(--powerbi-color)" />
               <GradedPracticals key={activeLesson.id} lessonId={activeLesson.id} />
               <div style={{ marginTop: 24, padding: '14px 16px', background: 'var(--info-dim)', border: '1px solid var(--info)', borderRadius: 'var(--radius)', fontSize: 12, color: 'var(--info)', display: 'flex', gap: 8 }}>

@@ -1,3 +1,4 @@
+import { PartnerCoursesChip } from '../components/ui/PartnerCourses'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { HyperFormula } from 'hyperformula'
 import {
@@ -6,6 +7,7 @@ import {
 import { useAuthStore, useUIStore, notify } from '../store'
 import { usePendingLesson } from '../hooks/usePendingLesson'
 import LessonTheory from '../components/ui/LessonTheory'
+import LessonNotes from '../components/ui/LessonNotes'
 import LessonQuiz from '../components/ui/LessonQuiz'
 import { PageError } from '../components/ui/PageState'
 import { reportApiError } from '../lib/apiError'
@@ -63,6 +65,7 @@ export default function ExcelAcademy() {
           <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             Live formula evaluation · Pivot tables · Business scenarios
           </p>
+          <PartnerCoursesChip moduleId="excel" />
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <TabBtn active={view === 'lessons'} color="var(--excel-color)" onClick={() => setView('lessons')}>
@@ -96,6 +99,7 @@ export default function ExcelAcademy() {
                 </div>
                 <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
                   <LessonTheory markdown={lessons.find(l => l.id === activeLessonId)?.theory_md ?? ''} />
+                  {activeLessonId && <LessonNotes lessonId={activeLessonId} />}
                   <LessonQuiz quizJson={lessons.find(l => l.id === activeLessonId)?.quiz} lessonId={activeLessonId ?? undefined} accentColor="var(--excel-color)" />
                 </div>
                 <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border)', flexShrink: 0 }}>

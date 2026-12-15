@@ -16,6 +16,9 @@ import { getFieldTask, saveFieldTask, deleteFieldTask, listFieldTasks } from '..
 import { getPath, saveGate, setStrict, pathLocked, loadTrack } from '../services/path'
 import { jumpCheck, jumpGo, startLesson } from '../services/jump'
 import { resolveLessonId } from '../services/aliases'
+import { getNote, saveNote } from '../services/lesson-notes'
+import { exportTransfer, restoreTransfer, MAX_TRANSFER_BYTES } from '../services/transfer.service'
+import { searchLessons } from '../services/lesson-search'
 import { freshnessReport } from '../services/freshness'
 import { conceptLevels, loadLadder } from '../services/ladder'
 import { loadEvidence } from '../services/evidence'
@@ -149,6 +152,11 @@ export function registerLessonHandlers() {
     if (held.size === 0) return rows
     return rows.map((r) => (held.has(r.id) ? { ...r, user_status: 'locked', path_locked: 1 } : r))
   })
+
+  safeHandle('lessons:search', async (_, { userId, query }) => searchLessons(userId, query))
+
+  safeHandle('notes:get', async (_, { userId, lessonId }) => getNote(userId, lessonId))
+  safeHandle('notes:save', async (_, { userId, lessonId, body }) => saveNote(userId, lessonId, body))
 
   /** A lesson id as the learner or a link wrote it, resolved to the lesson that exists (stat-/stats-, py-/python-). */
   const lessonKey = (id: unknown) => resolveLessonId((x) => !!db.prepare('SELECT 1 FROM lessons WHERE id = ?').get(x), id)
@@ -508,8 +516,12 @@ export function registerFileHandlers() {
 // ─────────────────────────────────────────────
 
 export function registerAiHandlers() {
-  safeHandle('ai:chat', async (_, params) => {
-    return AiService.chat(params)
+  // With a streamId the answer is sent to the window piece by piece ("ai:chunk") as it arrives, then returned whole as before.
+  safeHandle('ai:chat', async (event, params) => {
+    const { streamId, ...rest } = params ?? {}
+    if (typeof streamId !== 'string' || streamId.length === 0 || streamId.length > 64) return AiService.chat(rest)
+    const send = (payload: Record<string, unknown>) => { try { if (!event.sender.isDestroyed()) event.sender.send('ai:chunk', { streamId, ...payload }) } catch { /* the window is gone: the answer is still saved */ } }
+    return AiService.chat({ ...rest, onDelta: (delta: string) => send({ delta }), onReset: () => send({ reset: true }) })
   })
 
   safeHandle('ai:exercise-feedback', async (_, params) => {
@@ -568,7 +580,42 @@ export function registerBackupHandlers() {
     if (pick.canceled || !pick.filePath) return { success: false, cancelled: true }
     require('fs').writeFileSync(pick.filePath, JSON.stringify(data))
     noteSaved(userId)
+    return { success: true, savedTo: pick.filePath, databases: data.databases?.length ?? 0, databases_skipped: data.databases_skipped ?? 0 }
+  })
+
+  // Move to another computer: one passphrase-locked file with the account, progress, AI keys and settings.
+  safeHandle('transfer:export', async (_, { userId, passphrase }) => {
+    const made = await exportTransfer(userId, passphrase)
+    if (!made.success || !made.text) return { success: false, error: made.error }
+    const opts = { title: 'Save my backup for another computer', defaultPath: `dericbi-move-${new Date().toISOString().slice(0, 10)}.dbimove`, filters: [{ name: 'DericBI move backup', extensions: ['dbimove'] }] }
+    const win = BrowserWindow.getFocusedWindow()
+    const pick = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+    if (pick.canceled || !pick.filePath) return { success: false, cancelled: true }
+    require('fs').writeFileSync(pick.filePath, made.text)
+    noteSaved(userId)
     return { success: true, savedTo: pick.filePath }
+  })
+
+  // Restoring is two steps so a mistyped passphrase does not mean choosing the file again.
+  let chosenTransfer: string | null = null
+  safeHandle('transfer:pick', async () => {
+    const opts = { title: 'Choose your backup', properties: ['openFile' as const], filters: [{ name: 'DericBI move backup', extensions: ['dbimove'] }] }
+    const win = BrowserWindow.getFocusedWindow()
+    const pick = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    if (pick.canceled || !pick.filePaths[0]) return { success: false, cancelled: true }
+    const fs = require('fs')
+    if (fs.statSync(pick.filePaths[0]).size > MAX_TRANSFER_BYTES) return { success: false, error: 'That file is too large to be a backup.' }
+    chosenTransfer = pick.filePaths[0]
+    return { success: true, name: require('path').basename(chosenTransfer as string) }
+  })
+
+  safeHandle('transfer:restore', async (_, { passphrase }) => {
+    if (!chosenTransfer) return { success: false, error: 'Choose your backup file first.' }
+    let text: string
+    try { text = require('fs').readFileSync(chosenTransfer, 'utf8') } catch { return { success: false, error: 'That file could not be read.' } }
+    const result = await restoreTransfer(text, passphrase)
+    if (result.success) chosenTransfer = null
+    return result
   })
 
   safeHandle('progress:backup-status', async (_, { userId }) => backupStatus(userId))
