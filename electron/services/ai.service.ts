@@ -188,7 +188,20 @@ export interface ChatResult {
 }
 
 /** How long one chat may spend across all providers, and how long any single attempt may take. */
-export const aiLimits = { totalMs: 70_000, attemptMs: 30_000, minAttemptMs: 8_000 }
+export const aiLimits = {
+  totalMs: 70_000, attemptMs: 30_000, minAttemptMs: 8_000,
+  /** How long a started answer may go silent before the provider is given up on. */
+  streamIdleMs: 20_000,
+  /** The tutor reads this many of the latest messages of a chat, so a long chat does not get slower and dearer with every question. */
+  historyMessages: 12,
+}
+
+/** The latest part of a chat, starting on a learner's message (providers reject a chat that begins with the tutor's own reply). */
+export function recentHistory(history: ChatMessage[]): ChatMessage[] {
+  const tail = (Array.isArray(history) ? history : []).slice(-aiLimits.historyMessages)
+  const firstUser = tail.findIndex((m) => m.role === 'user')
+  return firstUser < 0 ? [] : tail.slice(firstUser)
+}
 
 /** Providers to try, in order: the chosen one first, then every other provider that has a saved key. */
 function providerChain(userId: string, active: string): string[] {
@@ -209,6 +222,10 @@ export async function chat(params: {
   message: string
   history: ChatMessage[]
   context: InstructorContext
+  /** When given, the answer is requested as a stream and each piece is passed here as it arrives. */
+  onDelta?: (text: string) => void
+  /** Called when a provider fails after some text was already shown: the next provider starts the answer again from nothing. */
+  onReset?: () => void
 }): Promise<ChatResult> {
   const db = getDb()
   const active = getActiveProvider(params.userId)
@@ -223,6 +240,7 @@ export async function chat(params: {
   }
 
   const systemPrompt = buildSystemPrompt(params.userId, params.context)
+  const history = recentHistory(params.history)
   // Factual modes (a worked example, a case, the examiner) run cooler so the same question gets the same answer; the rest keep the usual warmth.
   const temperature = temperatureFor(params.context.mode)
   const deadline = Date.now() + aiLimits.totalMs
@@ -240,15 +258,20 @@ export async function chat(params: {
     const cfg = PROVIDERS[name]
     const apiKey = getApiKey(params.userId, name) as string
     const timeoutMs = Math.max(aiLimits.minAttemptMs, Math.min(aiLimits.attemptMs, remaining))
+    let shown = false
+    const onDelta = params.onDelta ? (t: string) => { shown = true; params.onDelta!(t) } : undefined
+    const startOver = () => { if (shown) { shown = false; params.onReset?.() } }
     try {
       const text = await callWithModelRecovery(name, apiKey, (model) =>
         cfg.kind === 'gemini'
-          ? callGemini(apiKey, systemPrompt, params.history, params.message, model, timeoutMs, temperature)
-          : callOpenAI(apiKey, systemPrompt, params.history, params.message, cfg.baseUrl, model, timeoutMs, temperature), timeoutMs)
+          ? callGemini(apiKey, systemPrompt, history, params.message, model, timeoutMs, temperature, onDelta)
+          : callOpenAI(apiKey, systemPrompt, history, params.message, cfg.baseUrl, model, timeoutMs, temperature, onDelta), timeoutMs)
       if (text.trim()) { response = text; provider = name; break }
+      startOver()
       failures.push({ label: cfg.label, reason: 'It sent back an empty answer.' })
       emptyFrom = emptyFrom || name
     } catch (err: unknown) {
+      startOver()
       onlyEmpty = false
       const reason = (err as any)?.message ?? 'Something went wrong.'
       failures.push({ label: cfg.label, reason: /[.!?]$/.test(reason) ? reason : `${reason}.` })
@@ -501,7 +524,7 @@ async function callWithModelRecovery(provider: string, apiKey: string, call: (mo
   }
 }
 
-async function callGemini(apiKey: string, systemPrompt: string, history: ChatMessage[], userMessage: string, model: string, timeoutMs: number, temperature = 0.7): Promise<string> {
+async function callGemini(apiKey: string, systemPrompt: string, history: ChatMessage[], userMessage: string, model: string, timeoutMs: number, temperature = 0.7, onDelta?: (t: string) => void): Promise<string> {
   const contents = [
     ...history.map(m => ({
       role: m.role === 'assistant' ? 'model' : 'user',
@@ -513,7 +536,7 @@ async function callGemini(apiKey: string, systemPrompt: string, history: ChatMes
   // Without an explicit timeout, fetch() waits indefinitely if a request stalls (flaky wifi, captive portal,
   // overloaded provider) and the chat spinner would hang forever. 45s is generous for an LLM response.
   const res = await fetchWithTimeout(
-    `${PROVIDERS.gemini.baseUrl}/models/${encodeURIComponent(model)}:generateContent`,
+    `${PROVIDERS.gemini.baseUrl}/models/${encodeURIComponent(model)}:${onDelta ? 'streamGenerateContent?alt=sse' : 'generateContent'}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
@@ -533,11 +556,12 @@ async function callGemini(apiKey: string, systemPrompt: string, history: ChatMes
     throw new ProviderError(err.error?.message ?? `Gemini error ${res.status}`, res.status)
   }
 
+  if (onDelta && hasStream(res)) return readStream(res, 'Gemini', (d) => (d.candidates?.[0]?.content?.parts ?? []).map((p: any) => (typeof p?.text === 'string' ? p.text : '')).join(''), onDelta)
   const data = await res.json() as any
   return data.candidates?.[0]?.content?.parts?.[0]?.text ?? ''
 }
 
-async function callOpenAI(apiKey: string, systemPrompt: string, history: ChatMessage[], userMessage: string, baseUrl: string, model: string, timeoutMs: number, temperature = 0.7): Promise<string> {
+async function callOpenAI(apiKey: string, systemPrompt: string, history: ChatMessage[], userMessage: string, baseUrl: string, model: string, timeoutMs: number, temperature = 0.7, onDelta?: (t: string) => void): Promise<string> {
   const messages = [
     { role: 'system', content: systemPrompt },
     ...history.map(m => ({ role: m.role, content: m.content })),
@@ -549,7 +573,7 @@ async function callOpenAI(apiKey: string, systemPrompt: string, history: ChatMes
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model, messages, max_tokens: 1024, temperature }),
+      body: JSON.stringify({ model, messages, max_tokens: 1024, temperature, ...(onDelta ? { stream: true } : {}) }),
     },
     timeoutMs,
     'the AI provider',
@@ -563,6 +587,51 @@ async function callOpenAI(apiKey: string, systemPrompt: string, history: ChatMes
     throw new ProviderError(err.error?.message ?? `API error ${res.status}`, res.status)
   }
 
+  if (onDelta && hasStream(res)) return readStream(res, 'the AI provider', (d) => (typeof d.choices?.[0]?.delta?.content === 'string' ? d.choices[0].delta.content : ''), onDelta)
   const data = await res.json() as any
   return data.choices?.[0]?.message?.content ?? ''
+}
+
+const hasStream = (res: Response): boolean => !!(res as any).body && typeof (res as any).body.getReader === 'function'
+
+/**
+ * Reads a server-sent-events answer ("data: {json}" lines) and passes each piece of text on as it arrives.
+ * If the provider goes quiet for `aiLimits.streamIdleMs`, or the connection drops, it fails the same way a slow
+ * request does, so the next provider is tried. Returns the whole answer.
+ */
+async function readStream(res: Response, label: string, pick: (event: any) => string, onDelta: (t: string) => void): Promise<string> {
+  const reader = (res as any).body.getReader() as ReadableStreamDefaultReader<Uint8Array>
+  const decoder = new TextDecoder()
+  let buffer = '', all = ''
+  const handle = (line: string): boolean => {
+    const t = line.trim()
+    if (!t.startsWith('data:')) return false
+    const payload = t.slice(5).trim()
+    if (payload === '[DONE]') return true
+    let ev: any
+    try { ev = JSON.parse(payload) } catch { return false }     // a keep-alive or partial line is not an answer
+    const piece = pick(ev)
+    if (piece) { all += piece; onDelta(piece) }
+    return false
+  }
+  try {
+    for (;;) {
+      let idle: ReturnType<typeof setTimeout> | undefined
+      const quiet = new Promise<never>((_, reject) => { idle = setTimeout(() => reject(new ProviderError(`${label[0].toUpperCase()}${label.slice(1)} stopped answering part-way. Check your internet connection and try again.`)), aiLimits.streamIdleMs) })
+      let chunk: ReadableStreamReadResult<Uint8Array>
+      try { chunk = await Promise.race([reader.read(), quiet]) } finally { clearTimeout(idle) }
+      if (chunk.done) break
+      buffer += decoder.decode(chunk.value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+      for (const line of lines) if (handle(line)) return all
+    }
+    if (buffer) handle(buffer)
+    return all
+  } catch (err) {
+    if (err instanceof ProviderError) throw err
+    throw new ProviderError(`The connection to ${label} dropped part-way: ${(err as any)?.message ?? err}`)
+  } finally {
+    try { await reader.cancel() } catch { /* already closed */ }
+  }
 }

@@ -516,8 +516,12 @@ export function registerFileHandlers() {
 // ─────────────────────────────────────────────
 
 export function registerAiHandlers() {
-  safeHandle('ai:chat', async (_, params) => {
-    return AiService.chat(params)
+  // With a streamId the answer is sent to the window piece by piece ("ai:chunk") as it arrives, then returned whole as before.
+  safeHandle('ai:chat', async (event, params) => {
+    const { streamId, ...rest } = params ?? {}
+    if (typeof streamId !== 'string' || streamId.length === 0 || streamId.length > 64) return AiService.chat(rest)
+    const send = (payload: Record<string, unknown>) => { try { if (!event.sender.isDestroyed()) event.sender.send('ai:chunk', { streamId, ...payload }) } catch { /* the window is gone: the answer is still saved */ } }
+    return AiService.chat({ ...rest, onDelta: (delta: string) => send({ delta }), onReset: () => send({ reset: true }) })
   })
 
   safeHandle('ai:exercise-feedback', async (_, params) => {

@@ -59,6 +59,21 @@ export function useInstructor(initialContext?: InstructorContext): UseInstructor
     }
     setMessages(prev => [...prev, userMsg])
 
+    // The answer is shown as it arrives: a placeholder tutor message grows with each piece and is replaced by the final text.
+    const streamId = `s${Date.now()}${Math.random().toString(36).slice(2, 8)}`
+    const live = `live-${streamId}`
+    let text_ = ''
+    const stop = window.api.ai.onChunk((c) => {
+      if (c.streamId !== streamId) return
+      if (c.reset) { text_ = ''; setMessages(prev => prev.filter(m => m.id !== live)); return }
+      if (!c.delta) return
+      text_ += c.delta
+      const now = text_
+      setMessages(prev => prev.some(m => m.id === live)
+        ? prev.map(m => (m.id === live ? { ...m, content: now } : m))
+        : [...prev, { id: live, role: 'assistant', content: now, timestamp: new Date().toISOString() }])
+    })
+
     try {
       const result = await window.api.ai.chat({
         userId: user.id,
@@ -66,6 +81,7 @@ export function useInstructor(initialContext?: InstructorContext): UseInstructor
         message: text,
         history: messages.map(m => ({ role: m.role, content: m.content })),
         context: context ?? initialContext ?? { type: 'general' },
+        streamId,
       })
 
       if (!conversationIdRef.current && result.conversationId) {
@@ -79,16 +95,17 @@ export function useInstructor(initialContext?: InstructorContext): UseInstructor
           content: result.message,
           timestamp: new Date().toISOString(),
         }
-        setMessages(prev => [...prev, assistantMsg])
+        setMessages(prev => [...prev.filter(m => m.id !== live), assistantMsg])
       } else {
         setError(result.error ?? 'AI response failed.')
         setUnavailable(!!result.unavailable)
-        setMessages(prev => prev.filter(m => m.id !== userMsg.id))
+        setMessages(prev => prev.filter(m => m.id !== userMsg.id && m.id !== live))
       }
     } catch (err: any) {
       setError(err.message ?? 'Network error.')
-      setMessages(prev => prev.filter(m => m.id !== userMsg.id))
+      setMessages(prev => prev.filter(m => m.id !== userMsg.id && m.id !== live))
     } finally {
+      stop()
       setLoading(false)
     }
   }, [user, messages, initialContext])

@@ -140,6 +140,7 @@ declare global {
       }
       ai: {
         chat: (params: any) => Promise<any>
+        onChunk: (cb: (c: { streamId: string; delta?: string; reset?: boolean }) => void) => () => void
         exerciseFeedback: (params: any) => Promise<any>
         saveKey: (userId: string, provider: string, key: string) => Promise<any>
         hasKey: (userId: string, provider: string) => Promise<{ has_key: boolean }>
