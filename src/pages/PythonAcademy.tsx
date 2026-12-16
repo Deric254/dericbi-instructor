@@ -364,7 +364,7 @@ function PythonPlayground({ contextLessonId }: { contextLessonId?: string }) {
       </div>
 
       {/* Editor + output split */}
-      <SplitPane id="py-editor-output" defaultRatio={0.62} minFirst={260} minSecond={200} stackBelow={720}
+      <SplitPane id="py-editor-output" firstLabel="editor" secondLabel="output" defaultRatio={0.62} minFirst={260} minSecond={200} stackBelow={720}
       first={
         <div style={{ flex: 1, minHeight: 0 }}>
           <Editor

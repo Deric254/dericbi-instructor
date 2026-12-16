@@ -268,7 +268,7 @@ function BusinessLessonView({ lesson, exercises, onBack }: { lesson: any; exerci
           <button onClick={handleComplete} className="btn btn-primary btn-sm"><CheckCircle size={12} /> Complete</button>
         </div>
       </div>
-      <SplitPane id="biz-lesson" defaultRatio={0.38} minFirst={260} minSecond={380} stackBelow={820}
+      <SplitPane id="biz-lesson" firstLabel="lesson" secondLabel="workspace" defaultRatio={0.38} minFirst={260} minSecond={380} stackBelow={820}
         first={
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 18 }}>
           <LessonTheory markdown={lesson.theory_md} />

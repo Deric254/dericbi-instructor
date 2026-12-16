@@ -167,7 +167,7 @@ function StatLessonView({ lesson, exercises: allExercises, onBack }: { lesson: a
           <button onClick={handleComplete} className="btn btn-primary btn-sm"><CheckCircle size={12} /> Complete</button>
         </div>
       </div>
-      <SplitPane id="stats-lesson" defaultRatio={0.38} minFirst={260} minSecond={380} stackBelow={820}
+      <SplitPane id="stats-lesson" firstLabel="lesson" secondLabel="workspace" defaultRatio={0.38} minFirst={260} minSecond={380} stackBelow={820}
         first={
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 16 }}>
           <LessonTheory markdown={lesson.theory_md} />
@@ -241,7 +241,7 @@ function StatExercise({ exercise }: { exercise: any }) {
 
   if (!exercise) return null
   return (
-    <SplitPane id="stats-exercise-ai" defaultRatio={0.72} minFirst={340} minSecond={240} stackBelow={640}
+    <SplitPane id="stats-exercise-ai" firstLabel="exercise" secondLabel="AI tutor" defaultRatio={0.72} minFirst={340} minSecond={240} stackBelow={640}
       first={
       <SplitPane id="stats-exercise-task" direction="vertical" defaultRatio={0.28} minFirst={90} minSecond={220}
       first={

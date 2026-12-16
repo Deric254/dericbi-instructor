@@ -343,7 +343,7 @@ function LessonView({ lessonId, onBack, onComplete }: {
   const { lesson, exercises } = data
 
   return (
-    <SplitPane id="sql-lesson" defaultRatio={0.4} minFirst={260} minSecond={380} stackBelow={820}
+    <SplitPane id="sql-lesson" firstLabel="lesson" secondLabel="workspace" defaultRatio={0.4} minFirst={260} minSecond={380} stackBelow={820}
       first={
       /* Theory panel - the learning window gets the larger share by default; drag the divider to change it */
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -605,7 +605,7 @@ function ExerciseSolver({ exercise, lessonModule, onNext }: {
   if (!exercise) return null
 
   return (
-    <SplitPane id="sql-exercise-ai" defaultRatio={0.72} minFirst={340} minSecond={240} stackBelow={640}
+    <SplitPane id="sql-exercise-ai" firstLabel="exercise" secondLabel="AI tutor" defaultRatio={0.72} minFirst={340} minSecond={240} stackBelow={640}
       first={
       /* Left: task + editor + results */
       <SplitPane id="sql-exercise-task" direction="vertical" defaultRatio={0.22} minFirst={90} minSecond={200}

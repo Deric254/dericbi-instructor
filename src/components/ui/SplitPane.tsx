@@ -1,7 +1,8 @@
+import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import {
   SPLIT_RESET_EVENT, clampRatio, clearRatio, firstPaneSize, nudgeRatio, ratioFromPx,
-  readRatio, shouldStack, storageKey, writeRatio,
+  readRatio, shouldStack, storageKey, writeRatio, readCollapsed, writeCollapsed, type Collapsed,
 } from '../../lib/splitLayout'
 
 interface Props {
@@ -22,6 +23,9 @@ interface Props {
   minSecond?: number
   /** A side-by-side split folds into a stack when the area is narrower than this (px). 0 = never. */
   stackBelow?: number
+  /** Names used on the hide / show buttons, e.g. "lesson" and "AI tutor". */
+  firstLabel?: string
+  secondLabel?: string
   style?: CSSProperties
 }
 
@@ -37,12 +41,15 @@ const HANDLE = 8
  */
 export function SplitPane({
   id, first, second, direction = 'horizontal', defaultRatio = 0.5, defaultFirstPx, defaultSecondPx,
-  minFirst = 200, minSecond = 200, stackBelow = 0, style,
+  minFirst = 200, minSecond = 200, stackBelow = 0, firstLabel, secondLabel, style,
 }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [dragging, setDragging] = useState(false)
   const [version, setVersion] = useState(0) // bumps when layouts are reset
+  // A hidden pane is only hidden, never removed: what is typed or running inside it is kept.
+  const [collapsed, setCollapsedState] = useState<Collapsed>(() => readCollapsed(id))
+  const setCollapsed = (v: Collapsed) => { setCollapsedState(v); writeCollapsed(id, v) }
 
   const stacked = direction === 'horizontal' && shouldStack(size.w, stackBelow)
   const eff: 'horizontal' | 'vertical' = stacked ? 'vertical' : direction
@@ -89,13 +96,13 @@ export function SplitPane({
   }, [sized, key, version, initial])
 
   useEffect(() => {
-    const onReset = () => { clearRatio(storageKey(id, 'horizontal')); clearRatio(storageKey(id, 'vertical')); setVersion((v) => v + 1) }
+    const onReset = () => { clearRatio(storageKey(id, 'horizontal')); clearRatio(storageKey(id, 'vertical')); writeCollapsed(id, null); setCollapsedState(null); setVersion((v) => v + 1) }
     window.addEventListener(SPLIT_RESET_EVENT, onReset)
     return () => window.removeEventListener(SPLIT_RESET_EVENT, onReset)
   }, [id])
 
   const commit = (r: number) => { const c = clampRatio(r, total, mA, mB); setRatio(c); return c }
-  const reset = () => { clearRatio(key); setRatio(clampRatio(startRatio(), total, mA, mB)) }
+  const reset = () => { setCollapsed(null); clearRatio(key); setRatio(clampRatio(startRatio(), total, mA, mB)) }
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== undefined && e.button !== 0) return
@@ -130,29 +137,55 @@ export function SplitPane({
   const pane: CSSProperties = { minWidth: 0, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', position: 'relative' }
   const percent = Math.round(clampRatio(ratio, total, mA, mB) * 100)
 
+  const nameA = firstLabel ?? (horizontal ? 'left panel' : 'top panel')
+  const nameB = secondLabel ?? (horizontal ? 'right panel' : 'bottom panel')
+  const IconA = horizontal ? ChevronLeft : ChevronUp
+  const IconB = horizontal ? ChevronRight : ChevronDown
+  const IconRestoreA = horizontal ? ChevronRight : ChevronDown   // pane A is hidden: the arrow points back toward it
+  const IconRestoreB = horizontal ? ChevronLeft : ChevronUp
+  const grip: CSSProperties = {
+    width: 22, height: 22, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+    background: 'var(--bg-elevated)', color: 'var(--text-secondary)', border: '1px solid var(--border-strong)', borderRadius: 6,
+  }
+  const hideBtn = (which: 'first' | 'second') => {
+    const name = which === 'first' ? nameA : nameB
+    const Icon = which === 'first' ? IconA : IconB
+    return <button key={which} type="button" style={grip} aria-label={`Hide the ${name}`} title={`Hide the ${name}`} onClick={() => setCollapsed(which)}><Icon size={14} /></button>
+  }
+  const showBtn = (which: 'first' | 'second') => {
+    const name = which === 'first' ? nameA : nameB
+    const Icon = which === 'first' ? IconRestoreA : IconRestoreB
+    return <button type="button" style={{ ...grip, background: 'var(--accent)', color: 'white', border: '1px solid var(--accent)' }} aria-label={`Show the ${name}`} title={`Show the ${name}`} onClick={() => setCollapsed(null)}><Icon size={14} /></button>
+  }
+
   return (
     <div ref={box} style={{ display: 'flex', flexDirection: horizontal ? 'row' : 'column', flex: 1, minWidth: 0, minHeight: 0, height: '100%', width: '100%', overflow: 'hidden', ...style }}>
-      <div style={{ ...pane, flex: px !== null ? `0 0 ${px}px` : `0 0 ${ratio * 100}%` }}>{first}</div>
-      <div
-        role="separator"
-        aria-orientation={horizontal ? 'vertical' : 'horizontal'}
-        aria-label="Resize panels (arrow keys to adjust, Home to reset)"
-        aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
-        tabIndex={0}
-        title="Drag to resize · double-click to reset"
-        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}
-        onDoubleClick={reset} onKeyDown={onKeyDown}
-        style={{
-          flex: `0 0 ${HANDLE}px`, cursor: horizontal ? 'col-resize' : 'row-resize', touchAction: 'none', userSelect: 'none',
-          background: dragging ? 'var(--accent)' : 'var(--border)', opacity: dragging ? 0.9 : 0.55, transition: dragging ? 'none' : 'opacity 120ms, background 120ms',
-          outline: 'none',
-        }}
-        onMouseEnter={(e) => { if (!dragging) e.currentTarget.style.opacity = '1' }}
-        onMouseLeave={(e) => { if (!dragging) e.currentTarget.style.opacity = '0.55' }}
-        onFocus={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.background = 'var(--accent)' }}
-        onBlur={(e) => { e.currentTarget.style.opacity = '0.55'; e.currentTarget.style.background = 'var(--border)' }}
-      />
-      <div style={{ ...pane, flex: '1 1 0' }}>{second}</div>
+      <div style={{ ...pane, ...(collapsed === 'first' ? { display: 'none' } : { flex: collapsed === 'second' ? '1 1 0' : px !== null ? `0 0 ${px}px` : `0 0 ${ratio * 100}%` }) }}>{first}</div>
+      <div style={{ position: 'relative', flex: `0 0 ${HANDLE}px`, display: 'flex' }}>
+        <div
+          role="separator"
+          aria-orientation={horizontal ? 'vertical' : 'horizontal'}
+          aria-label="Resize panels (arrow keys to adjust, Home to reset)"
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
+          tabIndex={collapsed ? -1 : 0}
+          title={collapsed ? undefined : 'Drag to resize · double-click to reset'}
+          onPointerDown={collapsed ? undefined : onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}
+          onDoubleClick={reset} onKeyDown={collapsed ? undefined : onKeyDown}
+          style={{
+            flex: 1, cursor: collapsed ? 'default' : horizontal ? 'col-resize' : 'row-resize', touchAction: 'none', userSelect: 'none',
+            background: dragging ? 'var(--accent)' : 'var(--border)', opacity: dragging ? 0.9 : 0.55, transition: dragging ? 'none' : 'opacity 120ms, background 120ms',
+            outline: 'none',
+          }}
+          onMouseEnter={(e) => { if (!dragging) e.currentTarget.style.opacity = '1' }}
+          onMouseLeave={(e) => { if (!dragging) e.currentTarget.style.opacity = '0.55' }}
+          onFocus={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.background = 'var(--accent)' }}
+          onBlur={(e) => { e.currentTarget.style.opacity = '0.55'; e.currentTarget.style.background = 'var(--border)' }}
+        />
+        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 5, display: 'flex', flexDirection: horizontal ? 'column' : 'row', gap: 4 }}>
+          {collapsed === 'first' ? showBtn('first') : collapsed === 'second' ? showBtn('second') : <>{hideBtn('first')}{hideBtn('second')}</>}
+        </div>
+      </div>
+      <div style={{ ...pane, ...(collapsed === 'second' ? { display: 'none' } : { flex: '1 1 0' }) }}>{second}</div>
     </div>
   )
 }
@@ -164,7 +197,7 @@ export function SplitPane({
 export function LessonWorkspace({ id, hasLesson, lesson, workspace }: { id: string; hasLesson: boolean; lesson: ReactNode; workspace: ReactNode }) {
   if (!hasLesson) return <div style={{ height: '100%', display: 'flex', overflow: 'hidden' }}><div style={{ flex: 1, minWidth: 0 }}>{workspace}</div></div>
   return (
-    <SplitPane id={id} defaultRatio={0.36} minFirst={260} minSecond={380} stackBelow={820}
+    <SplitPane id={id} firstLabel="lesson" secondLabel="workspace" defaultRatio={0.36} minFirst={260} minSecond={380} stackBelow={820}
       first={lesson}
       second={<div style={{ flex: 1, minHeight: 0, minWidth: 0 }}>{workspace}</div>} />
   )
@@ -179,7 +212,7 @@ export function AsideSplit({ id, main, aside, asidePx = 290, minAside = 240, min
 }) {
   if (!aside) return <div style={{ flex: 1, minWidth: 0, minHeight: 0, height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>{main}</div>
   return (
-    <SplitPane id={id} defaultSecondPx={asidePx} minFirst={minMain} minSecond={minAside} stackBelow={stackBelow}
+    <SplitPane id={id} firstLabel="main area" secondLabel="side panel" defaultSecondPx={asidePx} minFirst={minMain} minSecond={minAside} stackBelow={stackBelow}
       first={<div style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>{main}</div>}
       second={<div style={{ flex: 1, minHeight: 0 }}>{aside}</div>} />
   )

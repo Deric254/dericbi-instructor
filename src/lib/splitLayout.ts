@@ -62,6 +62,20 @@ export function clearRatio(key: string): void {
   try { window.localStorage.removeItem(key) } catch { /* ignore */ }
 }
 
+export type Collapsed = 'first' | 'second' | null
+
+/** A saved "hidden pane" value, or null (nothing hidden) when it is missing or unreadable. */
+export function parseCollapsed(raw: unknown): Collapsed {
+  return raw === 'first' || raw === 'second' ? raw : null
+}
+export const collapsedKey = (id: string): string => `${SPLIT_STORAGE_PREFIX}${id}.collapsed`
+export function readCollapsed(id: string): Collapsed {
+  try { return parseCollapsed(window.localStorage.getItem(collapsedKey(id))) } catch { return null }
+}
+export function writeCollapsed(id: string, value: Collapsed): void {
+  try { if (value) window.localStorage.setItem(collapsedKey(id), value); else window.localStorage.removeItem(collapsedKey(id)) } catch { /* not saved; fine */ }
+}
+
 /** Forget every saved layout and tell mounted panes to return to their defaults. */
 export function resetAllLayouts(): void {
   try {
