@@ -259,6 +259,7 @@ export default function Path() {
   const cur = data.phases.find((p) => p.id === data.current_phase)
 
   return (
+    <div style={{ height: '100%', overflowY: 'auto' }}>
     <div style={{ padding: 24, maxWidth: 900, margin: '0 auto' }}>
       <h1 style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}><Route size={20} /> Your Path</h1>
       <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 14 }}>{data.title}. One order across every academy. Each phase ends with a gate, and you advance on your weaker side, Technology or Business.</p>
@@ -291,6 +292,7 @@ export default function Path() {
       {ladder && ladder.concepts.length > 0 && <Ladder data={ladder} />}
 
       {data.later.length > 0 && <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6, marginTop: 8 }}>Optional later track, never required and never locked: {data.later.join(', ')}.</div>}
+    </div>
     </div>
   )
 }

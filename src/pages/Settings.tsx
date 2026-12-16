@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react'
 import FreshnessCard from '../components/ui/FreshnessCard'
 import {
   Eye, EyeOff, Save, CheckCircle, Loader, LogOut,
-  Key, User, Info, RefreshCw, Cpu, ShieldQuestion, Lock,
+  Key, User, Info, RefreshCw, Cpu, ShieldQuestion, Lock, Palette,
 } from 'lucide-react'
-import { useAuthStore, useUIStore, notify } from '../store'
+import { useAuthStore, useUIStore, notify, THEME_ORDER, THEME_LABEL } from '../store'
 import type { LicenceState, TutorCheck } from '../types'
 import { reportApiError } from '../lib/apiError'
 import { resetAllLayouts } from '../lib/splitLayout'
@@ -12,6 +12,7 @@ import PayPlans from '../components/ui/PayWindow'
 
 export default function Settings() {
   const { user, token, logout: storeLogout } = useAuthStore()
+  const { theme, setTheme } = useUIStore()
   const [usage, setUsage] = useState<{ today: number; week: number; month: number } | null>(null)
   useEffect(() => {
     if (user) window.api.ai.usage(user.id).then(setUsage).catch(() => setUsage(null))
@@ -188,6 +189,20 @@ export default function Settings() {
         <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 32 }}>
           AI configuration, profile, and application preferences.
         </p>
+
+        {/* ── Appearance ── */}
+        <Section icon={<Palette size={15} />} title="Appearance">
+          <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10, lineHeight: 1.6 }}>
+            Choose how the app looks. You can also switch from the palette button in the top bar.
+          </p>
+          <div role="radiogroup" aria-label="Theme" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {THEME_ORDER.map((t) => (
+              <button key={t} role="radio" aria-checked={theme === t} className={theme === t ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'} onClick={() => setTheme(t)}>
+                {THEME_LABEL[t]}
+              </button>
+            ))}
+          </div>
+        </Section>
 
         {/* ── Layout ── */}
         <Section icon={<Key size={15} />} title="Screen layout">
