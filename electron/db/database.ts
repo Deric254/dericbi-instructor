@@ -13,6 +13,46 @@ import { CREATE_TABLES, SCHEMA_VERSION } from './schema'
 let _db: any = null
 let dbPath = ''
 let saveTimer: ReturnType<typeof setTimeout> | null = null
+let lastBackupAt = 0
+const SAVE_DELAY_MS = 600
+const BACKUP_EVERY_MS = 10 * 60 * 1000
+
+/** Opens a database file only if it is a whole, healthy SQLite database. Anything else returns null and is never trusted. */
+function openHealthy(SQL: any, file: string): any {
+  try {
+    const buf = fs.readFileSync(file)
+    if (buf.length === 0) return null
+    const d = new SQL.Database(buf)
+    const r = d.exec('PRAGMA quick_check')
+    if (r[0]?.values?.[0]?.[0] !== 'ok') { d.close(); return null }
+    return d
+  } catch { return null }
+}
+
+/**
+ * Loads the learner's data. A damaged file (power cut, full disk, antivirus) is set aside - never overwritten, never
+ * deleted - and the last good copy is used instead, so a crash can cost minutes of work at most, never the account.
+ */
+function openExisting(SQL: any): any {
+  if (!fs.existsSync(dbPath)) return null
+  const main = openHealthy(SQL, dbPath)
+  if (main) { console.log('[DB] Loaded:', dbPath); return main }
+  const kept = `${dbPath}.damaged-${Date.now()}`
+  try { fs.renameSync(dbPath, kept); console.error('[DB] The data file was damaged; kept as', kept) } catch (e) { console.error('[DB] Could not set the damaged file aside:', e) }
+  const bak = openHealthy(SQL, dbPath + '.bak')
+  if (bak) { console.error('[DB] Recovered from the last good copy'); return bak }
+  console.error('[DB] No usable copy found; starting empty (the damaged file is kept)')
+  return null
+}
+
+/** Writes the whole file or nothing: a temporary file is written and synced, then swapped in, so a crash never leaves half a database. */
+function writeAtomic(file: string, data: Buffer): void {
+  const tmp = file + '.tmp'
+  const fd = fs.openSync(tmp, 'w')
+  try { fs.writeSync(fd, data, 0, data.length, 0); fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
+  try { fs.renameSync(tmp, file) }
+  catch { fs.copyFileSync(tmp, file); fs.rmSync(tmp, { force: true }) }   // Windows can refuse the swap while a scanner holds the file
+}
 
 // ─────────────────────────────────────────────
 // INIT — async because WASM needs to load
@@ -31,14 +71,8 @@ export async function initDb(): Promise<void> {
   fs.mkdirSync(userData, { recursive: true })
   dbPath = path.join(userData, 'dericbi.db')
 
-  if (fs.existsSync(dbPath)) {
-    const buf = fs.readFileSync(dbPath)
-    _db = new SQL.Database(buf)
-    console.log('[DB] Loaded:', dbPath)
-  } else {
-    _db = new SQL.Database()
-    console.log('[DB] Created:', dbPath)
-  }
+  _db = openExisting(SQL)
+  if (!_db) { _db = new SQL.Database(); console.log('[DB] Created:', dbPath) }
 
   // Set pragmas
   _db.run('PRAGMA journal_mode=WAL;')
@@ -61,17 +95,26 @@ export async function initDb(): Promise<void> {
 
 function _flush(immediate = false): void {
   if (!_db || !dbPath) return
-  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
   const doSave = () => {
+    saveTimer = null
+    if (!_db) return
     try {
       const data: Uint8Array = _db.export()
-      fs.writeFileSync(dbPath, Buffer.from(data))
-      // export() resets connection settings in some sql.js builds (1.14.x): without this, cascades stop after the first save
-      _db.run('PRAGMA foreign_keys=ON;')
+      _db.run('PRAGMA foreign_keys=ON;')   // export() resets connection settings in some sql.js builds: without this, cascades stop after the first save
+      // keep the previous good file as a rolling copy, refreshed at most every few minutes
+      if (Date.now() - lastBackupAt > BACKUP_EVERY_MS && fs.existsSync(dbPath)) {
+        try { fs.copyFileSync(dbPath, dbPath + '.bak'); lastBackupAt = Date.now() } catch (e) { console.error('[DB] Backup copy error:', e) }
+      }
+      writeAtomic(dbPath, Buffer.from(data))
     } catch (e) { console.error('[DB] Save error:', e) }
   }
-  if (immediate) doSave()
-  else saveTimer = setTimeout(doSave, 600)
+  if (immediate) {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
+    doSave()
+  } else if (!saveTimer) {
+    // an already-waiting save is kept (not pushed back), so constant writing can never starve the save
+    saveTimer = setTimeout(doSave, SAVE_DELAY_MS)
+  }
 }
 
 // ─────────────────────────────────────────────
