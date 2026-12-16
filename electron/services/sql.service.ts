@@ -180,7 +180,8 @@ export async function executeSQL(params: {
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `).run(uuidv4(), params.userId, params.query, success ? 1 : 0, rowCount, errorMsg, execMs)
     } catch (e: any) {
-      console.warn('[SQL] could not record query history:', e?.message)
+      // A user that does not exist (a removed account, or a bare sandbox with no learner) is expected and not worth a warning; anything else is.
+      if (!/FOREIGN KEY/i.test(String(e?.message))) console.warn('[SQL] could not record query history:', e?.message)
     }
   }
 

@@ -65,3 +65,24 @@ test('a heavy load: thousands of writes stay correct, cascades stay on, and the 
   await D.initDb(); assert.equal(count(), total, 'everything written is there after a restart')
   D.closeDb()
 })
+
+test('the query history never makes a query fail or complain: a user that does not exist is skipped quietly, a real learner is recorded', async () => {
+  await D.initDb()
+  const SQL = app.req('services/sql.service')
+  const Auth = app.req('services/auth.service')
+  const warnings = []; const realWarn = console.warn; console.warn = (...a) => warnings.push(a.join(' '))
+  try {
+    const lib = await SQL.getSqlJs()
+    SQL.registerSandbox('hist_ghost', new lib.Database())
+    const ghost = await SQL.executeSQL({ sandboxId: 'hist_ghost', userId: 'ghost-user', query: 'SELECT 1 AS one' })
+    assert.equal(ghost.success, true, 'the query itself still runs')
+    assert.equal(warnings.filter((w) => /query history/.test(w)).length, 0, 'and says nothing about a missing user')
+    assert.equal(D.getDb().prepare('SELECT COUNT(*) c FROM sql_query_history WHERE user_id = ?').get('ghost-user').c, 0)
+
+    const reg = await Auth.register({ name: 'H', email: 'h@example.com', password: 'Secret#123', experience_level: 'beginner', learning_goals: [] })
+    SQL.registerSandbox('hist_real', new lib.Database())
+    const real = await SQL.executeSQL({ sandboxId: 'hist_real', userId: reg.user.id, query: 'SELECT 2 AS two' })
+    assert.equal(real.success, true)
+    assert.equal(D.getDb().prepare('SELECT COUNT(*) c FROM sql_query_history WHERE user_id = ?').get(reg.user.id).c, 1, 'a real learner\'s run is recorded')
+  } finally { console.warn = realWarn; D.closeDb() }
+})
