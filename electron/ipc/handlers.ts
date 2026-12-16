@@ -17,6 +17,7 @@ import { getPath, saveGate, setStrict, pathLocked, loadTrack } from '../services
 import { jumpCheck, jumpGo, startLesson } from '../services/jump'
 import { resolveLessonId } from '../services/aliases'
 import { getNote, saveNote } from '../services/lesson-notes'
+import { courseCompleted } from '../services/celebration'
 import { exportTransfer, restoreTransfer, MAX_TRANSFER_BYTES } from '../services/transfer.service'
 import { searchLessons } from '../services/lesson-search'
 import { freshnessReport } from '../services/freshness'
@@ -255,11 +256,12 @@ export function registerLessonHandlers() {
     return result ? { success: true, ...result } : { success: false }
   })
 
-  safeHandle('lessons:complete', async (_, { userId, lessonId, timeSpentS }) => {
+  safeHandle('lessons:complete', async (event, { userId, lessonId, timeSpentS }) => {
     // A mastery lesson is only completed once the quiz and practicals are passed. Other lessons return no gaps.
     const gaps = masteryGaps(userId, lessonId)
     if (gaps.length > 0) return { success: false, mastery_gaps: gaps }
 
+    const wasComplete = (db.prepare("SELECT status FROM lesson_progress WHERE user_id = ? AND lesson_id = ?").get(userId, lessonId) as { status?: string } | undefined)?.status === 'complete'
     db.prepare(`
       UPDATE lesson_progress
       SET status = 'complete', completed_at = datetime('now'), time_spent_s = ?
@@ -284,7 +286,13 @@ export function registerLessonHandlers() {
     try { enrollConcepts(userId, lessonId) } catch (err) { console.error('[review] could not schedule review:', err) }
 
     const newAchievements = ProgressService.checkAndAwardAchievements(userId)
-    return { success: true, new_achievements: newAchievements }
+    // The first time a whole course is finished the screen celebrates. A problem here must never undo a completed lesson.
+    let courseComplete: { module: string; lessons: number } | null = null
+    try {
+      courseComplete = courseCompleted(userId, lessonId, wasComplete)
+      if (courseComplete) event.sender?.send?.('course:complete', courseComplete)
+    } catch (err) { console.error('[celebration] skipped:', err) }
+    return { success: true, new_achievements: newAchievements, course_complete: courseComplete }
   })
 }
 

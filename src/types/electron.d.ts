@@ -58,6 +58,7 @@ declare global {
         start: (userId: string, lessonId: string) => Promise<any>
         search: (userId: string, query: string) => Promise<LessonHit[]>
         complete: (userId: string, lessonId: string, timeSpentS?: number) => Promise<any>
+        onCourseComplete: (cb: (c: { module: string; lessons: number }) => void) => () => void
       }
       transfer: {
         export: (userId: string, passphrase: string) => Promise<{ success: boolean; cancelled?: boolean; savedTo?: string; error?: string }>

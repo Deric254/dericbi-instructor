@@ -9,7 +9,7 @@ import {
 import { useAuthStore, useUIStore } from '../../store'
 import type { NavSection } from '../../types'
 
-interface NavItem {
+export interface NavItem {
   id: NavSection
   label: string
   icon: React.ReactNode
@@ -17,7 +17,7 @@ interface NavItem {
   section?: string
 }
 
-const NAV_ITEMS: NavItem[] = [
+export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard',   label: 'Dashboard',    icon: <LayoutDashboard size={16} /> },
   { id: 'path',        label: 'Your Path',    icon: <Route size={16} /> },
   { id: 'search',      label: 'Search',       icon: <Search size={16} /> },

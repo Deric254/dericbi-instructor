@@ -4,6 +4,7 @@ import Titlebar from './Titlebar'
 import Sidebar from './Sidebar'
 import NotificationStack from '../ui/NotificationStack'
 import GlobalInstructor from '../ui/GlobalInstructor'
+import Celebration from '../ui/Celebration'
 import ErrorBoundary from '../ErrorBoundary'
 
 // Pages — all fully implemented
@@ -80,6 +81,7 @@ export default function AppShell() {
       </div>
       <NotificationStack />
       <GlobalInstructor />
+      <Celebration />
     </div>
   )
 }

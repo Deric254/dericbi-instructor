@@ -74,6 +74,12 @@ const api = {
     search: (userId: string, query: string) => ipcRenderer.invoke('lessons:search', { userId, query }),
     complete: (userId: string, lessonId: string, timeSpentS?: number) =>
       ipcRenderer.invoke('lessons:complete', { userId, lessonId, timeSpentS }),
+    /** Fired once, the first time the learner finishes every lesson of a course. Returns a function that stops listening. */
+    onCourseComplete: (cb: (c: { module: string; lessons: number }) => void) => {
+      const listener = (_: unknown, c: { module: string; lessons: number }) => cb(c)
+      ipcRenderer.on('course:complete', listener)
+      return () => { ipcRenderer.removeListener('course:complete', listener) }
+    },
   },
 
   // Explain it back
