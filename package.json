@@ -1,6 +1,6 @@
 {
   "name": "dericbi-instructor",
-  "version": "1.4.25",
+  "version": "1.4.47",
   "description": "DericBI Instructor \u2014 Personal Analytics Mentor and Training Platform",
   "main": "dist-electron/main.js",
   "scripts": {

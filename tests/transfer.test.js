@@ -161,3 +161,12 @@ test('the screens: Settings makes the backup, the sign-in screen restores it, an
   assert.match(src('electron/licensing/licence-gate.ts'), /'transfer:export'/)
   assert.doesNotMatch(src('electron/licensing/licence-gate.ts'), /'transfer:restore'|'transfer:pick'/, 'making an account is a change: refused when the licence is view-only')
 })
+
+test('deleting an account removes everything of it even after the database has been saved (cascades stay on)', async () => {
+  const r = await Auth.register({ name: 'Cascade Ck', email: 'cascade@example.com', password: 'Secret#123', experience_level: 'beginner', learning_goals: [] })
+  assert.equal(r.success, true)
+  await new Promise((res) => setTimeout(res, 900))                 // let the debounced save (export) run
+  g().prepare('DELETE FROM users WHERE id = ?').run(r.user.id)
+  assert.equal(one('SELECT COUNT(*) c FROM skill_ratings WHERE user_id = ?', r.user.id).c, 0)
+  assert.equal(one('SELECT COUNT(*) c FROM analyst_ranks WHERE user_id = ?', r.user.id).c, 0)
+})
