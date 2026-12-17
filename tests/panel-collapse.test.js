@@ -35,3 +35,36 @@ test('every split has hide/show buttons, keeps both panes mounted, and a reset o
   assert.match(s, /writeCollapsed\(id, null\); setCollapsedState\(null\)/, 'the reset-all event shows hidden panels')
   for (const f of ['src/pages/SqlAcademy.tsx', 'src/pages/StatisticsAcademyFull.tsx']) assert.match(src(f), /secondLabel="AI tutor"/, `${f}: the tutor panel is named`)
 })
+
+test('dragging a divider far past a panel\'s minimum hides it; an ordinary resize never does', () => {
+  // 1000px wide area, both panels at least 200px
+  assert.equal(L.dragCollapse(500, 1000, 200, 200), null, 'middle')
+  assert.equal(L.dragCollapse(200, 1000, 200, 200), null, 'right at the minimum')
+  assert.equal(L.dragCollapse(110, 1000, 200, 200), null, 'a good way under the minimum: still a resize')
+  assert.equal(L.dragCollapse(100, 1000, 200, 200), null, 'exactly halfway is still a resize')
+  assert.equal(L.dragCollapse(99, 1000, 200, 200), 'first', 'pulled to the edge: hide the first panel')
+  assert.equal(L.dragCollapse(901, 1000, 200, 200), 'second', 'pushed to the other edge: hide the second panel')
+  assert.equal(L.dragCollapse(129, 1000, 260, 200), 'first', 'a bigger minimum asks for a longer pull (under half of it)')
+  assert.equal(L.dragCollapse(131, 1000, 260, 200), null)
+  assert.equal(L.dragCollapse(800, 1000, 200, 200), null)
+  for (const bad of [NaN, Infinity]) assert.equal(L.dragCollapse(bad, 1000, 200, 200), null)
+  assert.equal(L.dragCollapse(10, 0, 200, 200), null, 'no measured size yet')
+})
+
+test('the same shortcut hides and shows: toggling flips only the chosen panel', () => {
+  assert.equal(L.toggleCollapsed(null, 'first'), 'first')
+  assert.equal(L.toggleCollapsed('first', 'first'), null)
+  assert.equal(L.toggleCollapsed('first', 'second'), 'second', 'hiding the other panel swaps, so both can never be hidden')
+  assert.equal(L.toggleCollapsed('second', 'second'), null)
+})
+
+test('the buttons stay out of sight until a divider is pointed at, with keyboard and drag ways in', () => {
+  const s = src('src/components/ui/SplitPane.tsx')
+  assert.match(s, /opacity: reveal \|\| collapsed \? 1 : 0/, 'hidden until pointed at, focused, or a panel is hidden')
+  assert.match(s, /onPointerEnter=\{\(\) => setHot\(true\)\}/)
+  assert.match(s, /e\.code === 'BracketLeft'/); assert.match(s, /e\.code === 'BracketRight'/)
+  assert.match(s, /e\.key === '\['/); assert.match(s, /e\.key === '\]'/)
+  assert.match(s, /dragCollapse\(/)
+  assert.match(s, /data-split-id=\{id\}/, 'a shortcut acts on the split under the pointer')
+  assert.match(src('src/pages/Settings.tsx'), /Alt\+\[/, 'Settings tells the learner the shortcut')
+})

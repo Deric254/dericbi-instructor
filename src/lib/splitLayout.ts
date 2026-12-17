@@ -76,6 +76,24 @@ export function writeCollapsed(id: string, value: Collapsed): void {
   try { if (value) window.localStorage.setItem(collapsedKey(id), value); else window.localStorage.removeItem(collapsedKey(id)) } catch { /* not saved; fine */ }
 }
 
+/** Hide this pane, or show it again when it is the one already hidden. */
+export function toggleCollapsed(current: Collapsed, which: 'first' | 'second'): Collapsed {
+  return current === which ? null : which
+}
+
+/**
+ * Dragging a divider far past a pane's minimum hides that pane (like dragging a panel shut in an editor). `firstPx` is where
+ * the divider would land. It takes a deliberate pull toward the edge, so a normal resize never hides anything.
+ */
+export function dragCollapse(firstPx: number, total: number, minFirst: number, minSecond: number): Collapsed {
+  if (!Number.isFinite(firstPx) || !Number.isFinite(total) || total <= 0) return null
+  // a panel must be pulled to less than half its minimum size (and at least 80px under it) before it closes
+  const reach = (min: number) => min - Math.max(80, min * 0.5)
+  if (firstPx < reach(minFirst)) return 'first'
+  if (total - firstPx < reach(minSecond)) return 'second'
+  return null
+}
+
 /** Forget every saved layout and tell mounted panes to return to their defaults. */
 export function resetAllLayouts(): void {
   try {

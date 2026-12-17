@@ -207,7 +207,7 @@ export default function Settings() {
         {/* ── Layout ── */}
         <Section icon={<Key size={15} />} title="Screen layout">
           <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10, lineHeight: 1.6 }}>
-            Drag the dividers between panels (lesson, editor, results, AI tutor) to size them as you like. Your sizes are remembered. Double-click a divider to reset just that one.
+            Drag the dividers between panels (lesson, editor, results, AI tutor) to size them as you like, and your sizes are remembered. To hide a panel: drag its divider right to the edge, press Alt+[ (first panel) or Alt+] (second panel) while pointing at that area, or point at a divider and click the small arrow that appears. Double-click a divider to reset just that one.
           </p>
           <button className="btn btn-secondary btn-sm" onClick={() => { resetAllLayouts(); notify.success('Layouts reset to the recommended sizes') }}>
             Reset all panel sizes
