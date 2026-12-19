@@ -33,7 +33,7 @@ test('every split has hide/show buttons, keeps both panes mounted, and a reset o
   assert.match(s, /display: 'none'/, 'a hidden panel is hidden, not unmounted')
   assert.match(s, /const reset = \(\) => \{ setCollapsed\(null\)/)
   assert.match(s, /writeCollapsed\(id, null\); setCollapsedState\(null\)/, 'the reset-all event shows hidden panels')
-  for (const f of ['src/pages/SqlAcademy.tsx', 'src/pages/StatisticsAcademyFull.tsx']) assert.match(src(f), /secondLabel="AI tutor"/, `${f}: the tutor panel is named`)
+  for (const f of ['src/pages/SqlAcademy.tsx', 'src/pages/StatisticsAcademyFull.tsx']) assert.match(src(f), /<Brain size=\{12\} \/> AI tutor/, `${f}: a button opens the tutor`)
 })
 
 test('dragging a divider far past a panel\'s minimum hides it; an ordinary resize never does', () => {
@@ -67,4 +67,28 @@ test('the buttons stay out of sight until a divider is pointed at, with keyboard
   assert.match(s, /dragCollapse\(/)
   assert.match(s, /data-split-id=\{id\}/, 'a shortcut acts on the split under the pointer')
   assert.match(src('src/pages/Settings.tsx'), /Alt\+\[/, 'Settings tells the learner the shortcut')
+})
+
+test('a panel can start hidden by default; the learner\'s own choice, once made, wins and is remembered', () => {
+  const store = new Map()
+  global.window = { localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), key: (i) => [...store.keys()][i], get length() { return store.size } }, dispatchEvent() {} }
+  try {
+    assert.equal(L.readCollapsed('out', 'second'), 'second', 'nothing chosen yet: the default applies')
+    assert.equal(L.readCollapsed('out'), null, 'no default: both shown')
+    L.writeCollapsed('out', null)                       // the learner opened it themselves
+    assert.equal(L.readCollapsed('out', 'second'), null, 'their choice to show it beats the default')
+    L.writeCollapsed('out', 'first'); assert.equal(L.readCollapsed('out', 'second'), 'first')
+    L.resetAllLayouts(); assert.equal(L.readCollapsed('out', 'second'), 'second', 'a reset goes back to the default')
+  } finally { delete global.window }
+})
+
+test('the AI tutor is a drawer on every lesson page: it never takes space from the work and is kept while closed', () => {
+  const s = src('src/components/ui/SplitPane.tsx')
+  assert.match(s, /function Drawer\(/); assert.match(s, /display: open \? 'flex' : 'none'/, 'closed, not removed')
+  assert.match(s, /e\.key === 'Escape'/)
+  for (const [f, id] of [['SqlAcademy', 'sql-exercise-ai'], ['SqlAcademy', 'sql-playground-ai'], ['StatisticsAcademyFull', 'stats-exercise-ai'], ['StatisticsAcademyFull', 'stats-ai'], ['BusinessAcademyFull', 'biz-ai'], ['PowerBIAcademy', 'powerbi-ai'], ['SimulationsFull', 'simulations-ai'], ['Projects', 'projects-ai']]) {
+    assert.match(src(`src/pages/${f}.tsx`), new RegExp(`<AsideSplit id="${id}" overlay`), `${f}: ${id} is a drawer`)
+  }
+  assert.match(src('src/pages/SqlAcademy.tsx'), /wrong === 2 \|\| wrong === 4\) setTutorOpen\(true\)/, 'the "stuck" help still opens the tutor by itself')
+  assert.match(src('src/pages/SqlAcademy.tsx'), /defaultCollapsed="second" revealOn=\{reveal\}/, 'the output opens when Run starts')
 })

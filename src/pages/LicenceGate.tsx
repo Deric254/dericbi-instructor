@@ -6,6 +6,7 @@ import PayPlans from '../components/ui/PayWindow'
 import { MinimalTitlebar } from '../components/layout/Titlebar'
 import { reportApiError } from '../lib/apiError'
 import { SUPPORT_WHATSAPP, whatsappLink } from '../lib/contact'
+import { GuideLinks } from '../components/ui/GuideModal'
 import type { LicenceState } from '../types'
 
 /** Shown until this copy has a valid licence for its own activation code (or is claimed by the owner). */
@@ -122,6 +123,7 @@ export default function LicenceGate({ state, onChanged }: { state: LicenceState;
               </button>
             )}
           </div>
+          <GuideLinks />
         </div>
       </div>
     </div>

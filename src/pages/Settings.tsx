@@ -1,3 +1,4 @@
+import { GuideModal } from '../components/ui/GuideModal'
 import React, { useState, useEffect } from 'react'
 import FreshnessCard from '../components/ui/FreshnessCard'
 import {
@@ -20,6 +21,7 @@ export default function Settings() {
   const [provider, setProvider] = useState('gemini')
   const [appVersion, setAppVersion] = useState<string | null>(null)
   const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
 
   useEffect(() => {
     window.api.settings.getVersion()
@@ -452,6 +454,8 @@ export default function Settings() {
             {checkingUpdate ? <Loader size={13} className="animate-spin" /> : <RefreshCw size={13} />}
             {checkingUpdate ? 'Checking…' : 'Check for Updates'}
           </button>
+          <button className="btn btn-secondary btn-sm" style={{ marginTop: 12, marginLeft: 8 }} onClick={() => setGuideOpen(true)}>Open the user guide</button>
+          <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
           <div style={{ marginTop: 16, padding: '10px 14px', background: 'var(--bg-elevated)', borderRadius: 'var(--radius)', border: '1px solid var(--border)', fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.6 }}>
             All user data is stored locally on your device in SQLite. Nothing is transmitted to external servers except API calls to your configured AI provider. The app works fully offline without an AI key.
           </div>

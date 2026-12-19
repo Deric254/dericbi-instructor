@@ -244,7 +244,7 @@ function CaseStudyCard({ caseStudy }: { caseStudy: any }) {
 
 function BusinessLessonView({ lesson, exercises, onBack }: { lesson: any; exercises: any[]; onBack: () => void }) {
   const { user } = useAuthStore()
-  const [showInstructor, setShowInstructor] = useState(true)
+  const [showInstructor, setShowInstructor] = useState(false)
   const startRef = useRef(Date.now())
 
   const handleComplete = async () => {
@@ -277,7 +277,7 @@ function BusinessLessonView({ lesson, exercises, onBack }: { lesson: any; exerci
         </div>
         }
         second={
-        <AsideSplit id="biz-ai" asidePx={290} minMain={280}
+        <AsideSplit id="biz-ai" overlay onClose={() => setShowInstructor(false)} asidePx={340} minMain={280}
           aside={showInstructor && <InstructorPanel context={{ type: 'lesson', lesson: lesson.title }} />}
           main={
         <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>

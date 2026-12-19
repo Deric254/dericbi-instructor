@@ -56,7 +56,7 @@ export default function PowerBIAcademy() {
           </button>
         </div>
         <div style={{ flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' }}>
-          <AsideSplit id="powerbi-ai" asidePx={320} minMain={320}
+          <AsideSplit id="powerbi-ai" overlay onClose={() => setShowInstructor(false)} asidePx={340} minMain={320}
             aside={showInstructor && <InstructorPanel context={{ type: 'lesson', lesson: activeLesson.title }} />}
             main={
           <div style={{ flex: 1, overflow: 'auto', padding: 24 }}>

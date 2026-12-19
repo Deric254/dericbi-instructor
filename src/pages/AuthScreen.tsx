@@ -4,6 +4,7 @@ import AppLogo from '../components/ui/AppLogo'
 import { MinimalTitlebar } from '../components/layout/Titlebar'
 import { useAuthStore, notify } from '../store'
 import { reportApiError } from '../lib/apiError'
+import { GuideLinks } from '../components/ui/GuideModal'
 
 type Screen = 'login' | 'register' | 'onboarding' | 'forgot' | 'reset' | 'restore'
 
@@ -80,6 +81,7 @@ export default function AuthScreen() {
               onSuccess={() => { notify.success('Password reset!', 'You can now log in with your new password.'); setScreen('login') }}
             />
           )}
+          <GuideLinks />
         </div>
       </div>
     </div>

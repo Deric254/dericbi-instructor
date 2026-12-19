@@ -261,7 +261,7 @@ function SimRunner({ sim, onExit }: { sim: typeof SIMULATIONS[0]; onExit: () => 
       </div>
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' }}>
-        <AsideSplit id="simulations-ai" asidePx={290} minMain={320}
+        <AsideSplit id="simulations-ai" overlay title="Mentor" onClose={() => setShowMentor(false)} asidePx={340} minMain={320}
           aside={showMentor && <InstructorPanel context={{ type: 'simulation', lesson: sim.role, exercise: current.title }} />}
           main={
         <div style={{ flex: 1, overflow: 'auto', padding: 24 }}>

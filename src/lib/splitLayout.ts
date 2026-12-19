@@ -69,11 +69,14 @@ export function parseCollapsed(raw: unknown): Collapsed {
   return raw === 'first' || raw === 'second' ? raw : null
 }
 export const collapsedKey = (id: string): string => `${SPLIT_STORAGE_PREFIX}${id}.collapsed`
-export function readCollapsed(id: string): Collapsed {
-  try { return parseCollapsed(window.localStorage.getItem(collapsedKey(id))) } catch { return null }
+export function readCollapsed(id: string, fallback: Collapsed = null): Collapsed {
+  try {
+    const raw = window.localStorage.getItem(collapsedKey(id))
+    return raw === null ? fallback : parseCollapsed(raw)      // 'none' means "the learner chose to show both"
+  } catch { return fallback }
 }
 export function writeCollapsed(id: string, value: Collapsed): void {
-  try { if (value) window.localStorage.setItem(collapsedKey(id), value); else window.localStorage.removeItem(collapsedKey(id)) } catch { /* not saved; fine */ }
+  try { window.localStorage.setItem(collapsedKey(id), value ?? 'none') } catch { /* not saved; fine */ }
 }
 
 /** Hide this pane, or show it again when it is the one already hidden. */

@@ -141,7 +141,7 @@ function StatLessonView({ lesson, exercises: allExercises, onBack }: { lesson: a
   const exercises = allExercises.filter((e: any) => !isGradedExercise(e))
   const { user } = useAuthStore()
   const [activeEx, setActiveEx] = useState(0)
-  const [showInstructor, setShowInstructor] = useState(true)
+  const [showInstructor, setShowInstructor] = useState(false)
   const startRef = useRef(Date.now())
 
   const handleComplete = async () => {
@@ -177,7 +177,7 @@ function StatLessonView({ lesson, exercises: allExercises, onBack }: { lesson: a
         </div>
         }
         second={
-        <AsideSplit id="stats-ai" asidePx={290} minMain={280}
+        <AsideSplit id="stats-ai" overlay onClose={() => setShowInstructor(false)} asidePx={340} minMain={280}
           aside={showInstructor && exercises.length === 0 && <InstructorPanel context={{ type: 'lesson', lesson: lesson.title }} />}
           main={
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -213,8 +213,9 @@ function StatExercise({ exercise }: { exercise: any }) {
   const [hint, setHint] = useState<string | null>(null)
   const [hintsUsed, setHintsUsed] = useState(0)
   const [lastRunCode, setLastRunCode] = useState<string | null>(null)
+  const [tutorOpen, setTutorOpen] = useState(false)   // the AI tutor is a drawer: closed until asked for
 
-  useEffect(() => { if (status === 'idle') loadRuntime(); setCode(''); setOutput(''); setHint(null); setHintsUsed(0); setLastRunCode(null) }, [exercise?.id])
+  useEffect(() => { if (status === 'idle') loadRuntime(); setCode(''); setOutput(''); setHint(null); setHintsUsed(0); setLastRunCode(null); setTutorOpen(false) }, [exercise?.id])
 
   const run = async () => {
     if (!code.trim() || status !== 'ready') return
@@ -241,8 +242,8 @@ function StatExercise({ exercise }: { exercise: any }) {
 
   if (!exercise) return null
   return (
-    <SplitPane id="stats-exercise-ai" firstLabel="exercise" secondLabel="AI tutor" defaultRatio={0.72} minFirst={340} minSecond={240} stackBelow={640}
-      first={
+    <AsideSplit id="stats-exercise-ai" overlay open={tutorOpen} onClose={() => setTutorOpen(false)} asidePx={360}
+      main={
       <SplitPane id="stats-exercise-task" direction="vertical" defaultRatio={0.28} minFirst={90} minSecond={220}
       first={
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '12px 16px', background: 'var(--bg-surface)' }}>
@@ -270,13 +271,14 @@ function StatExercise({ exercise }: { exercise: any }) {
           </button>
           <button className="btn btn-secondary btn-sm" onClick={getHint} disabled={hintsUsed >= 3}>💡 Hint {hintsUsed > 0 ? `(${hintsUsed}/3)` : ''}</button>
           <button className="btn btn-ghost btn-sm" onClick={() => setCode('')}>Reset</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => setTutorOpen((v) => !v)} aria-pressed={tutorOpen} title="Open or close the AI tutor"><Brain size={12} /> AI tutor</button>
           <span style={{ marginLeft: 'auto', fontSize: 10, color: status === 'ready' ? 'var(--success)' : 'var(--text-muted)' }}>● {status === 'ready' ? 'Python ready' : status}</span>
         </div>
       </div>
       } />
       } />
       }
-      second={
+      aside={
       /* AI Instructor — offered after every run (the student presses the button), since there's
          no single mechanical "correct" output to check freeform code against. */
       <div style={{ flex: 1, minHeight: 0 }}>

@@ -488,6 +488,8 @@ function ExerciseSolver({ exercise, lessonModule, onNext }: {
   const [running, setRunning] = useState(false)
   // Wrong attempts in a row on this exercise: lets the tutor offer help (or step in, if the student chose that) when they are stuck.
   const [wrong, setWrong] = useState(0)
+  const [tutorOpen, setTutorOpen] = useState(false)   // the AI tutor is a drawer: closed until asked for, or until the learner is stuck
+  useEffect(() => { if (wrong === 2 || wrong === 4) setTutorOpen(true) }, [wrong])
   // What the student's query actually returns, shown under the editor (SELECT-style queries only).
   const [output, setOutput] = useState<SqlResult | null>(null)
   const sandboxId = useRef(`ex_${exercise?.id}_${user?.id}`)
@@ -509,6 +511,7 @@ function ExerciseSolver({ exercise, lessonModule, onNext }: {
     setHint(null)
     setHintsUsed(0)
     setWrong(0)
+    setTutorOpen(false)
     setOutput(null)
   }, [exercise?.id])
 
@@ -605,9 +608,9 @@ function ExerciseSolver({ exercise, lessonModule, onNext }: {
   if (!exercise) return null
 
   return (
-    <SplitPane id="sql-exercise-ai" firstLabel="exercise" secondLabel="AI tutor" defaultRatio={0.72} minFirst={340} minSecond={240} stackBelow={640}
-      first={
-      /* Left: task + editor + results */
+    <AsideSplit id="sql-exercise-ai" overlay open={tutorOpen} onClose={() => setTutorOpen(false)} asidePx={360}
+      main={
+      /* The task, the editor and the results fill the page; the AI tutor slides over from the right when asked for */
       <SplitPane id="sql-exercise-task" direction="vertical" defaultRatio={0.22} minFirst={90} minSecond={200}
       first={
         /* Prompt */
@@ -710,6 +713,9 @@ function ExerciseSolver({ exercise, lessonModule, onNext }: {
           <button className="btn btn-ghost btn-sm" onClick={resetExercise} title="Clear your answer and restore the practice tables">
             <RotateCcw size={12} /> Reset
           </button>
+          <button className="btn btn-ghost btn-sm" onClick={() => setTutorOpen((v) => !v)} aria-pressed={tutorOpen} title="Open or close the AI tutor">
+            <Brain size={12} /> AI tutor
+          </button>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
             <Star size={12} color="var(--legendary)" />
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{exercise.points} pts</span>
@@ -718,8 +724,8 @@ function ExerciseSolver({ exercise, lessonModule, onNext }: {
       </div>
       } />
       }
-      second={
-      /* Right: AI Instructor */
+      aside={
+      /* The AI tutor: kept in place while closed, so the conversation is not lost */
       <div style={{ flex: 1, minHeight: 0 }}>
         <InstructorPanel
           context={{
@@ -873,7 +879,7 @@ function SqlPlayground() {
       </div>
       }
       second={
-      <AsideSplit id="sql-playground-ai" aside={tutorOpen && (
+      <AsideSplit id="sql-playground-ai" overlay onClose={() => setTutorOpen(false)} asidePx={340} aside={tutorOpen && (
         <InstructorPanel context={{ type: 'playground', lesson: 'sql', code: query }} request={tutorRequest} />
       )} main={
       /* Editor above, results below - drag the divider to give either more room */
@@ -1005,6 +1011,9 @@ function ExerciseEditorArea({ children, showOutput, output, python, running, com
   const canCompare = hasComparison(comparison)
   // A wrong answer opens the comparison; running again returns to the plain output.
   useEffect(() => { setTab(canCompare ? 'compare' : 'output') }, [canCompare, comparison])
+  // The output stays tucked away while you write and opens by itself the moment Run starts or produces something.
+  const [reveal, setReveal] = useState(0)
+  useEffect(() => { if (running || output || python || canCompare) setReveal((n) => n + 1) }, [running, output, python, canCompare])
   const editor = <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>{children}</div>
   if (!showOutput) return <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{editor}</div>
   const tabStyle = (active: boolean): React.CSSProperties => ({
@@ -1014,7 +1023,7 @@ function ExerciseEditorArea({ children, showOutput, output, python, running, com
   })
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-      <SplitPane id="sql-exercise-editor-output" direction="vertical" defaultRatio={0.48} minFirst={110} minSecond={90}
+      <SplitPane id="sql-exercise-editor-output" firstLabel="editor" secondLabel="output" defaultCollapsed="second" revealOn={reveal} direction="vertical" defaultRatio={0.48} minFirst={110} minSecond={90}
         first={editor}
         second={
           <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)' }}>
