@@ -35,3 +35,9 @@ test('guide is wired into sign-in, register, activation and settings', () => {
   assert.ok(read('src/pages/LicenceGate.tsx').includes('<GuideLinks />'))
   assert.ok(read('src/pages/Settings.tsx').includes('<GuideModal'))
 })
+
+test('the guide never reports an error when the version is unavailable (signed-out / not activated screens)', () => {
+  const src = read('src/components/ui/GuideModal.tsx')
+  assert.ok(!/reportApiError/.test(src))
+  assert.match(src, /getVersion\?\.\(\)/)
+})

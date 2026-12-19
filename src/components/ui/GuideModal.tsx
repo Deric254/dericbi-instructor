@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Download, X, MessageCircle, Mail } from 'lucide-react'
 import { ABOUT, aboutMailLink, aboutWhatsappLink } from '../../lib/about'
 import { GUIDE_SECTIONS, guideHtml } from '../../lib/guide'
-import { reportApiError } from '../../lib/apiError'
 
 type Tab = 'guide' | 'about'
 
@@ -12,7 +11,7 @@ function useVersion(): string | null {
     let live = true
     window.api?.settings?.getVersion?.()
       .then((r: any) => { if (live) setV(r?.version ?? null) })
-      .catch((err: any) => reportApiError('load app version', err))
+      .catch(() => { /* before activation the app refuses to answer; the version line is simply left out */ })
     return () => { live = false }
   }, [])
   return v
