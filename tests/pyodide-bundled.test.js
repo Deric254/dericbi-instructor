@@ -33,9 +33,13 @@ test('the build copies the core into the interface folder, and the app registers
   assert.match(main, /protocol\.handle\(PY_SCHEME/)
 })
 
-test('core Python starts from the bundled copy first, and only packages need the internet', () => {
+test('core Python starts from the bundled copy; with libraries the internet copy is used, falling back to the bundled core offline', () => {
   const l = src('src/lib/pyodideLoader.ts')
-  assert.match(l, /if \(!packages\) \{\s*try \{ return await start\(LOCAL, ''\)/)
-  assert.match(l, /return start\(CDN, packages\)/)
+  assert.match(l, /if \(!packages\) \{\s*try \{ return await start\(LOCAL\)/)
+  assert.match(l, /const pyodide = await start\(CDN\)[\s\S]*return start\(LOCAL\)/, 'offline falls back to the bundled core')
+  assert.match(l, /export async function addPackages[\s\S]*catch[\s\S]*return false/, 'a failed library download must not throw')
+  const h = src('src/hooks/usePyodide.ts')
+  assert.match(h, /await addPackages\(pyodideRef\.current, code\)/)
+  assert.match(h, /Connect to the internet and press Run again/)
   assert.match(src('src/pages/SqlAcademy.tsx'), /usePyodide\(''\)/, 'Data Engineering practicals need no downloads')
 })

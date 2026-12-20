@@ -82,10 +82,16 @@ test('a panel can start hidden by default; the learner\'s own choice, once made,
   } finally { delete global.window }
 })
 
-test('the AI tutor is a drawer on every lesson page: it never takes space from the work and is kept while closed', () => {
+test('the AI tutor is DOCKED beside the work (never over it), resizable, and the page is not remounted when it opens or closes', () => {
   const s = src('src/components/ui/SplitPane.tsx')
-  assert.match(s, /function Drawer\(/); assert.match(s, /display: open \? 'flex' : 'none'/, 'closed, not removed')
+  assert.doesNotMatch(s, /function Drawer\(/, 'the floating drawer is gone')
+  assert.doesNotMatch(s, /position: 'absolute', top: 0, right: 0, bottom: 0/, 'nothing floats over the page')
+  assert.match(s, /collapsedControl=\{showing \? null : 'second'\}/, 'open/closed is controlled, inside the same split')
   assert.match(s, /e\.key === 'Escape'/)
+  const g = src('src/components/ui/GlobalInstructor.tsx')
+  assert.doesNotMatch(g, /position: 'fixed'/, 'the title-bar AI Instructor is docked too')
+  assert.match(g, /<AsideSplit id="global-instructor" overlay/)
+  assert.match(src('src/components/layout/AppShell.tsx'), /<GlobalInstructor>[\s\S]*<main[\s\S]*<\/GlobalInstructor>/)
   for (const [f, id] of [['SqlAcademy', 'sql-exercise-ai'], ['SqlAcademy', 'sql-playground-ai'], ['StatisticsAcademyFull', 'stats-exercise-ai'], ['StatisticsAcademyFull', 'stats-ai'], ['BusinessAcademyFull', 'biz-ai'], ['PowerBIAcademy', 'powerbi-ai'], ['SimulationsFull', 'simulations-ai'], ['Projects', 'projects-ai']]) {
     assert.match(src(`src/pages/${f}.tsx`), new RegExp(`<AsideSplit id="${id}" overlay`), `${f}: ${id} is a drawer`)
   }

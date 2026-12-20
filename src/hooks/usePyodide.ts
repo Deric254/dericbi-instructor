@@ -1,8 +1,17 @@
 import { useState, useCallback, useRef } from 'react'
-import { loadPythonEngine } from '../lib/pyodideLoader'
+import { loadPythonEngine, addPackages } from '../lib/pyodideLoader'
 import { runPythonCaptured, runPythonGraded, type PythonRunResult, type PythonGradedRun } from '../lib/pythonRunner'
 
 type RuntimeStatus = 'idle' | 'loading' | 'ready' | 'running' | 'error'
+
+const MISSING_LIB = /No module named '(pandas|numpy|matplotlib|scipy)/
+
+/** A missing data library almost always means there was no internet the first time; say so instead of a bare traceback. */
+function withLibraryHint<T extends { error: string | null }>(r: T): T {
+  return r.error && MISSING_LIB.test(r.error)
+    ? { ...r, error: `${r.error}\n\nThis library is downloaded once, and it could not be fetched. Connect to the internet and press Run again.` }
+    : r
+}
 
 /** `packages`: Python imports to pre-load. Pass '' for the core language only (starts faster, nothing extra to download). */
 export function usePyodide(packages = 'import pandas, numpy') {
@@ -30,7 +39,8 @@ export function usePyodide(packages = 'import pandas, numpy') {
     }
     setStatus('running')
     try {
-      return runPythonCaptured(pyodideRef.current, code)
+      await addPackages(pyodideRef.current, code)
+      return withLibraryHint(runPythonCaptured(pyodideRef.current, code))
     } finally {
       setStatus('ready')
     }
@@ -40,7 +50,8 @@ export function usePyodide(packages = 'import pandas, numpy') {
     if (!pyodideRef.current) return { output: '', checkOutput: '', error: 'Python runtime not loaded.', exec_ms: 0 }
     setStatus('running')
     try {
-      return runPythonGraded(pyodideRef.current, parts)
+      await addPackages(pyodideRef.current, `${parts.setup ?? ''}\n${parts.code}\n${parts.check ?? ''}`)
+      return withLibraryHint(runPythonGraded(pyodideRef.current, parts))
     } finally {
       setStatus('ready')
     }

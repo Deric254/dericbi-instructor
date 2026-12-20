@@ -36,6 +36,25 @@ export interface ExerciseFeedbackParams {
   context: InstructorContext
 }
 
+const WORK_CLIP = 3000
+
+/**
+ * What the tutor receives for a message. The learner sees their own words; the tutor also gets, explicitly, which exercise this is
+ * (after switching exercises the earlier chat is about another one) and the code in the editor, so "look at my work" is about the
+ * work on screen and not about whatever the conversation said before.
+ */
+export function withCurrentWork(text: string, ctx: InstructorContext | undefined, lastExercise: { current: string | null }): string {
+  if (!ctx || ctx.type !== 'exercise') return text
+  let out = text
+  if (ctx.exercise) {
+    if (lastExercise.current && lastExercise.current !== ctx.exercise) out = `[The student has moved to a different exercise: "${ctx.exercise}". Earlier messages were about another exercise.]\n${out}`
+    lastExercise.current = ctx.exercise
+  }
+  const code = (ctx.code ?? '').trim().slice(0, WORK_CLIP)
+  if (code && !text.includes(code.slice(0, 40))) out += `\n\n[The student's current code in the editor:\n${code}\n]`
+  return out
+}
+
 export function useInstructor(initialContext?: InstructorContext): UseInstructorReturn {
   const { user } = useAuthStore()
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -44,6 +63,7 @@ export function useInstructor(initialContext?: InstructorContext): UseInstructor
   const [unavailable, setUnavailable] = useState(false)
   const [hasApiKey, setHasApiKey] = useState(false)
   const conversationIdRef = useRef<string | null>(null)
+  const lastExerciseRef = useRef<string | null>(null)
 
   const sendMessage = useCallback(async (text: string, context?: InstructorContext) => {
     if (!user) return
@@ -78,7 +98,7 @@ export function useInstructor(initialContext?: InstructorContext): UseInstructor
       const result = await window.api.ai.chat({
         userId: user.id,
         conversationId: conversationIdRef.current,
-        message: text,
+        message: withCurrentWork(text, context ?? initialContext, lastExerciseRef),
         history: messages.map(m => ({ role: m.role, content: m.content })),
         context: context ?? initialContext ?? { type: 'general' },
         streamId,

@@ -608,7 +608,7 @@ function ExerciseSolver({ exercise, lessonModule, onNext }: {
   if (!exercise) return null
 
   return (
-    <AsideSplit id="sql-exercise-ai" overlay open={tutorOpen} onClose={() => setTutorOpen(false)} asidePx={360}
+    <AsideSplit id="sql-exercise-ai" overlay open={tutorOpen} onClose={() => setTutorOpen(false)} onOpen={() => setTutorOpen(true)} asidePx={360}
       main={
       /* The task, the editor and the results fill the page; the AI tutor slides over from the right when asked for */
       <SplitPane id="sql-exercise-task" direction="vertical" defaultRatio={0.22} minFirst={90} minSecond={200}
@@ -700,7 +700,7 @@ function ExerciseSolver({ exercise, lessonModule, onNext }: {
           padding: '8px 16px',
           borderTop: '1px solid var(--border)',
           background: 'var(--bg-surface)',
-          display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
+          display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flexShrink: 0,
         }}>
           <button className="btn btn-primary btn-sm" onClick={handleRun} disabled={running || !code.trim()}>
             {running ? <Loader size={12} className="animate-spin" /> : <Play size={12} />}
@@ -879,7 +879,7 @@ function SqlPlayground() {
       </div>
       }
       second={
-      <AsideSplit id="sql-playground-ai" overlay onClose={() => setTutorOpen(false)} asidePx={340} aside={tutorOpen && (
+      <AsideSplit id="sql-playground-ai" overlay onClose={() => setTutorOpen(false)} onOpen={() => setTutorOpen(true)} asidePx={340} aside={tutorOpen && (
         <InstructorPanel context={{ type: 'playground', lesson: 'sql', code: query }} request={tutorRequest} />
       )} main={
       /* Editor above, results below - drag the divider to give either more room */
@@ -907,7 +907,7 @@ function SqlPlayground() {
         <div style={{
           padding: '6px 14px', borderBottom: '1px solid var(--border)',
           background: 'var(--bg-surface)',
-          display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
+          display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flexShrink: 0,
         }}>
           <button className="btn btn-primary btn-sm" onClick={runQuery} disabled={running || !activeDataset}>
             {running ? <Loader size={12} className="animate-spin" /> : <Play size={12} />}

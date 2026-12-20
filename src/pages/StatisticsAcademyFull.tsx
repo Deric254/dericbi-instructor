@@ -177,7 +177,7 @@ function StatLessonView({ lesson, exercises: allExercises, onBack }: { lesson: a
         </div>
         }
         second={
-        <AsideSplit id="stats-ai" overlay onClose={() => setShowInstructor(false)} asidePx={340} minMain={280}
+        <AsideSplit id="stats-ai" overlay onClose={() => setShowInstructor(false)} onOpen={() => setShowInstructor(true)} asidePx={340} minMain={280}
           aside={showInstructor && exercises.length === 0 && <InstructorPanel context={{ type: 'lesson', lesson: lesson.title }} />}
           main={
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -242,7 +242,7 @@ function StatExercise({ exercise }: { exercise: any }) {
 
   if (!exercise) return null
   return (
-    <AsideSplit id="stats-exercise-ai" overlay open={tutorOpen} onClose={() => setTutorOpen(false)} asidePx={360}
+    <AsideSplit id="stats-exercise-ai" overlay open={tutorOpen} onClose={() => setTutorOpen(false)} onOpen={() => setTutorOpen(true)} asidePx={360}
       main={
       <SplitPane id="stats-exercise-task" direction="vertical" defaultRatio={0.28} minFirst={90} minSecond={220}
       first={
@@ -264,7 +264,7 @@ function StatExercise({ exercise }: { exercise: any }) {
         <div style={{ flex: 1, overflow: 'auto', padding: '10px 14px', background: 'var(--terminal-bg)', fontFamily: 'var(--font-mono)', fontSize: 12, lineHeight: 1.6, color: isError ? 'var(--error)' : 'var(--terminal-text)', whiteSpace: 'pre-wrap' }}>
           {output || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Output appears here…</span>}
         </div>
-        <div style={{ padding: '7px 14px', borderTop: '1px solid var(--border)', background: 'var(--bg-surface)', display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
+        <div style={{ padding: '7px 14px', borderTop: '1px solid var(--border)', background: 'var(--bg-surface)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
           <button className="btn btn-primary btn-sm" onClick={async () => { await run(); setLastRunCode(code) }} disabled={running || status !== 'ready' || !code.trim()}>
             {running ? <Loader size={12} className="animate-spin" /> : <Play size={12} />}
             {status === 'loading' ? 'Loading…' : running ? 'Running…' : 'Run ▶'}

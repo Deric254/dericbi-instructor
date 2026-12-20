@@ -275,7 +275,7 @@ function ProjectEditor({ project, onBack, onSave }: { project: any; onBack: () =
       </div>
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' }}>
-        <AsideSplit id="projects-ai" overlay title="Mentor" onClose={() => setShowInstructor(false)} asidePx={340} minMain={320}
+        <AsideSplit id="projects-ai" overlay title="Mentor" onClose={() => setShowInstructor(false)} onOpen={() => setShowInstructor(true)} asidePx={340} minMain={320}
           aside={showInstructor && <InstructorPanel context={{ type: 'exercise', exercise: form.title }} />}
           main={
         <div style={{ flex: 1, overflow: 'auto', padding: 24 }}>

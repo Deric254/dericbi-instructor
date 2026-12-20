@@ -73,14 +73,15 @@ export default function AppShell() {
       <Titlebar />
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
         <Sidebar />
-        <main style={{ flex: 1, minHeight: 0, overflowX: 'hidden', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-          <ErrorBoundary resetKeys={[activeSection]} onReset={() => setActiveSection('dashboard')}>
-            {PAGES[activeSection]}
-          </ErrorBoundary>
-        </main>
+        <GlobalInstructor>
+          <main style={{ flex: 1, minHeight: 0, minWidth: 0, overflowX: 'hidden', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+            <ErrorBoundary resetKeys={[activeSection]} onReset={() => setActiveSection('dashboard')}>
+              {PAGES[activeSection]}
+            </ErrorBoundary>
+          </main>
+        </GlobalInstructor>
       </div>
       <NotificationStack />
-      <GlobalInstructor />
       <Celebration />
     </div>
   )

@@ -30,6 +30,11 @@ interface Props {
   defaultCollapsed?: 'first' | 'second'
   /** When this value changes, a hidden panel is shown again (e.g. the output, the moment Run produces a result). Not remembered. */
   revealOn?: unknown
+  /** Controlled mode: the parent decides whether a pane is hidden (the side tutor). Nothing is saved; changes come back through onCollapseChange. */
+  collapsedControl?: Collapsed
+  onCollapseChange?: (c: Collapsed) => void
+  /** With a hidden pane and nothing to bring it back, drop the divider too, so no dead handle is left on screen. */
+  hideDividerWhenCollapsed?: boolean
   style?: CSSProperties
 }
 
@@ -65,15 +70,17 @@ function targetSplit(which: 'first' | 'second'): Element | null {
  */
 export function SplitPane({
   id, first, second, direction = 'horizontal', defaultRatio = 0.5, defaultFirstPx, defaultSecondPx,
-  minFirst = 200, minSecond = 200, stackBelow = 0, firstLabel, secondLabel, defaultCollapsed, revealOn, style,
+  minFirst = 200, minSecond = 200, stackBelow = 0, firstLabel, secondLabel, defaultCollapsed, revealOn, collapsedControl, onCollapseChange, hideDividerWhenCollapsed, style,
 }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [dragging, setDragging] = useState(false)
   const [version, setVersion] = useState(0) // bumps when layouts are reset
   // A hidden pane is only hidden, never removed: what is typed or running inside it is kept.
-  const [collapsed, setCollapsedState] = useState<Collapsed>(() => readCollapsed(id, defaultCollapsed ?? null))
-  const setCollapsed = (v: Collapsed) => { setCollapsedState(v); writeCollapsed(id, v) }
+  const [ownCollapsed, setCollapsedState] = useState<Collapsed>(() => readCollapsed(id, defaultCollapsed ?? null))
+  const controlled = collapsedControl !== undefined
+  const collapsed: Collapsed = controlled ? collapsedControl : ownCollapsed
+  const setCollapsed = (v: Collapsed) => { if (controlled) { onCollapseChange?.(v); return } setCollapsedState(v); writeCollapsed(id, v) }
   const [hot, setHot] = useState(false)          // the pointer is on the divider
   const [focused, setFocused] = useState(false)  // the divider has keyboard focus
   const collapsedRef = useRef<Collapsed>(collapsed)
@@ -121,6 +128,8 @@ export function SplitPane({
   }, [key, defaultFirstPx, defaultSecondPx, defaultRatio, total])
 
   const [ratio, setRatio] = useState<number>(() => readRatio(storageKey(id, direction)) ?? defaultRatio)
+  // Until the learner resizes it, a pane given a pixel default keeps that width as the window changes (a ratio would drift).
+  const [userSized, setUserSized] = useState<boolean>(() => readRatio(storageKey(id, direction)) !== null)
 
   // Measure the area (and keep measuring as the window or neighbouring panes change).
   useLayoutEffect(() => {
@@ -142,17 +151,20 @@ export function SplitPane({
     const token = `${key}|${version}`
     if (seeded.current === token) return
     seeded.current = token
+    setUserSized(readRatio(key) !== null)
     setRatio(initial())
   }, [sized, key, version, initial])
 
   useEffect(() => {
-    const onReset = () => { clearRatio(storageKey(id, 'horizontal')); clearRatio(storageKey(id, 'vertical')); writeCollapsed(id, null); setCollapsedState(null); setVersion((v) => v + 1) }
+    const onReset = () => { clearRatio(storageKey(id, 'horizontal')); clearRatio(storageKey(id, 'vertical')); writeCollapsed(id, null); setCollapsedState(null); setUserSized(false); setVersion((v) => v + 1) }
     window.addEventListener(SPLIT_RESET_EVENT, onReset)
     return () => window.removeEventListener(SPLIT_RESET_EVENT, onReset)
   }, [id])
 
-  const commit = (r: number) => { const c = clampRatio(r, total, mA, mB); setRatio(c); return c }
-  const reset = () => { setCollapsed(null); clearRatio(key); setRatio(clampRatio(startRatio(), total, mA, mB)) }
+  const pixelDefault = defaultFirstPx !== undefined || defaultSecondPx !== undefined
+  const liveRatio = !userSized && pixelDefault && total > 0 ? startRatio() : ratio
+  const commit = (r: number) => { const c = clampRatio(r, total, mA, mB); setRatio(c); setUserSized(true); return c }
+  const reset = () => { setCollapsed(null); clearRatio(key); setUserSized(false); setRatio(clampRatio(startRatio(), total, mA, mB)) }
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== undefined && e.button !== 0) return
@@ -177,7 +189,7 @@ export function SplitPane({
     if (!dragging) return
     setDragging(false)
     try { e.currentTarget.releasePointerCapture?.(e.pointerId) } catch { /* already released */ }
-    writeRatio(key, clampRatio(ratio, total, mA, mB))
+    writeRatio(key, clampRatio(liveRatio, total, mA, mB))
   }
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.shiftKey ? 96 : 24
@@ -189,14 +201,14 @@ export function SplitPane({
     else if (collapsed) return
     else if (e.key === back || e.key === fwd) {
       e.preventDefault()
-      writeRatio(key, commit(nudgeRatio(ratio, e.key === back ? -step : step, total, mA, mB)))
+      writeRatio(key, commit(nudgeRatio(liveRatio, e.key === back ? -step : step, total, mA, mB)))
     } else if (e.key === 'Home') { e.preventDefault(); reset() }
   }
 
-  const px = total > 0 ? firstPaneSize(ratio, total, mA, mB) : null
+  const px = total > 0 ? firstPaneSize(liveRatio, total, mA, mB) : null
   const horizontal = eff === 'horizontal'
   const pane: CSSProperties = { minWidth: 0, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', position: 'relative' }
-  const percent = Math.round(clampRatio(ratio, total, mA, mB) * 100)
+  const percent = Math.round(clampRatio(liveRatio, total, mA, mB) * 100)
 
   const nameA = firstLabel ?? (horizontal ? 'left panel' : 'top panel')
   const nameB = secondLabel ?? (horizontal ? 'right panel' : 'bottom panel')
@@ -226,7 +238,7 @@ export function SplitPane({
   return (
     <div ref={box} data-split-id={id} data-collapsed={collapsed ?? 'none'} style={{ display: 'flex', flexDirection: horizontal ? 'row' : 'column', flex: 1, minWidth: 0, minHeight: 0, height: '100%', width: '100%', overflow: 'hidden', ...style }}>
       <div style={{ ...pane, ...(collapsed === 'first' ? { display: 'none' } : { flex: collapsed === 'second' ? '1 1 0' : px !== null ? `0 0 ${px}px` : `0 0 ${ratio * 100}%` }) }}>{first}</div>
-      <div style={{ position: 'relative', flex: `0 0 ${HANDLE}px`, display: 'flex' }} onPointerEnter={() => setHot(true)} onPointerLeave={() => setHot(false)}>
+      <div style={{ position: 'relative', flex: `0 0 ${HANDLE}px`, display: hideDividerWhenCollapsed && collapsed ? 'none' : 'flex' }} onPointerEnter={() => setHot(true)} onPointerLeave={() => setHot(false)}>
         <div
           role="separator"
           aria-orientation={horizontal ? 'vertical' : 'horizontal'}
@@ -273,48 +285,62 @@ export function LessonWorkspace({ id, hasLesson, lesson, workspace }: { id: stri
 /**
  * A main area with an optional side panel (the AI tutor, a data profile...). With no panel the main area simply
  * fills the space; with one, a draggable divider sits between them.
+ *
+ * `overlay` (the tutor and mentor panels): the panel is DOCKED beside the page, never on top of it. Opening it makes the page
+ * give up some width and reflow; closing gives the width back. Drag the divider to resize it, drag to the edge or press the X to
+ * close it. The page is never remounted, so what is typed or running in it survives opening and closing, and so does the chat.
  */
-export function AsideSplit({ id, main, aside, asidePx = 290, minAside = 240, minMain = 340, stackBelow = 640, overlay = false, open = true, onClose, title = 'AI tutor' }: {
+export function AsideSplit({ id, main, aside, asidePx = 340, minAside = 260, minMain = 260, stackBelow = 520, overlay = false, open = true, onClose, onOpen, title = 'AI tutor' }: {
   id: string; main: ReactNode; aside: ReactNode | null | false; asidePx?: number; minAside?: number; minMain?: number; stackBelow?: number
-  /** Show the side panel as a drawer over the page instead of squeezing the main area (it never takes space from your work). */
+  /** Dock the side panel and let the learner open/close it (instead of a permanent panel). */
   overlay?: boolean
-  /** With `overlay`: whether the drawer is showing. The drawer stays mounted while closed, so a conversation is not lost. */
+  /** With `overlay`: whether the panel is showing. It stays mounted while closed, so a conversation is not lost. */
   open?: boolean
   onClose?: () => void
+  onOpen?: () => void
   title?: string
 }) {
   const fill: CSSProperties = { flex: 1, minWidth: 0, minHeight: 0, height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+  const mainBox = <div style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>{main}</div>
+  const showing = overlay && open && !!aside
+  const panelRef = useRef<HTMLDivElement>(null)
+  const wasShowing = useRef(showing)
+  // Opened by pressing a button: put the cursor in the chat box so the learner can type at once (and Esc closes it). If they were
+  // typing in the editor, focus stays where it is.
+  useEffect(() => {
+    if (showing && !wasShowing.current && document.activeElement?.tagName === 'BUTTON') {
+      const t = window.setTimeout(() => (panelRef.current?.querySelector<HTMLElement>('textarea, input[type=text], input:not([type])') ?? panelRef.current)?.focus(), 60)
+      wasShowing.current = showing
+      return () => window.clearTimeout(t)
+    }
+    wasShowing.current = showing
+  }, [showing])
+  if (overlay) {
+    return (
+      <SplitPane id={id} firstLabel="page" secondLabel={title} defaultSecondPx={asidePx} minFirst={minMain} minSecond={minAside} stackBelow={stackBelow}
+        collapsedControl={showing ? null : 'second'}
+        onCollapseChange={(c) => { if (c === 'second') onClose?.(); else if (c === null) onOpen?.() }}
+        hideDividerWhenCollapsed={!onOpen}
+        first={mainBox}
+        second={
+          <div ref={panelRef} tabIndex={-1} role="complementary" aria-label={title} aria-hidden={!showing} data-docked-panel={id}
+            onKeyDown={(e) => { if (e.key === 'Escape' && onClose) { e.stopPropagation(); onClose() } }}
+            style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', outline: 'none' }}>
+            {onClose && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{title}</span>
+                <button type="button" onClick={onClose} aria-label={`Close the ${title}`} title={`Close the ${title} (Esc)`} style={{ display: 'flex', padding: 4, background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={14} /></button>
+              </div>
+            )}
+            <div style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column' }}>{aside}</div>
+          </div>
+        } />
+    )
+  }
   if (!aside) return <div style={fill}>{main}</div>
-  if (overlay) return <Drawer id={id} main={main} aside={aside} width={asidePx} open={open} onClose={onClose} title={title} />
   return (
     <SplitPane id={id} firstLabel="main area" secondLabel="side panel" defaultSecondPx={asidePx} minFirst={minMain} minSecond={minAside} stackBelow={stackBelow}
-      first={<div style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>{main}</div>}
+      first={mainBox}
       second={<div style={{ flex: 1, minHeight: 0 }}>{aside}</div>} />
-  )
-}
-
-/** A panel that slides over the right edge of the page. Closed, it is hidden (not removed); Escape inside it, or the X, closes it. */
-function Drawer({ id, main, aside, width, open, onClose, title }: { id: string; main: ReactNode; aside: ReactNode; width: number; open: boolean; onClose?: () => void; title: string }) {
-  return (
-    <div data-drawer-id={id} style={{ position: 'relative', flex: 1, minWidth: 0, minHeight: 0, height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>{main}</div>
-      <div
-        role="complementary" aria-label={title} aria-hidden={!open}
-        onKeyDown={(e) => { if (e.key === 'Escape' && onClose) { e.stopPropagation(); onClose() } }}
-        style={{
-          position: 'absolute', top: 0, right: 0, bottom: 0, width: `min(${Math.max(width, 340)}px, 94%)`, zIndex: 30,
-          display: open ? 'flex' : 'none', flexDirection: 'column', background: 'var(--bg-surface)',
-          borderLeft: '1px solid var(--border-strong)', boxShadow: '-12px 0 32px rgba(0,0,0,0.28)',
-        }}
-      >
-        {onClose && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{title}</span>
-            <button type="button" onClick={onClose} aria-label={`Close the ${title}`} title={`Close the ${title} (Esc)`} style={{ display: 'flex', padding: 4, background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={15} /></button>
-          </div>
-        )}
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{aside}</div>
-      </div>
-    </div>
   )
 }

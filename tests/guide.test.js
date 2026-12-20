@@ -41,3 +41,17 @@ test('the guide never reports an error when the version is unavailable (signed-o
   assert.ok(!/reportApiError/.test(src))
   assert.match(src, /getVersion\?\.\(\)/)
 })
+
+test('the tutor always receives the current exercise and the code on screen', () => {
+  const { withCurrentWork } = requireTs('src/hooks/useInstructor.ts')
+  const last = { current: null }
+  const ctx = (exercise, code) => ({ type: 'exercise', exercise, code })
+  assert.strictEqual(withCurrentWork('hi', { type: 'general' }, last), 'hi', 'only exercise chats are changed')
+  const a = withCurrentWork('Look at my work', ctx('Ex A', 'SELECT 1'), last)
+  assert.ok(a.startsWith('Look at my work') && a.includes('SELECT 1') && !a.includes('moved to a different exercise'))
+  const b = withCurrentWork('Look at my work', ctx('Ex B', 'SELECT 2'), last)
+  assert.ok(b.includes('moved to a different exercise: "Ex B"') && b.includes('SELECT 2'))
+  const c = withCurrentWork('My attempt:\nSELECT 2', ctx('Ex B', 'SELECT 2'), last)
+  assert.strictEqual((c.match(/SELECT 2/g) || []).length, 1, 'code already in the message is not repeated')
+  assert.ok(withCurrentWork('x', ctx('Ex B', 'y'.repeat(9000)), last).length < 3200, 'long code is clipped')
+})

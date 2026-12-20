@@ -277,7 +277,7 @@ function BusinessLessonView({ lesson, exercises, onBack }: { lesson: any; exerci
         </div>
         }
         second={
-        <AsideSplit id="biz-ai" overlay onClose={() => setShowInstructor(false)} asidePx={340} minMain={280}
+        <AsideSplit id="biz-ai" overlay onClose={() => setShowInstructor(false)} onOpen={() => setShowInstructor(true)} asidePx={340} minMain={280}
           aside={showInstructor && <InstructorPanel context={{ type: 'lesson', lesson: lesson.title }} />}
           main={
         <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>

@@ -1,4 +1,5 @@
-import { X } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { AsideSplit } from './SplitPane'
 import { useUIStore } from '../../store'
 import InstructorPanel from './InstructorPanel'
 import type { InstructorContext } from '../../hooks/useInstructor'
@@ -26,10 +27,13 @@ const SECTION_CONTEXT: Partial<Record<NavSection, InstructorContext>> = {
   playground: { type: 'playground' },
 }
 
-export default function GlobalInstructor() {
+/**
+ * Wraps the page area. The AI Instructor opened from the title bar is docked beside the page (never on top of it): the page
+ * narrows and reflows, the learner can drag the divider to resize it, and the page itself is never remounted by opening it.
+ */
+export default function GlobalInstructor({ children }: { children: ReactNode }) {
   const { activeSection, instructorOpen, setInstructorOpen, work } = useUIStore()
-
-  if (!instructorOpen || SECTIONS_WITH_OWN_INSTRUCTOR.has(activeSection)) return null
+  const showing = instructorOpen && !SECTIONS_WITH_OWN_INSTRUCTOR.has(activeSection)
 
   const base: InstructorContext = SECTION_CONTEXT[activeSection] ?? { type: 'general' }
   // What the learner is running right now (their code and the error it gave), so "I am stuck" is about their real attempt.
@@ -37,38 +41,9 @@ export default function GlobalInstructor() {
   const context: InstructorContext = here ? { ...base, ...here.context } : base
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 'calc(var(--titlebar-height) + 12px)',
-      right: 16,
-      bottom: 16,
-      width: 'min(360px, calc(100vw - 32px))',
-      zIndex: 9500,
-      display: 'flex',
-      flexDirection: 'column',
-      background: 'var(--bg-surface)',
-      border: '1px solid var(--border)',
-      borderRadius: 'var(--radius-lg)',
-      boxShadow: 'var(--shadow-lg)',
-      overflow: 'hidden',
-    }}>
-      <button
-        onClick={() => setInstructorOpen(false)}
-        title="Close"
-        style={{
-          position: 'absolute', top: 8, right: 8, zIndex: 1,
-          width: 22, height: 22,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'var(--bg-overlay)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-full)',
-          color: 'var(--text-muted)',
-          cursor: 'pointer',
-        }}
-      >
-        <X size={12} />
-      </button>
-      <InstructorPanel context={context} stuck={here?.stuck} initialPrompt={here?.context.error ? here.prompt : undefined} />
-    </div>
+    <AsideSplit id="global-instructor" overlay open={showing} title="AI Instructor" asidePx={360} minMain={380} minAside={280}
+      onClose={() => setInstructorOpen(false)}
+      main={children}
+      aside={showing ? <InstructorPanel context={context} stuck={here?.stuck} initialPrompt={here?.context.error ? here.prompt : undefined} /> : <div />} />
   )
 }
